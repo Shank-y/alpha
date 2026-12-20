@@ -1,0 +1,32 @@
+pub mod encoding;
+mod html;
+pub mod ir;
+mod lexer;
+mod parser;
+pub mod semantics;
+pub mod vocabulary;
+use std::fmt;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Diagnostic {
+    pub line: usize,
+    pub message: String,
+}
+impl Diagnostic {
+    pub fn new(line: usize, message: impl Into<String>) -> Self {
+        Self {
+            line,
+            message: message.into(),
+        }
+    }
+}
+impl fmt::Display for Diagnostic {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Line {}: {}", self.line, self.message)
+    }
+}
+impl std::error::Error for Diagnostic {}
+pub use html::render_html;
+pub use parser::parse;
+pub fn compile(source: &str) -> Result<String, Diagnostic> {
+    Ok(render_html(&parse(source)?))
+}

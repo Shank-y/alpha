@@ -1,0 +1,6 @@
+/target/
+/build/
+*.abv
+/dictionary/sources/
+
+!dictionary/words.abv
