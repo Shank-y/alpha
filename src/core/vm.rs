@@ -349,31 +349,47 @@ impl Vm<'_> {
                     v.type_name()
                 )),
             },
-            Builtin::Range => {
+            Builtin::Range | Builtin::Sequence => {
                 let start = integer(&args[0])?;
                 let end = integer(&args[1])?;
-                if end <= start {
+                let inclusive = b == Builtin::Sequence;
+                if end < start || (!inclusive && end == start) {
                     return Ok(Value::list(vec![]));
                 }
-                let len = end.checked_sub(start).ok_or("RANGE is too large")?;
+                let len = end
+                    .checked_sub(start)
+                    .and_then(|n| n.checked_add(i64::from(inclusive)))
+                    .ok_or("RANGE is too large")?;
                 let len = usize::try_from(len).map_err(|_| "RANGE is too large")?;
                 if len >= self.limits.max_value_items {
                     return Err("RANGE exceeds list size limit".into());
                 }
                 self.charge(len as u64)?;
-                Ok(Value::list((start..end).map(Value::Integer).collect()))
+                Ok(Value::list(
+                    (0..len).map(|i| Value::Integer(start + i as i64)).collect(),
+                ))
             }
-            Builtin::Sum => {
+            Builtin::Sum | Builtin::Product => {
                 let Value::List(xs) = &args[0] else {
-                    return Err("SUM expects LIST".into());
+                    return Err(format!(
+                        "{} expects LIST",
+                        if b == Builtin::Sum { "SUM" } else { "PRODUCT" }
+                    ));
                 };
-                let mut total = Value::Integer(0);
+                let (mut total, op) = if b == Builtin::Sum {
+                    (Value::Integer(0), Binary::Add)
+                } else {
+                    (Value::Integer(1), Binary::Multiply)
+                };
                 for x in xs.iter() {
                     self.charge(1)?;
                     if x.numeric().is_none() {
-                        return Err("SUM expects numeric list items".into());
+                        return Err(format!(
+                            "{} expects numeric list items",
+                            if b == Builtin::Sum { "SUM" } else { "PRODUCT" }
+                        ));
                     }
-                    total = binary(Binary::Add, total, x.clone(), &self.limits)?;
+                    total = binary(op, total, x.clone(), &self.limits)?;
                 }
                 Ok(total)
             }

@@ -48,7 +48,9 @@ keywords! {
     Add=>("ADD","core action"), Subtract=>("SUBTRACT","core action"), From=>("FROM","core relation"),
     Length=>("LENGTH","core builtin"), Range=>("RANGE","core builtin"), Sum=>("SUM","core builtin"),
     Append=>("APPEND","core builtin"), Abs=>("ABS","core builtin"), Uppercase=>("UPPERCASE","core builtin"),
-    Lowercase=>("LOWERCASE","core builtin"), Input=>("INPUT","core builtin")
+    Lowercase=>("LOWERCASE","core builtin"), Input=>("INPUT","core builtin"),
+    Product=>("PRODUCT","core builtin"), Sequence=>("SEQUENCE","core builtin"),
+    Of=>("OF","contextual relation"), Numbers=>("NUMBERS","contextual relation")
 }
 pub fn lookup(id: &WordId) -> Option<Keyword> {
     static MAP: OnceLock<HashMap<WordId, Keyword>> = OnceLock::new();

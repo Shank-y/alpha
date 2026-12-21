@@ -77,3 +77,46 @@ fn cli_rejects_bad_bytecode_and_reports_runtime_error() {
     assert!(String::from_utf8_lossy(&result.stderr).contains("Line 1"));
     assert!(result.stdout.is_empty());
 }
+
+#[test]
+fn cli_model_import_patch_render_and_execute() {
+    let temp = Temp::new();
+    let source = temp.0.join("program.alpha");
+    let model = temp.0.join("program.alm");
+    let patch = temp.0.join("program.patch");
+    let changed = temp.0.join("changed.alm");
+    let english = temp.0.join("changed.alpha");
+    let alc = temp.0.join("changed.alc");
+    fs::write(&source, "Show product of numbers from 1 to 4").unwrap();
+    let (s, m, p, c, e, a) = (
+        source.to_str().unwrap(),
+        model.to_str().unwrap(),
+        patch.to_str().unwrap(),
+        changed.to_str().unwrap(),
+        english.to_str().unwrap(),
+        alc.to_str().unwrap(),
+    );
+    assert!(cli(&["model", "import", s, m]).status.success());
+    assert_eq!(cli(&["model", "run", m]).stdout, b"24\n");
+    let fingerprint = cli(&["model", "fingerprint", m]);
+    assert!(fingerprint.status.success());
+    fs::write(
+        p,
+        format!(
+            "P1 {}\n(= 1 p ($ 12 ($ 13 1 5)))",
+            String::from_utf8(fingerprint.stdout).unwrap().trim()
+        ),
+    )
+    .unwrap();
+    assert!(cli(&["model", "patch", m, p, c]).status.success());
+    assert!(cli(&["model", "render", c, e]).status.success());
+    assert_eq!(cli(&["run", e]).stdout, b"120\n");
+    assert!(cli(&["model", "build", c, a]).status.success());
+    assert_eq!(cli(&["execute", a]).stdout, b"120\n");
+    let stale = cli(&["model", "patch", c, p, c]);
+    assert!(!stale.status.success());
+    assert_eq!(cli(&["model", "run", c]).stdout, b"120\n");
+    assert!(!String::from_utf8(cli(&["model", "view", c]).stdout)
+        .unwrap()
+        .contains("@id"));
+}

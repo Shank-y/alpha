@@ -4,6 +4,7 @@ pub mod bytecode;
 mod compiler;
 pub mod ir;
 mod lexer;
+pub mod model;
 mod parser;
 pub mod value;
 mod vm;

@@ -182,6 +182,17 @@ impl<'a> Cursor<'a> {
                 return Ok(e);
             }
             Token::LBracket => ExprKind::List(self.delimited(Token::RBracket, depth + 1)?),
+            Token::Word(Numbers) if self.at(0) == Some(From) => {
+                if !self.word(From) {
+                    return Err(self.err("expected NUMBERS FROM start TO end"));
+                }
+                let start = self.expression(0, depth + 1)?;
+                if !self.word(To) {
+                    return Err(self.err("expected TO after range start"));
+                }
+                let end = self.expression(6, depth + 1)?;
+                ExprKind::Call("SEQUENCE".into(), vec![start, end])
+            }
             Token::Word(Call) => {
                 let name = self.callable()?;
                 let args = if self.take(&Token::LParen) {
@@ -205,8 +216,12 @@ impl<'a> Cursor<'a> {
                     k.category() == "core builtin" || matches!(k, Integer | Number | Text)
                 }) {
                     let name = other.key().unwrap().spelling().to_owned();
-                    self.expect(&Token::LParen, "expected ( after builtin name")?;
-                    ExprKind::Call(name, self.delimited(Token::RParen, depth + 1)?)
+                    if self.word(Of) {
+                        ExprKind::Call(name, vec![self.expression(6, depth + 1)?])
+                    } else {
+                        self.expect(&Token::LParen, "expected ( or OF after builtin name")?;
+                        ExprKind::Call(name, self.delimited(Token::RParen, depth + 1)?)
+                    }
                 } else {
                     return Err(self.err(format!("unexpected {} in expression", other.describe())));
                 }
@@ -329,6 +344,33 @@ impl Parser {
                 line.number,
                 "maximum conditional nesting exceeded",
             ));
+        }
+        // Simple inline guards, e.g. IF N BELOW 2 RETURN 1.
+        if let Some(pos) = tokens.iter().position(|t| {
+            matches!(
+                t.key(),
+                Some(Return | Show | Print | Display | Set | Add | Subtract | Break | Continue)
+            )
+        }) {
+            let end = if pos > 0 && key(tokens.get(pos - 1)) == Some(Then) {
+                pos - 1
+            } else {
+                pos
+            };
+            if end > 0 {
+                let condition = expr(&tokens[..end], line.number)?;
+                let instruction = Line {
+                    number: line.number,
+                    indent: line.indent,
+                    tokens: tokens[pos..].to_vec(),
+                };
+                let body = self.statement(&instruction, depth + 1)?;
+                return Ok(StmtKind::If {
+                    condition,
+                    then_body: vec![body],
+                    else_body: vec![],
+                });
+            }
         }
         let tokens = if key(tokens.last()) == Some(Then) {
             &tokens[..tokens.len() - 1]

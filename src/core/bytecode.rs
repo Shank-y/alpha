@@ -82,6 +82,8 @@ fn builtin_id(b: Builtin) -> u8 {
         Builtin::Text => 8,
         Builtin::Number => 9,
         Builtin::Integer => 10,
+        Builtin::Product => 11,
+        Builtin::Sequence => 12,
     }
 }
 fn builtin_from(n: u8) -> Result<Builtin, Diagnostic> {
@@ -97,6 +99,8 @@ fn builtin_from(n: u8) -> Result<Builtin, Diagnostic> {
         8 => Builtin::Text,
         9 => Builtin::Number,
         10 => Builtin::Integer,
+        11 => Builtin::Product,
+        12 => Builtin::Sequence,
         _ => return Err(bad("unknown builtin tag")),
     })
 }

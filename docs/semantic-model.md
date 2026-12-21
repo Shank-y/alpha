@@ -1,0 +1,124 @@
+# Alpha semantic model v1 (experimental, Alpha v0.3)
+
+Alpha has one high-level program representation with two ways to author it:
+- Human: simple, deterministic English with optional type declarations.
+- AI: compact operations, stable instruction IDs and reusable capabilities.
+
+Both lower to the same verified Core IR and Rust runtime. A model is not raw
+machine code, a prompt, or a collection of predefined output strings. It is
+general-purpose structured program data. No generative model is required
+for parsing, rendering or execution.
+
+## Example
+
+Human:
+```text
+Program "Factorial"
+Function factorial with n
+    If n below 2 return 1
+    Return product of numbers from 1 to n
+Show factorial(6)
+```
+
+AI-authored model (`.alm`):
+```text
+A1 6 "Factorial"
+(1 f FACTORIAL [N] a [
+    (2 i (< N 2) [(3 r 1)] [])
+    (4 r ($ 12 ($ 13 1 N)))
+])
+(5 p (@ FACTORIAL 6))
+```
+
+This uses two generic operations from the capability catalog: 12 multiplies
+a numeric list, and 13 constructs an inclusive list of integers. Either
+can be reused in unrelated programs. Running either representation outputs 720.
+
+## Model syntax
+
+The header is `A1 next-id "program name"`. IDs are positive integers below
+the next unused ID (less than 2^32-1). IDs are unique across functions and
+nested statements. The high-water mark does not decrease on deletion.
+Whitespace between tokens is insignificant. Strings use double quotes with
+escapes for double quote, backslash, newline, carriage return and tab.
+Identifiers are case-insensitive as in English; canonical model names are uppercase.
+
+Every statement is `(id opcode arguments...)`; blocks are lists of statements.
+Function declarations are `(id f NAME [PARAM PARAM:type ...] return-type [body])`.
+The compact types are `a` any, `i` integer, `n` number, `t` text, `b` boolean,
+`l` list and `v` nothing. Bindings omit `:a` by default.
+
+| Instruction | Arguments |
+|---|---|
+| d / k | name[:type] value (variable / constant) |
+| s | name value (set) |
+| u | name + or - value (update) |
+| p | one or more expressions (show) |
+| e | a call expression (discard its result) |
+| i | condition [then] [otherwise, possibly empty] |
+| w | condition [body] |
+| n | count [body] |
+| g | loop-name list-expression [body] |
+| b / c | none (break / continue) |
+| r | optional return expression |
+
+Expression atoms: nonnegative integers/decimals, the minimum signed integer,
+quoted text, names, `true`, `false`, `~` (nothing). Lists are `[1 2 3]`.
+Prefix operators are `(+ A B)`, `(- A B)`, `(* A B)`, `(/ A B)`, `(% A B)`,
+`(== A B)`, `(!= A B)`, `(< A B)`, `(<= A B)`, `(> A B)`, `(>= A B)`,
+`(& A B)`, `(| A B)`, `(- A)` and `(! A)`. Index with `(: LIST INDEX)`.
+Call a user function with `(@ FUNCTION arg ...)` or a capability with
+`($ ID arg ...)`. Numeric IDs in the catalog are append-only in model v1.
+
+Query the executable catalog with `alpha model catalog`. It currently exposes
+13 builtins, including input, conversion, list operations, range, product and
+sequence. Use the full core grammar for arbitrary new combinations of operations
+and user-defined functions. English `PRODUCT OF ...` and `NUMBERS FROM ... TO ...`
+are ordinary deterministic grammar rules, not special factorial behavior.
+Range excludes the end; sequence includes it. Product of an empty list is 1.
+Inline guards support simple actions such as return, show, set, add or break;
+use indented blocks for longer branches.
+
+## AI edits
+
+Read the current model and its revision through `alpha model fingerprint file.alm`.
+A patch (`.patch`) has a header `P1 fingerprint` followed by edits:
+
+```text
+P1 aa0abe126e6713a3
+(= 5 p (@ FACTORIAL 7))
+```
+
+- `(= ID opcode arguments...)` replaces a leaf instruction while preserving its ID.
+- `(+ ID opcode arguments...)` inserts a new leaf after the anchor in its own block.
+  Anchor 0 appends to the main body. IDs are assigned automatically.
+- `(- ID)` deletes a statement, including its subtree if it has one.
+
+Patches are atomic: a stale revision, missing ID, invalid format, invalid block
+or failed compiler validation prevents the output document from being written.
+Function or block-header editing currently requires a direct model edit or the
+English editor; patch v1 only replaces and inserts leaves. The fingerprint is
+a deterministic FNV-1a revision marker, not a security signature.
+
+`alpha model render file.alm file.alpha` retains IDs as trailing comments:
+`# @id 5` and `# @alpha-next 6`. Keep these markers when changing human code and
+import it again; new instructions receive new IDs. The unannotated
+`alpha model view file.alm` is for reading only (importing that clean view allocates
+new IDs). A model runtime error identifies the instruction ID, which can be
+looked up in the annotated English output.
+
+## Limits and compatibility
+
+This first implementation covers Alpha Core, not the separate Alpha Web domain.
+Existing Alpha examples and previously compiled Core IR files still run on the
+new runtime. PRODUCT and SEQUENCE are newly reserved builtin names; existing
+source identifiers with these names need to be renamed. The core IR format retains existing builtin tags and appends two
+new ones; older runtimes will reject bytecode that uses the new capabilities.
+Input size, nesting, scope, arity, instruction and runtime limits apply.
+The language intentionally uses constrained English rather than interpreting
+unrestricted natural-language intent. The catalog is extensible but does not
+pretend that dictionary words all have executable meanings.
+
+Compact representation and targeted patches are intended to reduce AI context
+and generated code. Actual token savings depend on the model tokenizer, task and
+catalog context and have not been benchmarked.

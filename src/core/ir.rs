@@ -17,6 +17,8 @@ pub enum Builtin {
     Text,
     Number,
     Integer,
+    Product,
+    Sequence,
 }
 impl Builtin {
     pub fn named(name: &str) -> Option<Self> {
@@ -32,12 +34,14 @@ impl Builtin {
             "TEXT" => Self::Text,
             "NUMBER" => Self::Number,
             "INTEGER" => Self::Integer,
+            "PRODUCT" => Self::Product,
+            "SEQUENCE" => Self::Sequence,
             _ => return None,
         })
     }
     pub const fn arity(self) -> usize {
         match self {
-            Self::Range | Self::Append => 2,
+            Self::Range | Self::Append | Self::Sequence => 2,
             Self::Input => 0,
             _ => 1,
         }

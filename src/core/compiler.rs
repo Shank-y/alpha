@@ -355,7 +355,9 @@ fn definitely_returns(stmts: &[Stmt]) -> bool {
     })
 }
 pub fn compile(source: &str) -> Result<ir::Program, Diagnostic> {
-    let program = super::parser::parse(source)?;
+    compile_ast(&super::parser::parse(source)?)
+}
+pub fn compile_ast(program: &super::ast::Program) -> Result<ir::Program, Diagnostic> {
     let mut signatures = Signatures::new();
     if program.functions.len() > 1024 {
         return Err(Diagnostic::new(1, "maximum 1024 functions"));
@@ -393,7 +395,7 @@ pub fn compile(source: &str) -> Result<ir::Program, Diagnostic> {
     }
     let result = ir::Program {
         version: ir::IR_VERSION,
-        name: program.name,
+        name: program.name.clone(),
         main,
         functions,
     };

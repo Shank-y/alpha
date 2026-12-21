@@ -1,6 +1,6 @@
 # Alpha
 
-**Write structured English instructions. Execute them deterministically.**
+**Humans write simple English. AI edits the semantic model. Both run the same program.**
 
 Alpha is an experimental general-purpose programming language implemented in Rust. It uses a canonical five-bit word identity, an indexed semantic dictionary, context-aware grammar, typed intermediate representation, and a portable stack virtual machine. No AI API, internet connection, web browser or third-party Rust dependency is required for its core execution.
 
@@ -20,13 +20,12 @@ Write any Alpha program using supported semantics, rather than editing a predefi
 ```text
 PROGRAM "Factorial"
 
-FUNCTION FACTORIAL WITH N AS INTEGER RETURNS INTEGER
-    IF N IS BELOW 2
-        RETURN 1
-    RETURN N TIMES FACTORIAL(N MINUS 1)
+Function factorial with n
+    If n below 2 return 1
+    Return product of numbers from 1 to n
 
-INTEGER VALUE = INTEGER(INPUT())
-SHOW "Factorial:", CALL FACTORIAL WITH VALUE
+Let value is integer(input())
+Show "Factorial:", factorial(value)
 ```
 
 Save it as `factorial.alpha` and run:
@@ -35,6 +34,28 @@ Save it as `factorial.alpha` and run:
 cargo run --release -- run factorial.alpha --input 6
 # Factorial: 720
 ```
+
+## One program, two editable views (v0.3)
+
+Humans can write [simple English](examples/factorial-simple.alpha). AI can write [the semantic model](examples/factorial.alm) directly using stable instruction IDs and a reusable capability catalog.
+
+```sh
+cargo run -- model import examples/factorial-simple.alpha factorial.alm
+cargo run -- model catalog
+cargo run -- model run factorial.alm
+# 720
+cargo run -- model view factorial.alm
+cargo run -- model render factorial.alm factorial.alpha
+cargo run -- model fingerprint factorial.alm
+cargo run -- model patch factorial.alm examples/factorial.patch changed.alm
+cargo run -- model run changed.alm
+# 5040
+cargo run -- model build changed.alm factorial.alc
+```
+
+The model is compiled directly to the existing Core IR. English is regenerated from the model, not by an AI service. Small patches modify only targeted instructions, and revision checks prevent accidental stale edits. For editing, the English render includes hidden-in-comments stable IDs; the clean view omits them.
+
+[Semantic model format and AI editing guide](docs/semantic-model.md). Token savings are a design goal, not yet measured.
 
 ## Compile once, run with different input
 
@@ -50,7 +71,7 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 
 ## Language capabilities
 
-| Area | Alpha Core v0.2 |
+| Area | Alpha Core v0.3 |
 |---|---|
 | Declarations | `LET`, `VARIABLE`, `CONSTANT`, typed declarations |
 | Types | INTEGER, NUMBER, TEXT, BOOLEAN, LIST, NOTHING, ANY |
@@ -58,7 +79,7 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 | Logic | IF / ELSE IF / OTHERWISE, short-circuit AND / OR / NOT |
 | Repetition | REPEAT / WHILE / FOR EACH, BREAK, CONTINUE |
 | Functions | Parameters, optional type annotations, return values, recursion |
-| Builtins | INPUT, LENGTH, RANGE, SUM, APPEND, ABS, UPPERCASE, LOWERCASE, TEXT, NUMBER, INTEGER |
+| Builtins | INPUT, LENGTH, RANGE, SUM, APPEND, ABS, UPPERCASE, LOWERCASE, TEXT, NUMBER, INTEGER, PRODUCT, SEQUENCE |
 | Compilation | Validated source → typed Core IR → portable binary file → VM |
 | Runtime | Explicit host-provided input, deterministic output, execution/resource limits |
 
@@ -86,12 +107,14 @@ cargo run --release -- decode 100100010100100
 cargo run --release -- keywords
 ```
 
-The corpus is a lexical resource, not a full definitions database. **105 executable or syntactic keywords** share the same binary-keyed dictionary across the core and web grammars. A contextual word such as TEXT may refer to a data type, conversion function or web component. The compiler does not scan the full dictionary to interpret an instruction.
+The corpus is a lexical resource, not a full definitions database. **109 executable or syntactic keywords** share the same binary-keyed dictionary across the core and web grammars. A contextual word such as TEXT may refer to a data type, conversion function or web component. The compiler does not scan the full dictionary to interpret an instruction.
 
 ## Architecture
 
 ```text
-Alpha source → binary-keyed lexical tokens → scoped AST
+English source → binary-keyed lexical tokens → semantic model (scoped AST)
+AI compact model / patch ────────────────────→ semantic model
+             ← regenerated English from the same model
              → name/arity/context resolution → Core IR v1
              → IR verification → portable .alc file (optional)
              → Rust stack VM → output / return value

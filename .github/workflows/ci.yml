@@ -28,3 +28,13 @@ jobs:
           cargo run --release --locked -- build examples/calculator.alpha calculator.alc
           cargo run --release --locked -- verify calculator.alc
           cargo run --release --locked -- execute calculator.alc --input 20 --input 60 --show-return
+      - name: Round-trip and edit shared semantic model
+        run: |
+          cargo run --release --locked -- model import examples/factorial-simple.alpha factorial.alm
+          diff examples/factorial.alm factorial.alm
+          cargo run --release --locked -- model render factorial.alm factorial.alpha
+          test "$(cargo run --release --locked -- run factorial.alpha)" = "720"
+          cargo run --release --locked -- model patch factorial.alm examples/factorial.patch changed.alm
+          test "$(cargo run --release --locked -- model run changed.alm)" = "5040"
+          cargo run --release --locked -- model build changed.alm factorial.alc
+          test "$(cargo run --release --locked -- execute factorial.alc)" = "5040"
