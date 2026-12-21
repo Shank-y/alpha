@@ -1,4 +1,4 @@
-# Alpha semantic model v1 (experimental, Alpha v0.3)
+# Alpha semantic model v1 (experimental, Alpha v0.4)
 
 Alpha has one high-level program representation with two ways to author it:
 - Human: simple, deterministic English with optional type declarations.
@@ -46,16 +46,20 @@ Identifiers are case-insensitive as in English; canonical model names are upperc
 Every statement is `(id opcode arguments...)`; blocks are lists of statements.
 Function declarations are `(id f NAME [PARAM PARAM:type ...] return-type [body])`.
 The compact types are `a` any, `i` integer, `n` number, `t` text, `b` boolean,
-`l` list and `v` nothing. Bindings omit `:a` by default.
+`l` list, `m` map and `v` nothing. Bindings omit `:a` by default.
 
 | Instruction | Arguments |
 |---|---|
 | d / k | name[:type] value (variable / constant) |
 | s | name value (set) |
 | u | name + or - value (update) |
+| x | name [path-expressions...] value (nested assignment) |
+| a | condition [optional message expression, not a list] (assert) |
+| z | failure text expression (fail) |
 | p | one or more expressions (show) |
 | e | a call expression (discard its result) |
 | i | condition [then] [otherwise, possibly empty] |
+| h | selector [(test [case body]) ...] [otherwise] (choose) |
 | w | condition [body] |
 | n | count [body] |
 | g | loop-name list-expression [body] |
@@ -66,13 +70,14 @@ Expression atoms: nonnegative integers/decimals, the minimum signed integer,
 quoted text, names, `true`, `false`, `~` (nothing). Lists are `[1 2 3]`.
 Prefix operators are `(+ A B)`, `(- A B)`, `(* A B)`, `(/ A B)`, `(% A B)`,
 `(== A B)`, `(!= A B)`, `(< A B)`, `(<= A B)`, `(> A B)`, `(>= A B)`,
-`(& A B)`, `(| A B)`, `(- A)` and `(! A)`. Index with `(: LIST INDEX)`.
+`(& A B)`, `(| A B)`, `(in ITEM COLLECTION)`, `(?? A B)`, `(- A)` and `(! A)`. Index with `(: COLLECTION KEY)`. Maps use `(m KEY VALUE KEY VALUE ...)`; keys must evaluate to distinct TEXT values. `(m)` is an empty map. `(?? A B)` evaluates B only when A is NOTHING.
 Call a user function with `(@ FUNCTION arg ...)` or a capability with
 `($ ID arg ...)`. Numeric IDs in the catalog are append-only in model v1.
 
 Query the executable catalog with `alpha model catalog`. It currently exposes
-13 builtins, including input, conversion, list operations, range, product and
-sequence. Use the full core grammar for arbitrary new combinations of operations
+35 builtins for input, conversion, collection, text and numeric operations.
+`alpha model catalog --json` provides stable IDs, names, arities and descriptions.
+The [AI guide](../AGENTS.md) gives concise working examples. Use the full core grammar for arbitrary new combinations of operations
 and user-defined functions. English `PRODUCT OF ...` and `NUMBERS FROM ... TO ...`
 are ordinary deterministic grammar rules, not special factorial behavior.
 Range excludes the end; sequence includes it. Product of an empty list is 1.
@@ -105,15 +110,17 @@ a deterministic FNV-1a revision marker, not a security signature.
 import it again; new instructions receive new IDs. The unannotated
 `alpha model view file.alm` is for reading only (importing that clean view allocates
 new IDs). A model runtime error identifies the instruction ID, which can be
-looked up in the annotated English output.
+looked up in the annotated English output. Keep annotations on the first physical line of a multiline instruction. CHOOSE case labels are part of the CHOOSE header; each statement in a case body has its own ID.
 
 ## Limits and compatibility
 
-This first implementation covers Alpha Core, not the separate Alpha Web domain.
-Existing Alpha examples and previously compiled Core IR files still run on the
-new runtime. PRODUCT and SEQUENCE are newly reserved builtin names; existing
-source identifiers with these names need to be renamed. The core IR format retains existing builtin tags and appends two
-new ones; older runtimes will reject bytecode that uses the new capabilities.
+This implementation covers Alpha Core, not the separate Alpha Web domain.
+Existing v0.3 model files and portable files run on v0.4. New map and control
+keywords (MAP, ASSERT, FAIL, CHOOSE, WHEN) are reserved; existing user-defined
+functions with names of newly added builtins must be renamed. Contextual
+builtin names such as VALUES can still be ordinary variable names.
+Core IR v1 retains old tags and appends new ones; older runtimes reject
+files that use new capabilities and opcodes.
 Input size, nesting, scope, arity, instruction and runtime limits apply.
 The language intentionally uses constrained English rather than interpreting
 unrestricted natural-language intent. The catalog is extensible but does not

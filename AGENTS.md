@@ -1,0 +1,77 @@
+# Alpha — AI coding guide (v0.4)
+
+Alpha has one source of program meaning and two authoring formats. Use the
+compact model for targeted AI edits; use English for human collaboration.
+No retraining or AI API is required. Validate every generated program.
+
+## Quick workflow
+
+From the repository root (Rust 1.80+):
+- `cargo run -- model catalog --json` — discover operation IDs, names and arities.
+- `cargo run -- model check FILE.alm` — validate model and compile checks.
+- `cargo run -- model run FILE.alm --input VALUE` — execute; repeat input flags as needed.
+- `cargo run -- model view FILE.alm` — readable English, without metadata.
+- `cargo run -- model render FILE.alm FILE.alpha` — English with stable IDs.
+- `cargo run -- model import FILE.alpha FILE.alm` — import human edits.
+- `cargo run -- model fingerprint FILE.alm` and `model patch FILE.alm EDIT.patch OUT.alm` — local edits with revision checks.
+- `cargo run -- model build FILE.alm FILE.alc` and `cargo run -- execute FILE.alc` — portable execution.
+
+Read only the relevant part of [the core specification](docs/core-language.md)
+for operation contracts, and [model specification](docs/semantic-model.md)
+for syntax, limits and patch rules.
+
+## Compact language
+
+Header: `A1 NEXT "Program name"`. Every statement is `(ID OPCODE args...)`.
+IDs are positive and unique, NEXT is greater than all IDs. Blocks use brackets.
+Keep existing IDs when editing. Names canonicalize to uppercase.
+
+Types: a any, i integer, n number, t text, b boolean, l list, m map, v nothing.
+`X` is an untyped binding; `X:i` is an integer binding.
+
+Statements:
+- `(1 d X 3)` declare; `k` constant; `s X value` set; `u X + value` update.
+- `(2 x STOCK ["sku" 0 "qty"] 8)` nested indexed update.
+- `p expr...` show; `e call` discard result; `r [expr]` return.
+- `i condition [then] [else]`; `w condition [body]`; `n count [body]`.
+- `g NAME collection [body]` iterate; `b` break; `c` continue.
+- `h selector [(test [body]) ...] [otherwise]` choose.
+- `a condition [optional message expression]` assert; `z message` fail.
+- `(ID f NAME [PARAM PARAM:i] a [body])` function returning any.
+
+Expressions: literal values, identifiers, `[expr ...]` list,
+`(m "key" value ...)` map, `(: collection key)` index,
+`(@ USERFUNC args...)`, `($ CAPABILITY_ID args...)`.
+Prefix operators: + - * / % == != < <= > >= & | in ??; unary - !.
+Booleans are true/false; missing value is ~. ?? lazily handles missing values.
+
+Example:
+```text
+A1 5 "Stock"
+(1 d STOCK (m "rice" 12 "potato" 20))
+(2 x STOCK ["rice"] (+ (: STOCK "rice") 8))
+(3 a (in "rice" STOCK))
+(4 p ($ 3 ($ 15 STOCK)))
+```
+Output: 40. IDs 3 and 15 call SUM and VALUES (not instruction IDs).
+
+Patch only what changed:
+```text
+P1 CURRENT_FINGERPRINT
+(= 2 x STOCK ["rice"] 25)
+```
+Replace a leaf using =, insert after an instruction using + (new ID assigned),
+delete an instruction/subtree using -. Use direct model edits for block
+headers or function changes. Never reuse deleted IDs.
+
+## Guardrails
+
+- Do not invent operations. Use the executable catalog and combine operations.
+- Use ANY unless a type constraint is useful. Maps hold arbitrary values with TEXT keys.
+- GET (16) plus ?? safely handles absent keys; strict indexing fails if absent.
+- Typed output, invalid references, scope, calls and runtime resource limits are checked.
+- Keep data deterministic and results testable. Do not claim a platform capability that is not implemented.
+- Core does not have filesystem, network, databases, UI, package imports or exception catching. Those are later phases.
+- When changing the compiler itself, maintain append-only opcode and capability IDs,
+  test English/model/bytecode equivalence, then run `cargo fmt --check`,
+  `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings`.

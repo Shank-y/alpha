@@ -1,6 +1,7 @@
 //! General-purpose Alpha language. Does not depend on websites, an operating system API, or an AI service.
 pub mod ast;
 pub mod bytecode;
+mod collections;
 mod compiler;
 pub mod ir;
 mod lexer;

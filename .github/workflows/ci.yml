@@ -38,3 +38,15 @@ jobs:
           test "$(cargo run --release --locked -- model run changed.alm)" = "5040"
           cargo run --release --locked -- model build changed.alm factorial.alc
           test "$(cargo run --release --locked -- execute factorial.alc)" = "5040"
+      - name: Execute expanded Core inventory in every representation
+        run: |
+          cargo run --release --locked -- model import examples/inventory.alpha inventory.alm
+          diff examples/inventory.alm inventory.alm
+          cargo run --release --locked -- run examples/inventory.alpha > inventory.txt
+          cargo run --release --locked -- model run inventory.alm > model.txt
+          diff inventory.txt model.txt
+          cargo run --release --locked -- model build inventory.alm inventory.alc
+          cargo run --release --locked -- execute inventory.alc > portable.txt
+          diff inventory.txt portable.txt
+          grep -Fx 'Total stock: 39' portable.txt
+          cargo run --release --locked -- model catalog --json | python3 -c 'import json, sys; data = json.load(sys.stdin); assert len(data["operations"]) >= 35'

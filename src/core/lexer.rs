@@ -31,6 +31,11 @@ pub enum Token {
     LBracket,
     RBracket,
     Comma,
+    LBrace,
+    RBrace,
+    Colon,
+    Dot,
+    Coalesce,
 }
 impl Token {
     pub fn key(&self) -> Option<Keyword> {
@@ -69,6 +74,8 @@ pub fn lex(source: &str) -> Result<Vec<Line>, Diagnostic> {
         return Err(Diagnostic::new(1, "source exceeds 1 MiB compiler limit"));
     }
     let mut result = Vec::new();
+    let mut pending: Option<Line> = None;
+    let mut delimiters = Vec::new();
     for (i, raw) in source.lines().enumerate() {
         let number = i + 1;
         if raw.trim().is_empty() || raw.trim_start().starts_with('#') {
@@ -83,6 +90,7 @@ pub fn lex(source: &str) -> Result<Vec<Line>, Diagnostic> {
         }
         let mut chars = raw[prefix.len()..].chars().peekable();
         let mut tokens = Vec::new();
+        let previous = pending.as_ref().map_or(0, |l| l.tokens.len());
         let err = |msg: &str| Diagnostic::new(number, msg);
         while let Some(c) = chars.next() {
             if c.is_whitespace() {
@@ -91,7 +99,7 @@ pub fn lex(source: &str) -> Result<Vec<Line>, Diagnostic> {
             if c == '#' {
                 break;
             }
-            if tokens.len() >= 4096 {
+            if previous + tokens.len() >= 4096 {
                 return Err(err("too many tokens on one line"));
             }
             let t =
@@ -188,6 +196,15 @@ pub fn lex(source: &str) -> Result<Vec<Line>, Diagnostic> {
                     '[' => Token::LBracket,
                     ']' => Token::RBracket,
                     ',' => Token::Comma,
+                    '{' => Token::LBrace,
+                    '}' => Token::RBrace,
+                    ':' => Token::Colon,
+                    '.' => Token::Dot,
+                    '?' if chars.peek() == Some(&'?') => {
+                        chars.next();
+                        Token::Coalesce
+                    }
+
                     '=' => {
                         if chars.peek() == Some(&'=') {
                             chars.next();
@@ -235,15 +252,36 @@ pub fn lex(source: &str) -> Result<Vec<Line>, Diagnostic> {
                         ))
                     }
                 };
+            match t {
+                Token::LParen => delimiters.push(Token::RParen),
+                Token::LBracket => delimiters.push(Token::RBracket),
+                Token::LBrace => delimiters.push(Token::RBrace),
+                Token::RParen | Token::RBracket | Token::RBrace
+                    if delimiters.pop().as_ref() != Some(&t) =>
+                {
+                    return Err(err("unexpected or mismatched closing delimiter"));
+                }
+                _ => {}
+            }
             tokens.push(t);
         }
-        if !tokens.is_empty() {
-            result.push(Line {
+        if let Some(line) = pending.as_mut() {
+            line.tokens.extend(tokens);
+        } else if !tokens.is_empty() {
+            pending = Some(Line {
                 number,
                 indent: prefix.len(),
                 tokens,
             });
         }
+        if delimiters.is_empty() {
+            if let Some(line) = pending.take() {
+                result.push(line)
+            }
+        }
+    }
+    if let Some(line) = pending {
+        return Err(Diagnostic::new(line.number, "expected closing delimiter"));
     }
     Ok(result)
 }

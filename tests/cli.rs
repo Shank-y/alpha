@@ -120,3 +120,14 @@ fn cli_model_import_patch_render_and_execute() {
         .unwrap()
         .contains("@id"));
 }
+
+#[test]
+fn cli_catalog_exposes_stable_operation_ids() {
+    let result = cli(&["model", "catalog", "--json"]);
+    assert!(result.status.success());
+    let json = String::from_utf8(result.stdout).unwrap();
+    assert!(json.starts_with("{\"model\":\"A1\",\"patch\":\"P1\",\"operations\":["));
+    assert!(json.contains("{\"id\":1,\"name\":\"LENGTH\",\"arity\":1"));
+    assert!(json.contains("{\"id\":35,\"name\":\"FIND\",\"arity\":2"));
+    assert_eq!(json.matches("\"id\":").count(), 35);
+}

@@ -14,6 +14,8 @@ pub enum Binary {
     LessEqual,
     And,
     Or,
+    In,
+    Coalesce,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unary {
@@ -30,6 +32,7 @@ pub enum ExprKind {
     Literal(Value),
     Name(String),
     List(Vec<Expr>),
+    Map(Vec<(Expr, Expr)>),
     Unary(Unary, Box<Expr>),
     Binary(Binary, Box<Expr>, Box<Expr>),
     Call(String, Vec<Expr>),
@@ -52,17 +55,32 @@ pub enum StmtKind {
         name: String,
         value: Expr,
     },
+    SetPath {
+        name: String,
+        path: Vec<Expr>,
+        value: Expr,
+    },
     Update {
         name: String,
         op: Binary,
         value: Expr,
     },
     Print(Vec<Expr>),
+    Assert {
+        condition: Expr,
+        message: Option<Expr>,
+    },
+    Fail(Expr),
     Evaluate(Expr),
     If {
         condition: Expr,
         then_body: Vec<Stmt>,
         else_body: Vec<Stmt>,
+    },
+    Choose {
+        value: Expr,
+        cases: Vec<(Expr, Vec<Stmt>)>,
+        otherwise: Vec<Stmt>,
     },
     While {
         condition: Expr,

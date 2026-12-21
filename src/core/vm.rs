@@ -1,6 +1,7 @@
 //! Portable deterministic stack VM. Explicit call frames, typed slots and metered execution.
 use super::{
     ast::{Binary, Unary},
+    collections as coll,
     ir::{self, Builtin, Callable, Function, Op},
     value::Value,
 };
@@ -116,6 +117,27 @@ impl Vm<'_> {
                         return Err("text size limit exceeded".into());
                     }
                     self.charge((s.len() / 64) as u64)?;
+                }
+                Value::Map(xs) => {
+                    if xs.len()
+                        > self
+                            .limits
+                            .max_value_items
+                            .saturating_sub(items)
+                            .saturating_sub(pending.len())
+                    {
+                        return Err("value item limit exceeded".into());
+                    }
+                    for (k, v) in xs.iter() {
+                        bytes = bytes
+                            .checked_add(k.len())
+                            .ok_or("text size limit exceeded")?;
+                        if bytes > self.limits.max_text_bytes {
+                            return Err("text size limit exceeded".into());
+                        }
+                        self.charge(1 + (k.len() / 64) as u64)?;
+                        pending.push((v, depth + 1));
+                    }
                 }
                 Value::List(xs) => {
                     if xs.len()
@@ -250,12 +272,31 @@ impl Vm<'_> {
             Op::Index => {
                 let i = self.pop()?;
                 let v = self.pop()?;
-                let result = index(v, i)?;
+                let result = coll::index(&v, &i)?;
                 self.push(result)?;
             }
             Op::MakeList(n) => {
                 let list = self.take(n)?;
                 self.push(Value::list(list))?;
+            }
+            Op::MakeMap(n) => {
+                let entries = self.take(n * 2)?;
+                self.push(coll::make_map(entries)?)?;
+            }
+            Op::SetPath(n) => {
+                let value = self.pop()?;
+                let path = self.take(n)?;
+                let root = self.pop()?;
+                let updated = coll::set_path(root, &path, value, &self.limits)?;
+                self.push(updated)?;
+            }
+            Op::Dup => {
+                let value = self.peek()?.clone();
+                self.push(value)?;
+            }
+            Op::Fail => {
+                let message = self.pop()?;
+                return Err(coll::text(&message)?.to_owned());
             }
             Op::CheckRepeat => {
                 if !matches!(self.peek()?,Value::Integer(n) if *n>=0) {
@@ -343,9 +384,10 @@ impl Vm<'_> {
         match b {
             Builtin::Length => match &args[0] {
                 Value::List(xs) => Ok(Value::Integer(xs.len() as i64)),
+                Value::Map(xs) => Ok(Value::Integer(xs.len() as i64)),
                 Value::Text(s) => Ok(Value::Integer(s.chars().count() as i64)),
                 v => Err(format!(
-                    "LENGTH expects LIST or TEXT, got {}",
+                    "LENGTH expects LIST, MAP or TEXT, got {}",
                     v.type_name()
                 )),
             },
@@ -465,10 +507,187 @@ impl Vm<'_> {
                     .map_err(|_| "INTEGER expects signed 64-bit integer text".into()),
                 _ => Err("INTEGER requires an exact signed 64-bit integer".into()),
             },
+            Builtin::Keys | Builtin::Values => {
+                let Value::Map(xs) = &args[0] else {
+                    return Err("KEYS and VALUES expect MAP".into());
+                };
+                Ok(Value::list(if b == Builtin::Keys {
+                    xs.keys().map(Value::text).collect()
+                } else {
+                    xs.values().cloned().collect()
+                }))
+            }
+            Builtin::Get => Ok(coll::lookup(&args[0], &args[1])?.unwrap_or(Value::Nothing)),
+            Builtin::Contains => Ok(Value::Boolean(coll::contains(&args[0], &args[1])?)),
+            Builtin::Remove => coll::remove(&args[0], &args[1]),
+            Builtin::Merge => {
+                let [Value::Map(a), Value::Map(b)] = args.as_slice() else {
+                    return Err("MERGE expects two maps".into());
+                };
+                let mut result = (**a).clone();
+                result.extend(b.iter().map(|(k, v)| (k.clone(), v.clone())));
+                Ok(Value::map(result))
+            }
+            Builtin::Slice => coll::slice(&args[0], &args[1], &args[2]),
+            Builtin::Split => {
+                let (s, sep) = (coll::text(&args[0])?, coll::text(&args[1])?);
+                if sep.is_empty() {
+                    return Err("SPLIT separator must not be empty".into());
+                }
+                let mut xs = Vec::new();
+                for piece in s.split(sep) {
+                    if xs.len() + 1 >= self.limits.max_value_items {
+                        return Err("SPLIT exceeds list size limit".into());
+                    }
+                    self.charge(1)?;
+                    xs.push(Value::text(piece));
+                }
+                Ok(Value::list(xs))
+            }
+            Builtin::Join => {
+                let Value::List(xs) = &args[0] else {
+                    return Err("JOIN expects LIST".into());
+                };
+                let sep = coll::text(&args[1])?;
+                let mut s = String::new();
+                for (i, v) in xs.iter().enumerate() {
+                    let part = coll::text(v)?;
+                    let additional = part
+                        .len()
+                        .checked_add(if i > 0 { sep.len() } else { 0 })
+                        .ok_or("text size limit exceeded")?;
+                    if additional > self.limits.max_text_bytes.saturating_sub(s.len()) {
+                        return Err("text size limit exceeded".into());
+                    }
+                    if i > 0 {
+                        s.push_str(sep);
+                    }
+                    s.push_str(part);
+                }
+                Ok(Value::text(s))
+            }
+            Builtin::Trim => Ok(Value::text(coll::text(&args[0])?.trim())),
+            Builtin::Replace => {
+                let (s, from, to) = (
+                    coll::text(&args[0])?,
+                    coll::text(&args[1])?,
+                    coll::text(&args[2])?,
+                );
+                if from.is_empty() {
+                    return Err("REPLACE search text must not be empty".into());
+                }
+                let n = s.matches(from).count();
+                let size =
+                    s.len() as u128 - n as u128 * from.len() as u128 + n as u128 * to.len() as u128;
+                if size > self.limits.max_text_bytes as u128 {
+                    return Err("text size limit exceeded".into());
+                }
+                self.charge(n as u64)?;
+                Ok(Value::text(s.replace(from, to)))
+            }
+            Builtin::Reverse => match &args[0] {
+                Value::List(xs) => Ok(Value::list(xs.iter().rev().cloned().collect())),
+                Value::Text(s) => Ok(Value::text(s.chars().rev().collect::<String>())),
+                _ => Err("REVERSE expects LIST or TEXT".into()),
+            },
+            Builtin::Sort => {
+                let Value::List(xs) = &args[0] else {
+                    return Err("SORT expects LIST".into());
+                };
+                let numeric = xs.iter().all(|v| v.numeric().is_some());
+                if !numeric && !xs.iter().all(|v| matches!(v, Value::Text(_))) {
+                    return Err("SORT expects a list of numbers or a list of text".into());
+                }
+                self.charge(
+                    (xs.len() as u64)
+                        .saturating_mul((usize::BITS - xs.len().leading_zeros()) as u64),
+                )?;
+                let mut copy = xs.to_vec();
+                copy.sort_by(|a, b| {
+                    if numeric {
+                        numeric_cmp(a, b).unwrap()
+                    } else {
+                        coll::text(a).unwrap().cmp(coll::text(b).unwrap())
+                    }
+                });
+                Ok(Value::list(copy))
+            }
+            Builtin::TypeOf => Ok(Value::text(args[0].type_name())),
+            Builtin::Span => {
+                let v = coll::span(
+                    integer(&args[0])?,
+                    integer(&args[1])?,
+                    integer(&args[2])?,
+                    &self.limits,
+                )?;
+                if let Value::List(xs) = &v {
+                    self.charge(xs.len() as u64)?;
+                }
+                Ok(v)
+            }
+            Builtin::Items => coll::iterable(&args[0], &self.limits),
+            Builtin::Floor | Builtin::Ceil | Builtin::Round => {
+                if let Value::Integer(n) = args[0] {
+                    return Ok(Value::Integer(n));
+                }
+                let n = args[0].numeric().ok_or("rounding expects a number")?;
+                let n = match b {
+                    Builtin::Floor => n.floor(),
+                    Builtin::Ceil => n.ceil(),
+                    _ => n.round(),
+                };
+                if n < i64::MIN as f64 || n >= 9_223_372_036_854_775_808.0 {
+                    return Err("integer overflow".into());
+                }
+                Ok(Value::Integer(n as i64))
+            }
+            Builtin::Power => {
+                if let (Value::Integer(a), Value::Integer(b)) = (&args[0], &args[1]) {
+                    if *b >= 0 {
+                        if *b > u32::MAX as i64 {
+                            return match *a {
+                                0 => Ok(Value::Integer(0)),
+                                1 => Ok(Value::Integer(1)),
+                                -1 => Ok(Value::Integer(if b % 2 == 0 { 1 } else { -1 })),
+                                _ => Err("integer overflow".into()),
+                            };
+                        }
+                        return a
+                            .checked_pow(*b as u32)
+                            .map(Value::Integer)
+                            .ok_or_else(|| "integer overflow".into());
+                    }
+                }
+                finite(
+                    args[0]
+                        .numeric()
+                        .ok_or("POWER expects numbers")?
+                        .powf(args[1].numeric().ok_or("POWER expects numbers")?),
+                )
+            }
+            Builtin::Quotient => {
+                let (a, b) = (integer(&args[0])?, integer(&args[1])?);
+                if b == 0 {
+                    return Err("division by zero".into());
+                }
+                a.checked_div(b)
+                    .map(Value::Integer)
+                    .ok_or_else(|| "integer overflow".into())
+            }
+            Builtin::Find => {
+                let pos = match &args[0] {
+                    Value::List(xs) => xs.iter().position(|v| equal(v, &args[1])),
+                    Value::Text(s) => s
+                        .find(coll::text(&args[1])?)
+                        .map(|i| s[..i].chars().count()),
+                    _ => return Err("FIND expects LIST or TEXT".into()),
+                };
+                Ok(pos.map_or(Value::Nothing, |i| Value::Integer(i as i64)))
+            }
         }
     }
 }
-fn integer(v: &Value) -> Result<i64, String> {
+pub(super) fn integer(v: &Value) -> Result<i64, String> {
     if let Value::Integer(n) = v {
         Ok(*n)
     } else {
@@ -502,18 +721,6 @@ fn unary(op: Unary, v: Value) -> Result<Value, String> {
         },
     }
 }
-fn index(v: Value, i: Value) -> Result<Value, String> {
-    let i = usize::try_from(integer(&i)?).map_err(|_| "index must be nonnegative")?;
-    match v {
-        Value::List(xs) => xs.get(i).cloned().ok_or("list index out of bounds".into()),
-        Value::Text(s) => s
-            .chars()
-            .nth(i)
-            .map(|c| Value::text(c.to_string()))
-            .ok_or("text index out of bounds".into()),
-        _ => Err("indexing expects LIST or TEXT".into()),
-    }
-}
 // Compare an exact i64 with a finite IEEE decimal without losing integer precision.
 fn int_decimal(i: i64, d: f64) -> Ordering {
     if d >= 9_223_372_036_854_775_808.0 {
@@ -537,13 +744,19 @@ fn numeric_cmp(a: &Value, b: &Value) -> Option<Ordering> {
         _ => None,
     }
 }
-fn equal(a: &Value, b: &Value) -> bool {
+pub(super) fn equal(a: &Value, b: &Value) -> bool {
     if let Some(ord) = numeric_cmp(a, b) {
         return ord == Ordering::Equal;
     }
     match (a, b) {
         (Value::List(a), Value::List(b)) => {
             a.len() == b.len() && a.iter().zip(b.iter()).all(|(a, b)| equal(a, b))
+        }
+        (Value::Map(a), Value::Map(b)) => {
+            a.len() == b.len()
+                && a.iter()
+                    .zip(b.iter())
+                    .all(|((ak, av), (bk, bv))| ak == bk && equal(av, bv))
         }
         _ => a == b,
     }
@@ -568,7 +781,8 @@ fn binary(op: Binary, a: Value, b: Value, limits: &Limits) -> Result<Value, Stri
                 _ => unreachable!(),
             }));
         }
-        And | Or => {
+        In => return Ok(Value::Boolean(coll::contains(&b, &a)?)),
+        And | Or | Coalesce => {
             return Err(
                 "invalid IR: logical operators must be lowered to short-circuit branches".into(),
             )

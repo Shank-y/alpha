@@ -1,5 +1,5 @@
 //! Host-independent value and type model for the general-purpose Alpha runtime.
-use std::{fmt, sync::Arc};
+use std::{collections::BTreeMap, fmt, sync::Arc};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
@@ -9,6 +9,7 @@ pub enum Type {
     Text,
     Boolean,
     List,
+    Map,
     Nothing,
 }
 impl Type {
@@ -21,6 +22,7 @@ impl Type {
                 | (Self::Text, Value::Text(_))
                 | (Self::Boolean, Value::Boolean(_))
                 | (Self::List, Value::List(_))
+                | (Self::Map, Value::Map(_))
                 | (Self::Nothing, Value::Nothing)
         )
     }
@@ -34,6 +36,7 @@ impl fmt::Display for Type {
             Self::Text => "TEXT",
             Self::Boolean => "BOOLEAN",
             Self::List => "LIST",
+            Self::Map => "MAP",
             Self::Nothing => "NOTHING",
         })
     }
@@ -47,6 +50,7 @@ pub enum Value {
     Text(Arc<str>),
     Boolean(bool),
     List(Arc<[Value]>),
+    Map(Arc<BTreeMap<Arc<str>, Value>>),
     Nothing,
 }
 impl Value {
@@ -56,6 +60,9 @@ impl Value {
     pub fn list(values: Vec<Self>) -> Self {
         Self::List(values.into())
     }
+    pub fn map(values: BTreeMap<Arc<str>, Self>) -> Self {
+        Self::Map(Arc::new(values))
+    }
     pub fn type_name(&self) -> &'static str {
         match self {
             Self::Integer(_) => "INTEGER",
@@ -63,6 +70,7 @@ impl Value {
             Self::Text(_) => "TEXT",
             Self::Boolean(_) => "BOOLEAN",
             Self::List(_) => "LIST",
+            Self::Map(_) => "MAP",
             Self::Nothing => "NOTHING",
         }
     }
@@ -82,6 +90,21 @@ impl fmt::Display for Value {
             Self::Text(s) => f.write_str(s),
             Self::Boolean(b) => f.write_str(if *b { "TRUE" } else { "FALSE" }),
             Self::Nothing => f.write_str("NOTHING"),
+            Self::Map(xs) => {
+                f.write_str("{")?;
+                for (i, (k, v)) in xs.iter().enumerate() {
+                    if i != 0 {
+                        f.write_str(", ")?;
+                    }
+                    write!(f, "{k:?}: ")?;
+                    if let Self::Text(s) = v {
+                        write!(f, "{s:?}")?;
+                    } else {
+                        write!(f, "{v}")?;
+                    }
+                }
+                f.write_str("}")
+            }
             Self::List(xs) => {
                 f.write_str("[")?;
                 for (i, x) in xs.iter().enumerate() {

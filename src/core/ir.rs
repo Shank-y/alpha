@@ -4,48 +4,60 @@ use super::{
     value::{Type, Value},
 };
 pub const IR_VERSION: u16 = 1;
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Builtin {
-    Length,
-    Range,
-    Sum,
-    Append,
-    Abs,
-    Uppercase,
-    Lowercase,
-    Input,
-    Text,
-    Number,
-    Integer,
-    Product,
-    Sequence,
-}
-impl Builtin {
-    pub fn named(name: &str) -> Option<Self> {
-        Some(match name {
-            "LENGTH" => Self::Length,
-            "RANGE" => Self::Range,
-            "SUM" => Self::Sum,
-            "APPEND" => Self::Append,
-            "ABS" => Self::Abs,
-            "UPPERCASE" => Self::Uppercase,
-            "LOWERCASE" => Self::Lowercase,
-            "INPUT" => Self::Input,
-            "TEXT" => Self::Text,
-            "NUMBER" => Self::Number,
-            "INTEGER" => Self::Integer,
-            "PRODUCT" => Self::Product,
-            "SEQUENCE" => Self::Sequence,
-            _ => return None,
-        })
-    }
-    pub const fn arity(self) -> usize {
-        match self {
-            Self::Range | Self::Append | Self::Sequence => 2,
-            Self::Input => 0,
-            _ => 1,
+// IDs are append-only. The portable binary tag is ID minus one.
+macro_rules! capabilities {
+    ($( $variant:ident = $id:literal, $name:literal, $arity:literal, $desc:literal; )+) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Builtin { $($variant,)+ }
+        pub const CATALOG: &[(Builtin, &str, &str)] = &[$((Builtin::$variant, $name, $desc),)+];
+        impl Builtin {
+            pub fn named(name: &str) -> Option<Self> {
+                match name { $($name => Some(Self::$variant),)+ _ => None }
+            }
+            pub const fn arity(self) -> usize { match self { $(Self::$variant => $arity,)+ } }
+            pub const fn id(self) -> u8 { match self { $(Self::$variant => $id,)+ } }
+            pub const fn from_id(id: u8) -> Option<Self> {
+                match id { $($id => Some(Self::$variant),)+ _ => None }
+            }
         }
-    }
+    };
+}
+capabilities! {
+    Length = 1, "LENGTH", 1, "length of text, list or map";
+    Range = 2, "RANGE", 2, "integers from start up to but excluding end";
+    Sum = 3, "SUM", 1, "sum the numbers in a list";
+    Append = 4, "APPEND", 2, "append a value to a list";
+    Abs = 5, "ABS", 1, "absolute value";
+    Uppercase = 6, "UPPERCASE", 1, "convert text to uppercase";
+    Lowercase = 7, "LOWERCASE", 1, "convert text to lowercase";
+    Input = 8, "INPUT", 0, "read next provided input";
+    Text = 9, "TEXT", 1, "convert value to text";
+    Number = 10, "NUMBER", 1, "convert to number";
+    Integer = 11, "INTEGER", 1, "convert to integer";
+    Product = 12, "PRODUCT", 1, "multiply all numbers in a list";
+    Sequence = 13, "SEQUENCE", 2, "integers from start through end (inclusive)";
+    Keys = 14, "KEYS", 1, "map keys in sorted order";
+    Values = 15, "VALUES", 1, "map values in sorted key order";
+    Get = 16, "GET", 2, "index or key lookup; nothing when missing";
+    Contains = 17, "CONTAINS", 2, "test whether collection contains item or key";
+    Remove = 18, "REMOVE", 2, "copy list without index or map without key";
+    Merge = 19, "MERGE", 2, "merge maps, right side wins";
+    Slice = 20, "SLICE", 3, "list or text slice, start inclusive end exclusive";
+    Split = 21, "SPLIT", 2, "split text by nonempty separator";
+    Join = 22, "JOIN", 2, "join text list with separator";
+    Trim = 23, "TRIM", 1, "trim surrounding text whitespace";
+    Replace = 24, "REPLACE", 3, "replace all matches of nonempty search text";
+    Reverse = 25, "REVERSE", 1, "reverse list or text";
+    Sort = 26, "SORT", 1, "stable ascending sort of numeric or text list";
+    TypeOf = 27, "TYPEOF", 1, "type name of value";
+    Span = 28, "SPAN", 3, "inclusive integer range with explicit signed step";
+    Items = 29, "ITEMS", 1, "iterate list items, map keys or text characters";
+    Floor = 30, "FLOOR", 1, "round number down to exact integer";
+    Ceil = 31, "CEIL", 1, "round number up to exact integer";
+    Round = 32, "ROUND", 1, "round number to nearest integer, ties away from zero";
+    Power = 33, "POWER", 2, "numeric exponentiation with checked integer powers";
+    Quotient = 34, "QUOTIENT", 2, "integer division toward zero";
+    Find = 35, "FIND", 2, "first matching list index or text character index, nothing if missing";
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Callable {
@@ -63,6 +75,10 @@ pub enum Op {
     Binary(Binary),
     Index,
     MakeList(usize),
+    MakeMap(usize),
+    SetPath(usize),
+    Dup,
+    Fail,
     CheckRepeat,
     AssertBoolean,
     Jump(usize),

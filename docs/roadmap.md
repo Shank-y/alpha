@@ -18,13 +18,34 @@
 | P5 | Target-neutral typed stack IR, versioned .alc encoding and verifier |
 | P6 | Independent Rust VM, CLI source/compiled execution, tests and resource bounds |
 
-## Next — expand language capabilities
+## v0.3 — shared semantic model (completed)
 
-- Records/maps, structured data, richer types, modules and imports.
-- More powerful semantic composition, user-defined vocabulary and grammar/diagnostics refinements.
-- Errors, exceptions or result types; standard library design.
-- Host capability interface for files, network, databases, and additional execution domains.
-- Typed component/data integration between core and existing web grammar.
-- Portable engine builds and editor when the core language is ready.
+- Direct AI compact model, English rendering and revision-checked edits.
+- Stable instruction and capability IDs, 13 reusable core operations.
+- English inline guards and natural numeric list expressions.
 
-Do not prioritize websites, UI, deploy infrastructure or premature performance benchmarks during the core-language phase. Measure performance and memory only after representative workloads and correctness conformance exist.
+## v0.4 — P7 expanded core (completed)
+
+- P7.1 Structured data: maps, nested indexed access/update, multiline literals,
+  deterministic collection iteration and immutable value semantics.
+- P7.2 Control and validation: CHOOSE/WHEN, signed-step loops, lazy missing-value
+  defaults, membership, assertions and explicit failure.
+- P7.3 Core operations: 22 additional stable operations covering collections,
+  text, numerical computation and type inspection; 35 total.
+- P7.4 Compiler/runtime: conservative static annotation checks, appended binary
+  opcodes and resource bounds, with existing model and bytecode compatibility.
+- P7.5 AI readiness and verification: agent guide, JSON catalog and a data-driven
+  inventory ledger running from English, compact model and portable bytecode.
+
+## Next
+
+- P8: modular, extensible standard library and reusable operations.
+- P9: interoperability and controlled host capabilities (files, network, databases).
+- P10: AI operation discovery, structured editing and validation workflows.
+- P11: real full-stack application implemented with Alpha.
+- P12: measure end-to-end correctness, development time and actual AI token use.
+
+Richer record schemas, custom types, imports and recoverable exception semantics
+remain future core/library work. The current core is not a complete application
+or sandbox platform. Do not prioritize UI, deployment infrastructure or premature
+performance benchmarks until representative workloads and correctness exist.

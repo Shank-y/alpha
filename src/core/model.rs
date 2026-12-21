@@ -1,7 +1,7 @@
 //! Semantic document v1: editable high-level instructions shared by humans and AI.
 use super::{
     ast::*,
-    ir::{Builtin, Program as IrProgram},
+    ir::Program as IrProgram,
     value::{Type, Value},
 };
 use crate::Diagnostic;
@@ -20,34 +20,8 @@ fn bad() -> Diagnostic {
     err("invalid Alpha semantic model syntax")
 }
 
-/// Stable capability IDs, independent of bytecode opcodes.
-pub const CATALOG: &[(Builtin, &str, &str)] = &[
-    (Builtin::Length, "LENGTH", "length of text or list"),
-    (
-        Builtin::Range,
-        "RANGE",
-        "integers from start up to but excluding end",
-    ),
-    (Builtin::Sum, "SUM", "sum the numbers in a list"),
-    (Builtin::Append, "APPEND", "append a value to a list"),
-    (Builtin::Abs, "ABS", "absolute value"),
-    (Builtin::Uppercase, "UPPERCASE", "convert text to uppercase"),
-    (Builtin::Lowercase, "LOWERCASE", "convert text to lowercase"),
-    (Builtin::Input, "INPUT", "read next provided input"),
-    (Builtin::Text, "TEXT", "convert value to text"),
-    (Builtin::Number, "NUMBER", "convert to number"),
-    (Builtin::Integer, "INTEGER", "convert to integer"),
-    (
-        Builtin::Product,
-        "PRODUCT",
-        "multiply all numbers in a list",
-    ),
-    (
-        Builtin::Sequence,
-        "SEQUENCE",
-        "integers from start through end (inclusive)",
-    ),
-];
+/// Stable capability catalog, shared with the compiler and binary codec.
+pub use super::ir::CATALOG;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Document {
@@ -189,6 +163,7 @@ fn ty(s: &str) -> Result<Type> {
         "t" => Type::Text,
         "b" => Type::Boolean,
         "l" => Type::List,
+        "m" => Type::Map,
         "v" => Type::Nothing,
         _ => return Err(bad()),
     })
@@ -201,6 +176,7 @@ fn tag(t: Type) -> &'static str {
         Type::Text => "t",
         Type::Boolean => "b",
         Type::List => "l",
+        Type::Map => "m",
         Type::Nothing => "v",
     }
 }
@@ -226,6 +202,8 @@ fn bin(s: &str) -> Result<Binary> {
         "<=" => Binary::LessEqual,
         "&" => Binary::And,
         "|" => Binary::Or,
+        "in" => Binary::In,
+        "??" => Binary::Coalesce,
         _ => return Err(bad()),
     })
 }
@@ -244,6 +222,8 @@ fn op(b: Binary, human: bool) -> &'static str {
         (Binary::LessEqual, false) => "<=",
         (Binary::And, false) => "&",
         (Binary::Or, false) => "|",
+        (Binary::In, false) => "in",
+        (Binary::Coalesce, false) => "??",
         (Binary::Add, true) => "plus",
         (Binary::Subtract, true) => "minus",
         (Binary::Multiply, true) => "times",
@@ -257,6 +237,8 @@ fn op(b: Binary, human: bool) -> &'static str {
         (Binary::LessEqual, true) => "is at most",
         (Binary::And, true) => "and",
         (Binary::Or, true) => "or",
+        (Binary::In, true) => "in",
+        (Binary::Coalesce, true) => "or default",
     }
 }
 fn expression(s: &S, id: usize, depth: usize, nodes: &mut usize) -> Result<Expr> {
@@ -306,6 +288,17 @@ fn expression(s: &S, id: usize, depth: usize, nodes: &mut usize) -> Result<Expr>
                 };
                 ExprKind::Call(n, args.iter().map(&mut ex).collect::<Result<_>>()?)
             }
+            [S::A(o), pairs @ ..] if o == "m" => {
+                if pairs.len() % 2 != 0 {
+                    return Err(err("map requires key/value pairs"));
+                }
+                ExprKind::Map(
+                    pairs
+                        .chunks_exact(2)
+                        .map(|p| Ok((ex(&p[0])?, ex(&p[1])?)))
+                        .collect::<Result<_>>()?,
+                )
+            }
             [S::A(o), a, b] if o == ":" => ExprKind::Index(Box::new(ex(a)?), Box::new(ex(b)?)),
             [S::A(o), a, b] => ExprKind::Binary(bin(o)?, Box::new(ex(a)?), Box::new(ex(b)?)),
             _ => return Err(bad()),
@@ -342,6 +335,48 @@ fn stmt(id: usize, xs: &[S]) -> Result<Stmt> {
             name: name(n.atom()?)?,
             value: expr(v, id)?,
         },
+        ("x", [n, p, v]) => {
+            let mut nodes = 0;
+            let path = p
+                .list()?
+                .iter()
+                .map(|s| expression(s, id, 0, &mut nodes))
+                .collect::<Result<Vec<_>>>()?;
+            if path.is_empty() || path.len() > 64 {
+                return Err(err("invalid update path length"));
+            }
+            StmtKind::SetPath {
+                name: name(n.atom()?)?,
+                path,
+                value: expression(v, id, 0, &mut nodes)?,
+            }
+        }
+        ("a", [v]) => StmtKind::Assert {
+            condition: expr(v, id)?,
+            message: None,
+        },
+        ("a", [v, m]) => StmtKind::Assert {
+            condition: expr(v, id)?,
+            message: Some(expr(m, id)?),
+        },
+        ("z", [v]) => StmtKind::Fail(expr(v, id)?),
+        ("h", [v, branches, otherwise]) => {
+            let mut cases = Vec::new();
+            for branch in branches.list()? {
+                let [test, b] = branch.group()? else {
+                    return Err(bad());
+                };
+                cases.push((expr(test, id)?, nonempty(b)?));
+            }
+            if cases.is_empty() || cases.len() > 256 {
+                return Err(err("CHOOSE requires 1–256 branches"));
+            }
+            StmtKind::Choose {
+                value: expr(v, id)?,
+                cases,
+                otherwise: block(otherwise)?,
+            }
+        }
         ("u", [n, o, v]) => {
             let op = bin(o.atom()?)?;
             if !matches!(op, Binary::Add | Binary::Subtract) {
@@ -426,6 +461,13 @@ fn children(k: &mut StmtKind) -> Vec<&mut Vec<Stmt>> {
             else_body,
             ..
         } => vec![then_body, else_body],
+        StmtKind::Choose {
+            cases, otherwise, ..
+        } => cases
+            .iter_mut()
+            .map(|(_, b)| b)
+            .chain(std::iter::once(otherwise))
+            .collect(),
         StmtKind::While { body, .. }
         | StmtKind::Repeat { body, .. }
         | StmtKind::ForEach { body, .. } => vec![body],
@@ -438,6 +480,12 @@ fn set_expr(e: &mut Expr, id: usize) {
         ExprKind::List(xs) | ExprKind::Call(_, xs) => {
             for x in xs {
                 set_expr(x, id)
+            }
+        }
+        ExprKind::Map(pairs) => {
+            for (k, v) in pairs {
+                set_expr(k, id);
+                set_expr(v, id);
             }
         }
         ExprKind::Unary(_, x) => set_expr(x, id),
@@ -455,7 +503,26 @@ fn set_line(s: &mut Stmt, id: usize) {
         | StmtKind::Assign { value, .. }
         | StmtKind::Update { value, .. }
         | StmtKind::Evaluate(value)
+        | StmtKind::Fail(value)
         | StmtKind::Return(Some(value)) => set_expr(value, id),
+        StmtKind::SetPath { path, value, .. } => {
+            for p in path {
+                set_expr(p, id);
+            }
+            set_expr(value, id);
+        }
+        StmtKind::Assert { condition, message } => {
+            set_expr(condition, id);
+            if let Some(m) = message {
+                set_expr(m, id);
+            }
+        }
+        StmtKind::Choose { value, cases, .. } => {
+            set_expr(value, id);
+            for (test, _) in cases {
+                set_expr(test, id);
+            }
+        }
         StmtKind::Print(xs) => {
             for x in xs {
                 set_expr(x, id)
@@ -758,6 +825,29 @@ fn ex(e: &Expr, h: bool) -> String {
         },
         ExprKind::Name(n) => n.clone(),
         ExprKind::List(xs) => format!("[{}]", seq(xs)),
+        ExprKind::Map(pairs) => {
+            if h {
+                format!(
+                    "{{{}}}",
+                    pairs
+                        .iter()
+                        .map(|(k, v)| format!("{}: {}", ex(k, h), ex(v, h)))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            } else {
+                let args = pairs
+                    .iter()
+                    .map(|(k, v)| format!("{} {}", ex(k, h), ex(v, h)))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                if args.is_empty() {
+                    "(m)".into()
+                } else {
+                    format!("(m {args})")
+                }
+            }
+        }
         ExprKind::Unary(o, x) => {
             let a = ex(x, h);
             if h {
@@ -794,10 +884,8 @@ fn ex(e: &Expr, h: bool) -> String {
                     _ => format!("{n}({})", seq(xs)),
                 }
             } else {
-                let head = CATALOG
-                    .iter()
-                    .position(|x| x.1 == n)
-                    .map_or_else(|| format!("@ {n}"), |i| format!("$ {}", i + 1));
+                let head = super::ir::Builtin::named(n)
+                    .map_or_else(|| format!("@ {n}"), |b| format!("$ {}", b.id()));
                 let args = seq(xs);
                 format!(
                     "({head}{})",
@@ -811,7 +899,7 @@ fn ex(e: &Expr, h: bool) -> String {
         }
         ExprKind::Index(a, b) => {
             if h {
-                format!("({})[{}]", ex(a, h), ex(b, h))
+                format!("{}[{}]", ex(a, h), ex(b, h))
             } else {
                 format!("(: {} {})", ex(a, h), ex(b, h))
             }
@@ -852,6 +940,33 @@ fn compact_stmt(s: &Stmt) -> String {
             e(value)
         ),
         StmtKind::Assign { name, value } => format!("s {name} {}", e(value)),
+        StmtKind::SetPath { name, path, value } => format!(
+            "x {name} [{}] {}",
+            path.iter().map(e).collect::<Vec<_>>().join(" "),
+            e(value)
+        ),
+        StmtKind::Assert { condition, message } => {
+            if let Some(m) = message {
+                format!("a {} {}", e(condition), e(m))
+            } else {
+                format!("a {}", e(condition))
+            }
+        }
+        StmtKind::Fail(v) => format!("z {}", e(v)),
+        StmtKind::Choose {
+            value,
+            cases,
+            otherwise,
+        } => format!(
+            "h {} [{}] {}",
+            e(value),
+            cases
+                .iter()
+                .map(|(test, body)| format!("({} {})", e(test), compact_block(body)))
+                .collect::<Vec<_>>()
+                .join(" "),
+            compact_block(otherwise)
+        ),
         StmtKind::Update { name, op: o, value } => {
             format!("u {name} {} {}", op(*o, false), e(value))
         }
@@ -930,6 +1045,22 @@ fn render_block(b: &[Stmt], depth: usize, out: &mut String) {
                 e(value)
             ),
             StmtKind::Assign { name, value } => format!("Set {name} to {}", e(value)),
+            StmtKind::SetPath { name, path, value } => format!(
+                "Set {name}{} to {}",
+                path.iter()
+                    .map(|p| format!("[{}]", e(p)))
+                    .collect::<String>(),
+                e(value)
+            ),
+            StmtKind::Assert { condition, message } => {
+                if let Some(m) = message {
+                    format!("Assert {}, {}", e(condition), e(m))
+                } else {
+                    format!("Assert {}", e(condition))
+                }
+            }
+            StmtKind::Fail(v) => format!("Fail {}", e(v)),
+            StmtKind::Choose { value, .. } => format!("Choose {}", e(value)),
             StmtKind::Update { name, op, value } => {
                 if *op == Binary::Add {
                     format!("Add {} to {name}", e(value))
@@ -950,7 +1081,17 @@ fn render_block(b: &[Stmt], depth: usize, out: &mut String) {
             StmtKind::If { condition, .. } => format!("If {}", e(condition)),
             StmtKind::While { condition, .. } => format!("While {}", e(condition)),
             StmtKind::Repeat { count, .. } => format!("Repeat {} times", e(count)),
-            StmtKind::ForEach { name, items, .. } => format!("For each {name} in {}", e(items)),
+            StmtKind::ForEach { name, items, .. } => {
+                if let ExprKind::Call(n, args) = &items.kind {
+                    if let ("SPAN", [a, b, step]) = (n.as_str(), args.as_slice()) {
+                        format!("For {name} from {} to {} step {}", e(a), e(b), e(step))
+                    } else {
+                        format!("For each {name} in {}", e(items))
+                    }
+                } else {
+                    format!("For each {name} in {}", e(items))
+                }
+            }
             StmtKind::Break => "Break".into(),
             StmtKind::Continue => "Continue".into(),
             StmtKind::Return(None) => "Return".into(),
@@ -967,6 +1108,18 @@ fn render_block(b: &[Stmt], depth: usize, out: &mut String) {
                 if !else_body.is_empty() {
                     writeln!(out, "{indent}Otherwise").unwrap();
                     render_block(else_body, depth + 1, out)
+                }
+            }
+            StmtKind::Choose {
+                cases, otherwise, ..
+            } => {
+                for (test, body) in cases {
+                    writeln!(out, "{indent}    When {}", e(test)).unwrap();
+                    render_block(body, depth + 2, out);
+                }
+                if !otherwise.is_empty() {
+                    writeln!(out, "{indent}    Otherwise").unwrap();
+                    render_block(otherwise, depth + 2, out);
                 }
             }
             StmtKind::While { body, .. }

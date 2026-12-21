@@ -35,7 +35,7 @@ cargo run --release -- run factorial.alpha --input 6
 # Factorial: 720
 ```
 
-## One program, two editable views (v0.3)
+## One program, two editable views (v0.4)
 
 Humans can write [simple English](examples/factorial-simple.alpha). AI can write [the semantic model](examples/factorial.alm) directly using stable instruction IDs and a reusable capability catalog.
 
@@ -57,6 +57,35 @@ The model is compiled directly to the existing Core IR. English is regenerated f
 
 [Semantic model format and AI editing guide](docs/semantic-model.md). Token savings are a design goal, not yet measured.
 
+## Richer core: v0.4
+
+Alpha now supports nested maps, list and map field updates, multiline data,
+membership, lazy defaults, ordered choice branches, stepped loops,
+assertions and explicit errors. Optional types reject provably incompatible
+values at compile time; dynamic values still have runtime checks.
+
+```text
+Let stock is {"rice": 12, "potato": 20}
+Set stock.rice to stock.rice plus 8
+Set stock.potato to stock.potato minus 6
+Show sum(values(stock))
+# 34
+```
+
+Run the [inventory ledger](examples/inventory.alpha) to exercise multiple
+functions, collections, rules and stock transactions in one program:
+
+```sh
+cargo run -- run examples/inventory.alpha
+cargo run -- model run examples/inventory.alm
+cargo run -- model catalog --json
+```
+
+[AI quick-start and editing instructions](AGENTS.md) are designed for coding
+agents; the machine-readable catalog exposes all **35 capabilities** using
+stable IDs. This is still a deterministic offline core, not a complete
+application framework.
+
 ## Compile once, run with different input
 
 ```sh
@@ -71,15 +100,15 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 
 ## Language capabilities
 
-| Area | Alpha Core v0.3 |
+| Area | Alpha Core v0.4 |
 |---|---|
 | Declarations | `LET`, `VARIABLE`, `CONSTANT`, typed declarations |
-| Types | INTEGER, NUMBER, TEXT, BOOLEAN, LIST, NOTHING, ANY |
-| Expressions | English and symbolic operators, grouping, indexing, function calls |
-| Logic | IF / ELSE IF / OTHERWISE, short-circuit AND / OR / NOT |
-| Repetition | REPEAT / WHILE / FOR EACH, BREAK, CONTINUE |
+| Types | INTEGER, NUMBER, TEXT, BOOLEAN, LIST, MAP, NOTHING, ANY |
+| Expressions | English and symbolic operators, multiline literals, field paths, membership, lazy defaults, calls |
+| Logic | IF / ELSE IF / OTHERWISE, CHOOSE / WHEN, short-circuit AND / OR / NOT, ASSERT / FAIL |
+| Repetition | REPEAT / WHILE / FOR EACH, FOR FROM TO STEP, BREAK, CONTINUE |
 | Functions | Parameters, optional type annotations, return values, recursion |
-| Builtins | INPUT, LENGTH, RANGE, SUM, APPEND, ABS, UPPERCASE, LOWERCASE, TEXT, NUMBER, INTEGER, PRODUCT, SEQUENCE |
+| Builtins | 35 stable operations for data, math, text, conversion, iteration and input |
 | Compilation | Validated source → typed Core IR → portable binary file → VM |
 | Runtime | Explicit host-provided input, deterministic output, execution/resource limits |
 
@@ -107,7 +136,7 @@ cargo run --release -- decode 100100010100100
 cargo run --release -- keywords
 ```
 
-The corpus is a lexical resource, not a full definitions database. **109 executable or syntactic keywords** share the same binary-keyed dictionary across the core and web grammars. A contextual word such as TEXT may refer to a data type, conversion function or web component. The compiler does not scan the full dictionary to interpret an instruction.
+The corpus is a lexical resource, not a full definitions database. **138 executable or syntactic keywords** share the same binary-keyed dictionary across the core and web grammars. A contextual word such as TEXT may refer to a data type, conversion function or web component. The compiler does not scan the full dictionary to interpret an instruction.
 
 ## Architecture
 
@@ -140,6 +169,6 @@ The suite covers the full lexical corpus, legacy web compilation, grammar, conte
 
 ## Status
 
-P1–P6 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. More data structures, modules, richer types and host capabilities can be added to this foundation. Platform targets, UI and benchmarks are deferred.
+P1–P7 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. Modules, additional type abstractions, external libraries and host capabilities are next. Platform targets, UI and benchmarks are deferred.
 
 See [roadmap](docs/roadmap.md) and [dictionary provenance](dictionary/README.md). Third-party vocabulary notices in `dictionary/licenses/` apply independently; no license for the Alpha core has been selected by the repository owner.

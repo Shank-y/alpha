@@ -22,6 +22,7 @@ fn ty_id(ty: Type) -> u8 {
         Type::Boolean => 4,
         Type::List => 5,
         Type::Nothing => 6,
+        Type::Map => 7,
     }
 }
 fn ty_from(n: u8) -> Result<Type, Diagnostic> {
@@ -33,6 +34,7 @@ fn ty_from(n: u8) -> Result<Type, Diagnostic> {
         4 => Type::Boolean,
         5 => Type::List,
         6 => Type::Nothing,
+        7 => Type::Map,
         _ => return Err(bad("unknown type tag")),
     })
 }
@@ -51,6 +53,8 @@ fn bin_id(op: Binary) -> u8 {
         Binary::LessEqual => 10,
         Binary::And => 11,
         Binary::Or => 12,
+        Binary::In => 13,
+        Binary::Coalesce => 14,
     }
 }
 fn bin_from(n: u8) -> Result<Binary, Diagnostic> {
@@ -66,43 +70,17 @@ fn bin_from(n: u8) -> Result<Binary, Diagnostic> {
         8 => Binary::GreaterEqual,
         9 => Binary::Less,
         10 => Binary::LessEqual,
+        13 => Binary::In,
         _ => return Err(bad("unknown or unlowered binary opcode")),
     })
 }
 fn builtin_id(b: Builtin) -> u8 {
-    match b {
-        Builtin::Length => 0,
-        Builtin::Range => 1,
-        Builtin::Sum => 2,
-        Builtin::Append => 3,
-        Builtin::Abs => 4,
-        Builtin::Uppercase => 5,
-        Builtin::Lowercase => 6,
-        Builtin::Input => 7,
-        Builtin::Text => 8,
-        Builtin::Number => 9,
-        Builtin::Integer => 10,
-        Builtin::Product => 11,
-        Builtin::Sequence => 12,
-    }
+    b.id() - 1
 }
 fn builtin_from(n: u8) -> Result<Builtin, Diagnostic> {
-    Ok(match n {
-        0 => Builtin::Length,
-        1 => Builtin::Range,
-        2 => Builtin::Sum,
-        3 => Builtin::Append,
-        4 => Builtin::Abs,
-        5 => Builtin::Uppercase,
-        6 => Builtin::Lowercase,
-        7 => Builtin::Input,
-        8 => Builtin::Text,
-        9 => Builtin::Number,
-        10 => Builtin::Integer,
-        11 => Builtin::Product,
-        12 => Builtin::Sequence,
-        _ => return Err(bad("unknown builtin tag")),
-    })
+    n.checked_add(1)
+        .and_then(Builtin::from_id)
+        .ok_or_else(|| bad("unknown builtin tag"))
 }
 
 fn verify_function(program: &Program, f: &Function) -> Result<(), Diagnostic> {
@@ -136,7 +114,12 @@ fn verify_function(program: &Program, f: &Function) -> Result<(), Diagnostic> {
             Op::Push(Value::Text(s)) if s.len() > 1_048_576 => {
                 return Err(fail(line, "text literal too large"))
             }
-            Op::Push(Value::List(_)) => return Err(fail(line, "list constants must use MakeList")),
+            Op::Push(Value::List(_) | Value::Map(_)) => {
+                return Err(fail(
+                    line,
+                    "collection constants must use constructor opcodes",
+                ))
+            }
             Op::Load(slot) | Op::Store(slot) | Op::Declare(slot) => {
                 let s = f
                     .slots
@@ -171,12 +154,15 @@ fn verify_function(program: &Program, f: &Function) -> Result<(), Diagnostic> {
             Op::Call(Callable::Builtin(b), n) if b.arity() != *n => {
                 return Err(fail(line, "invalid builtin arity"))
             }
-            Op::Binary(Binary::And | Binary::Or) => {
+            Op::Binary(Binary::And | Binary::Or | Binary::Coalesce) => {
                 return Err(fail(line, "logical operation must be lowered to branches"))
             }
             Op::Print(0) => return Err(fail(line, "empty PRINT")),
-            Op::Print(n) | Op::MakeList(n) if *n > 256 => {
+            Op::Print(n) | Op::MakeList(n) | Op::MakeMap(n) if *n > 256 => {
                 return Err(fail(line, "operand count too large"))
+            }
+            Op::SetPath(n) if *n == 0 || *n > 64 => {
+                return Err(fail(line, "invalid update path length"))
             }
             _ => {}
         }
@@ -194,7 +180,10 @@ fn verify_function(program: &Program, f: &Function) -> Result<(), Diagnostic> {
         let height = heights[pc].unwrap();
         let (take, give) = match ins.op {
             Op::Push(_) | Op::Load(_) => (0, 1),
-            Op::Declare(_) | Op::Store(_) | Op::Pop => (1, 0),
+            Op::Declare(_) | Op::Store(_) | Op::Pop | Op::Fail => (1, 0),
+            Op::Dup => (1, 2),
+            Op::MakeMap(n) => (2 * n, 1),
+            Op::SetPath(n) => (n + 2, 1),
             Op::Unary(_) | Op::CheckRepeat | Op::AssertBoolean => (1, 1),
             Op::Binary(_) | Op::Index => (2, 1),
             Op::MakeList(n) | Op::Call(_, n) => (n, 1),
@@ -209,6 +198,9 @@ fn verify_function(program: &Program, f: &Function) -> Result<(), Diagnostic> {
             + give;
         if next > 16_384 {
             return Err(fail(ins.line, "operand stack too deep"));
+        }
+        if matches!(ins.op, Op::Fail) {
+            continue;
         }
         if matches!(ins.op, Op::Return) {
             if height != 1 {
@@ -310,7 +302,9 @@ impl Writer {
                 self.u8(4);
                 self.u8(u8::from(*b));
             }
-            Value::List(_) => return Err(bad("list constants must use MakeList")),
+            Value::List(_) | Value::Map(_) => {
+                return Err(bad("collection constants must use constructor opcodes"))
+            }
         }
         Ok(())
     }
@@ -383,6 +377,16 @@ impl Writer {
                 self.u32(*n)?;
             }
             Op::Return => self.u8(16),
+            Op::MakeMap(n) => {
+                self.u8(17);
+                self.u32(*n)?;
+            }
+            Op::SetPath(n) => {
+                self.u8(18);
+                self.u32(*n)?;
+            }
+            Op::Dup => self.u8(19),
+            Op::Fail => self.u8(20),
         }
         Ok(())
     }
@@ -509,6 +513,10 @@ impl<'a> Reader<'a> {
             }
             15 => Op::Print(self.u32()?),
             16 => Op::Return,
+            17 => Op::MakeMap(self.u32()?),
+            18 => Op::SetPath(self.u32()?),
+            19 => Op::Dup,
+            20 => Op::Fail,
             _ => return Err(bad("unknown opcode")),
         };
         Ok(Instruction { line, op })
@@ -588,6 +596,36 @@ pub fn decode(bytes: &[u8]) -> Result<Program, Diagnostic> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rejects_malformed_expanded_opcodes() {
+        let original = super::super::compile("Let m is {\"x\":1}\nSet m.x to 2\nShow m").unwrap();
+        let mut p = original.clone();
+        let i = p
+            .main
+            .code
+            .iter()
+            .position(|i| matches!(i.op, Op::MakeMap(_)))
+            .unwrap();
+        p.main.code[i].op = Op::MakeMap(257);
+        assert!(verify(&p).is_err());
+        let mut p = original.clone();
+        let i = p
+            .main
+            .code
+            .iter()
+            .position(|i| matches!(i.op, Op::SetPath(_)))
+            .unwrap();
+        for n in [0, 65, 64] {
+            p.main.code[i].op = Op::SetPath(n);
+            assert!(verify(&p).is_err());
+        }
+        let mut p = original.clone();
+        p.main.code[0].op = Op::Fail;
+        assert!(verify(&p).is_err());
+        let mut p = original;
+        p.main.code[0].op = Op::Dup;
+        assert!(verify(&p).is_err());
+    }
     #[test]
     fn rejects_malformed_control_flow() {
         let original = super::super::compile("LET X = 1\nPRINT X").unwrap();

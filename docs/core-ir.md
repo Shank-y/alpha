@@ -22,9 +22,9 @@ A function encodes:
 - u32 instruction count.
 - Each instruction: u32 nonzero source line, u8 opcode and opcode-specific operands.
 
-Type tags: 0 ANY, 1 INTEGER, 2 NUMBER, 3 TEXT, 4 BOOLEAN, 5 LIST, 6 NOTHING.
+Type tags: 0 ANY, 1 INTEGER, 2 NUMBER, 3 TEXT, 4 BOOLEAN, 5 LIST, 6 NOTHING, 7 MAP.
 
-Constant value tags: 0 NOTHING, 1 signed i64, 2 finite IEEE-754 f64, 3 string, 4 boolean u8 (0/1). List values are built by MakeList, not embedded as constant payloads.
+Constant value tags: 0 NOTHING, 1 signed i64, 2 finite IEEE-754 f64, 3 string, 4 boolean u8 (0/1). List and map values are built by MakeList / MakeMap, not embedded as constant payloads.
 
 | Opcode | Decimal tag | Additional operands |
 |---|---:|---|
@@ -45,16 +45,20 @@ Constant value tags: 0 NOTHING, 1 signed i64, 2 finite IEEE-754 f64, 3 string, 4
 | Call | 14 | u8 call kind, target, u32 arity |
 | Print | 15 | u32 count |
 | Return | 16 | none |
+| MakeMap | 17 | u32 pair count (consumes two operands per pair) |
+| SetPath | 18 | u32 nonempty path length (root, keys, new value → new root) |
+| Dup | 19 | none (duplicate top operand) |
+| Fail | 20 | none (consume diagnostic text and terminate) |
 
-Binary tags in order 0–10 are add, subtract, multiply, divide, modulo, equal, not equal, greater, greater-or-equal, less, less-or-equal. AND and OR are never serialized as binary operations; the compiler lowers them to short-circuit branches.
+Binary tags in order 0–10 are add, subtract, multiply, divide, modulo, equal, not equal, greater, greater-or-equal, less, less-or-equal. Tag 13 is membership (IN). AND, OR and missing-value fallback are never serialized as binary operations; the compiler lowers them to short-circuit branches.
 
-Call kind 0 targets a u32 user-function index; kind 1 targets a u8 builtin. Builtin tags 0–10: LENGTH, RANGE, SUM, APPEND, ABS, UPPERCASE, LOWERCASE, INPUT, TEXT, NUMBER, INTEGER.
+Call kind 0 targets a u32 user-function index; kind 1 targets a u8 builtin. Builtin tags equal the stable catalog ID minus one (0–34 as of v0.4). The authoritative list is in `src/core/ir.rs` and exposed via `alpha model catalog --json`. Tags 0–12 are unchanged from v0.3. The new reader accepts previous v1 files; old readers reject unknown tags/opcodes.
 
 ## Verification
 
 The decoder rejects unsupported versions, bad tags, oversized files/counts, invalid UTF-8, truncated fields, trailing bytes, non-finite constants, invalid slot/function/jump indexes, invalid arities, repeated declaration opcodes, stores to constant slots, and inconsistent operand-stack height at reachable branches. A function return must consume exactly one frame-local operand. Parameters are preinitialized; other locals are initialized by Declare. The VM independently enforces runtime initialization and declared types.
 
-Format limits: 32 MiB file, 1 MiB per string, 1,000,000 total instructions, 1024 user functions, 64 parameters, 4096 slots per function, 256 operands per Print/MakeList, and 16,384 verified operands per frame. Runtime limits are separate and configurable. There are no host operations beyond explicit input and returned output.
+Format limits: 32 MiB file, 1 MiB per string, 1,000,000 total instructions, 1024 user functions, 64 parameters, 4096 slots per function, 256 operands per Print/MakeList, 256 pairs per MakeMap, 1–64 keys per SetPath, and 16,384 verified operands per frame. Runtime limits are separate and configurable. There are no host operations beyond explicit input and returned output.
 
 ```sh
 alpha build examples/algorithms.alpha algorithms.alc

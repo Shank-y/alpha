@@ -1,11 +1,11 @@
 use super::{
-    ast::{Binary, Expr, ExprKind, Stmt, StmtKind},
+    ast::{Binary, Expr, ExprKind, Param, Stmt, StmtKind, Unary},
     ir::{self, Builtin, Callable, Function, Instruction, Op, Slot},
     value::{Type, Value},
 };
 use crate::Diagnostic;
 use std::collections::HashMap;
-type Signatures = HashMap<String, (usize, usize)>;
+type Signatures = HashMap<String, (usize, Vec<Param>, Type)>;
 #[derive(Default)]
 struct LoopJumps {
     breaks: Vec<usize>,
@@ -104,6 +104,134 @@ impl<'a> Compiler<'a> {
         }
         Ok(id)
     }
+    fn known_type(&self, e: &Expr) -> Type {
+        match &e.kind {
+            ExprKind::Literal(v) => match v {
+                Value::Integer(_) => Type::Integer,
+                Value::Decimal(_) => Type::Number,
+                Value::Text(_) => Type::Text,
+                Value::Boolean(_) => Type::Boolean,
+                Value::List(_) => Type::List,
+                Value::Map(_) => Type::Map,
+                Value::Nothing => Type::Nothing,
+            },
+            ExprKind::Name(n) => self
+                .resolve(n, e.line)
+                .map_or(Type::Any, |i| self.func.slots[i].ty),
+            ExprKind::List(_) => Type::List,
+            ExprKind::Map(_) => Type::Map,
+            ExprKind::Unary(Unary::Not, _) => Type::Boolean,
+            ExprKind::Unary(Unary::Negate, x) => match self.known_type(x) {
+                t @ (Type::Integer | Type::Number) => t,
+                _ => Type::Any,
+            },
+            ExprKind::Binary(op, l, r) => {
+                let (a, b) = (self.known_type(l), self.known_type(r));
+                match op {
+                    Binary::Equal
+                    | Binary::NotEqual
+                    | Binary::Greater
+                    | Binary::GreaterEqual
+                    | Binary::Less
+                    | Binary::LessEqual
+                    | Binary::And
+                    | Binary::Or
+                    | Binary::In => Type::Boolean,
+                    Binary::Coalesce if a == Type::Nothing => b,
+                    Binary::Coalesce if a == b => a,
+                    Binary::Divide => Type::Number,
+                    Binary::Add
+                        if a == b && matches!(a, Type::Text | Type::List | Type::Integer) =>
+                    {
+                        a
+                    }
+                    Binary::Subtract | Binary::Multiply | Binary::Modulo
+                        if a == Type::Integer && b == Type::Integer =>
+                    {
+                        Type::Integer
+                    }
+                    Binary::Add | Binary::Subtract | Binary::Multiply | Binary::Modulo
+                        if matches!(a, Type::Number | Type::Integer)
+                            && matches!(b, Type::Number | Type::Integer) =>
+                    {
+                        Type::Number
+                    }
+                    _ => Type::Any,
+                }
+            }
+            ExprKind::Index(a, _) if self.known_type(a) == Type::Text => Type::Text,
+            ExprKind::Index(..) => Type::Any,
+            ExprKind::Call(n, args) => {
+                if let Some(b) = Builtin::named(n) {
+                    match b {
+                        Builtin::Length
+                        | Builtin::Integer
+                        | Builtin::Floor
+                        | Builtin::Ceil
+                        | Builtin::Round
+                        | Builtin::Quotient => Type::Integer,
+                        Builtin::Range
+                        | Builtin::Sequence
+                        | Builtin::Span
+                        | Builtin::Append
+                        | Builtin::Keys
+                        | Builtin::Values
+                        | Builtin::Sort
+                        | Builtin::Split
+                        | Builtin::Items => Type::List,
+                        Builtin::Uppercase
+                        | Builtin::Lowercase
+                        | Builtin::Input
+                        | Builtin::Text
+                        | Builtin::Join
+                        | Builtin::Trim
+                        | Builtin::Replace
+                        | Builtin::TypeOf => Type::Text,
+                        Builtin::Sum
+                        | Builtin::Product
+                        | Builtin::Abs
+                        | Builtin::Number
+                        | Builtin::Power => Type::Number,
+                        Builtin::Contains => Type::Boolean,
+                        Builtin::Merge => Type::Map,
+                        Builtin::Slice | Builtin::Reverse | Builtin::Remove => {
+                            args.first().map_or(Type::Any, |a| self.known_type(a))
+                        }
+                        Builtin::Get | Builtin::Find => Type::Any,
+                    }
+                } else {
+                    self.signatures.get(n).map_or(Type::Any, |(_, _, t)| *t)
+                }
+            }
+        }
+    }
+    fn known_mismatch(&self, e: &Expr, expected: Type) -> bool {
+        if expected == Type::Any {
+            return false;
+        }
+        if let ExprKind::Literal(v) = &e.kind {
+            return !expected.accepts(v);
+        }
+        let actual = self.known_type(e);
+        actual != Type::Any
+            && actual != expected
+            && !matches!(
+                (actual, expected),
+                (Type::Number, Type::Integer) | (Type::Integer, Type::Number)
+            )
+    }
+    fn check_annotation(&self, e: &Expr, expected: Type, label: &str) -> Result<(), Diagnostic> {
+        if self.known_mismatch(e, expected) {
+            return Err(Diagnostic::new(
+                e.line,
+                format!(
+                    "{label} {expected}, got {} (statically known type mismatch)",
+                    self.known_type(e)
+                ),
+            ));
+        }
+        Ok(())
+    }
     fn expression(&mut self, e: &Expr) -> Result<(), Diagnostic> {
         let line = e.line;
         match &e.kind {
@@ -119,6 +247,23 @@ impl<'a> Compiler<'a> {
                     self.expression(e)?;
                 }
                 self.emit(Op::MakeList(items.len()), line);
+            }
+            ExprKind::Map(entries) => {
+                for (key, value) in entries {
+                    self.expression(key)?;
+                    self.expression(value)?;
+                }
+                self.emit(Op::MakeMap(entries.len()), line);
+            }
+            ExprKind::Binary(Binary::Coalesce, left, right) => {
+                self.expression(left)?;
+                self.emit(Op::Dup, line);
+                self.emit(Op::Push(Value::Nothing), line);
+                self.emit(Op::Binary(Binary::Equal), line);
+                let present = self.emit(Op::JumpIfFalse(0), line);
+                self.emit(Op::Pop, line);
+                self.expression(right)?;
+                self.patch(present, self.pc());
             }
             ExprKind::Unary(op, inner) => {
                 self.expression(inner)?;
@@ -155,8 +300,8 @@ impl<'a> Compiler<'a> {
             ExprKind::Call(name, args) => {
                 let (call, arity) = if let Some(b) = Builtin::named(name) {
                     (Callable::Builtin(b), b.arity())
-                } else if let Some(&(id, n)) = self.signatures.get(name) {
-                    (Callable::User(id), n)
+                } else if let Some((id, params, _)) = self.signatures.get(name) {
+                    (Callable::User(*id), params.len())
                 } else {
                     return Err(Diagnostic::new(line, format!("unknown function {name}")));
                 };
@@ -168,6 +313,15 @@ impl<'a> Compiler<'a> {
                             args.len()
                         ),
                     ));
+                }
+                if let Some((_, params, _)) = self.signatures.get(name) {
+                    for (a, param) in args.iter().zip(params) {
+                        self.check_annotation(
+                            a,
+                            param.ty,
+                            &format!("parameter {} of {name} expects", param.name),
+                        )?;
+                    }
                 }
                 for a in args {
                     self.expression(a)?;
@@ -207,14 +361,41 @@ impl<'a> Compiler<'a> {
                 constant,
                 value,
             } => {
+                self.check_annotation(value, *ty, &format!("{name} expects"))?;
                 self.expression(value)?;
                 let slot = self.slot(name.clone(), *ty, *constant, line, true)?;
                 self.emit(Op::Declare(slot), line);
             }
             StmtKind::Assign { name, value } => {
                 let slot = self.assignment_slot(name, line)?;
+                self.check_annotation(value, self.func.slots[slot].ty, &format!("{name} expects"))?;
                 self.expression(value)?;
                 self.emit(Op::Store(slot), line);
+            }
+            StmtKind::SetPath { name, path, value } => {
+                let slot = self.assignment_slot(name, line)?;
+                self.emit(Op::Load(slot), line);
+                for index in path {
+                    self.expression(index)?;
+                }
+                self.expression(value)?;
+                self.emit(Op::SetPath(path.len()), line);
+                self.emit(Op::Store(slot), line);
+            }
+            StmtKind::Assert { condition, message } => {
+                self.expression(condition)?;
+                let ok = self.emit(Op::JumpIfTrue(0), line);
+                if let Some(msg) = message {
+                    self.expression(msg)?;
+                } else {
+                    self.emit(Op::Push(Value::text("assertion failed")), line);
+                }
+                self.emit(Op::Fail, line);
+                self.patch(ok, self.pc());
+            }
+            StmtKind::Fail(value) => {
+                self.expression(value)?;
+                self.emit(Op::Fail, line);
             }
             StmtKind::Update { name, op, value } => {
                 let slot = self.assignment_slot(name, line)?;
@@ -235,8 +416,22 @@ impl<'a> Compiler<'a> {
             }
             StmtKind::Return(value) => {
                 if let Some(e) = value {
+                    self.check_annotation(
+                        e,
+                        self.func.returns,
+                        &format!("{} must return", self.func.name),
+                    )?;
                     self.expression(e)?;
                 } else {
+                    if !self.func.returns.accepts(&Value::Nothing) {
+                        return Err(Diagnostic::new(
+                            line,
+                            format!(
+                                "{} must return {}, got NOTHING",
+                                self.func.name, self.func.returns
+                            ),
+                        ));
+                    }
                     self.emit(Op::Push(Value::Nothing), line);
                 }
                 self.emit(Op::Return, line);
@@ -253,6 +448,29 @@ impl<'a> Compiler<'a> {
                 self.patch(false_jump, self.pc());
                 self.scoped(else_body)?;
                 self.patch(end, self.pc());
+            }
+            StmtKind::Choose {
+                value,
+                cases,
+                otherwise,
+            } => {
+                let slot = self.hidden("CHOOSE", Type::Any, line)?;
+                self.expression(value)?;
+                self.emit(Op::Declare(slot), line);
+                let mut ends = Vec::new();
+                for (test, body) in cases {
+                    self.emit(Op::Load(slot), line);
+                    self.expression(test)?;
+                    self.emit(Op::Binary(Binary::Equal), line);
+                    let skip = self.emit(Op::JumpIfFalse(0), line);
+                    self.scoped(body)?;
+                    ends.push(self.emit(Op::Jump(0), line));
+                    self.patch(skip, self.pc());
+                }
+                self.scoped(otherwise)?;
+                for end in ends {
+                    self.patch(end, self.pc());
+                }
             }
             StmtKind::While { condition, body } => {
                 let begin = self.pc();
@@ -291,6 +509,7 @@ impl<'a> Compiler<'a> {
                 let list = self.hidden("ITEMS", Type::List, line)?;
                 let index = self.hidden("INDEX", Type::Integer, line)?;
                 self.expression(items)?;
+                self.emit(Op::Call(Callable::Builtin(Builtin::Items), 1), line);
                 self.emit(Op::Declare(list), line);
                 self.emit(Op::Push(Value::Integer(0)), line);
                 self.emit(Op::Declare(index), line);
@@ -345,7 +564,10 @@ impl<'a> Compiler<'a> {
 }
 fn definitely_returns(stmts: &[Stmt]) -> bool {
     stmts.iter().any(|s| match &s.kind {
-        StmtKind::Return(_) => true,
+        StmtKind::Return(_) | StmtKind::Fail(_) => true,
+        StmtKind::Choose {
+            cases, otherwise, ..
+        } => definitely_returns(otherwise) && cases.iter().all(|(_, b)| definitely_returns(b)),
         StmtKind::If {
             then_body,
             else_body,
@@ -365,7 +587,7 @@ pub fn compile_ast(program: &super::ast::Program) -> Result<ir::Program, Diagnos
     for (i, f) in program.functions.iter().enumerate() {
         if Builtin::named(&f.name).is_some()
             || signatures
-                .insert(f.name.clone(), (i, f.params.len()))
+                .insert(f.name.clone(), (i, f.params.clone(), f.returns))
                 .is_some()
         {
             return Err(Diagnostic::new(

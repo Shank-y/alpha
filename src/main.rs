@@ -80,9 +80,26 @@ fn run_model(args: &[&str]) -> CliResult {
             )?;
         }
         ["catalog"] => {
-            for (i, (b, n, description)) in CATALOG.iter().enumerate() {
-                println!("{}\t{}\t{} args\t{}", i + 1, n, b.arity(), description);
+            for (b, n, description) in CATALOG {
+                println!("{}\t{}\t{} args\t{}", b.id(), n, b.arity(), description);
             }
+        }
+        ["catalog", "--json"] => {
+            print!("{{\"model\":\"A1\",\"patch\":\"P1\",\"operations\":[");
+            for (i, (b, n, description)) in CATALOG.iter().enumerate() {
+                if i > 0 {
+                    print!(",");
+                }
+                // Catalog descriptions are controlled printable ASCII (covered by a catalog test).
+                print!(
+                    "{{\"id\":{},\"name\":{:?},\"arity\":{},\"description\":{:?}}}",
+                    b.id(),
+                    n,
+                    b.arity(),
+                    description
+                );
+            }
+            println!("]}}");
         }
         _ => {
             return Err(
@@ -184,7 +201,7 @@ fn run() -> CliResult {
             let v=Vocabulary::read(BufReader::new(fs::File::open(file)?))?;
             println!("{}: {}\nVocabulary: {}\nSemantic category: {}",id.decode(),id.bits(),if v.contains(word){"present"}else{"not present"},lookup_word(word).map_or("not executable",Keyword::category));
         }
-        []|["help"]|["--help"]=>println!("Alpha {}\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog",env!("CARGO_PKG_VERSION")),
+        []|["help"]|["--help"]=>println!("Alpha {}\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json]",env!("CARGO_PKG_VERSION")),
         ["--version"]=>println!("Alpha {}",env!("CARGO_PKG_VERSION")),
         _=>return Err("invalid arguments; run alpha --help".into()),
     }

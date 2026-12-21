@@ -50,7 +50,11 @@ keywords! {
     Append=>("APPEND","core builtin"), Abs=>("ABS","core builtin"), Uppercase=>("UPPERCASE","core builtin"),
     Lowercase=>("LOWERCASE","core builtin"), Input=>("INPUT","core builtin"),
     Product=>("PRODUCT","core builtin"), Sequence=>("SEQUENCE","core builtin"),
-    Of=>("OF","contextual relation"), Numbers=>("NUMBERS","contextual relation")
+    Of=>("OF","contextual relation"), Numbers=>("NUMBERS","contextual relation"),
+    Map=>("MAP","core type"), Assert=>("ASSERT","core action"), Fail=>("FAIL","core action"),
+    Choose=>("CHOOSE","core control"), When=>("WHEN","core control"),
+    Step=>("STEP","contextual relation"), Default=>("DEFAULT","contextual relation"),
+    Keys=>("KEYS","contextual builtin"), Values=>("VALUES","contextual builtin"), Get=>("GET","contextual builtin"), Contains=>("CONTAINS","contextual builtin"), Remove=>("REMOVE","contextual builtin"), Merge=>("MERGE","contextual builtin"), Slice=>("SLICE","contextual builtin"), Split=>("SPLIT","contextual builtin"), Join=>("JOIN","contextual builtin"), Trim=>("TRIM","contextual builtin"), Replace=>("REPLACE","contextual builtin"), Reverse=>("REVERSE","contextual builtin"), Sort=>("SORT","contextual builtin"), TypeOf=>("TYPEOF","contextual builtin"), Span=>("SPAN","contextual builtin"), Items=>("ITEMS","contextual builtin"), Floor=>("FLOOR","contextual builtin"), Ceil=>("CEIL","contextual builtin"), Round=>("ROUND","contextual builtin"), Power=>("POWER","contextual builtin"), Quotient=>("QUOTIENT","contextual builtin"), Find=>("FIND","contextual builtin")
 }
 pub fn lookup(id: &WordId) -> Option<Keyword> {
     static MAP: OnceLock<HashMap<WordId, Keyword>> = OnceLock::new();

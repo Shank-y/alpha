@@ -19,6 +19,7 @@ fn data_type(k: K) -> Option<Type> {
         Text => Type::Text,
         Boolean => Type::Boolean,
         List => Type::List,
+        Map => Type::Map,
         Nothing => Type::Nothing,
         _ => return None,
     })
@@ -107,7 +108,7 @@ impl<'a> Cursor<'a> {
             .and_then(Token::key)
             .and_then(data_type)
             .ok_or_else(|| {
-                self.err("expected type INTEGER, NUMBER, TEXT, BOOLEAN, LIST, NOTHING or ANY")
+                self.err("expected type INTEGER, NUMBER, TEXT, BOOLEAN, LIST, MAP, NOTHING or ANY")
             })
     }
     fn binding(&mut self) -> Result<(), Diagnostic> {
@@ -127,15 +128,39 @@ impl<'a> Cursor<'a> {
             line: self.line,
         })
     }
+    fn path_item(&mut self, depth: usize) -> Result<Option<Expr>, Diagnostic> {
+        if self.take(&Token::LBracket) {
+            let idx = self.expression(0, depth + 1)?;
+            self.expect(&Token::RBracket, "expected ]")?;
+            Ok(Some(idx))
+        } else if self.take(&Token::Dot) {
+            let field = match self.next() {
+                Some(Token::Ident(n)) => n.to_ascii_lowercase(),
+                Some(Token::Word(k)) => k.spelling().to_ascii_lowercase(),
+                _ => return Err(self.err("expected a field name after .")),
+            };
+            Ok(Some(self.node(ExprKind::Literal(Value::text(field)))?))
+        } else {
+            Ok(None)
+        }
+    }
+    fn path(&mut self) -> Result<Vec<Expr>, Diagnostic> {
+        let mut path = Vec::new();
+        while let Some(idx) = self.path_item(0)? {
+            path.push(idx);
+            if path.len() > 64 {
+                return Err(self.err("maximum update path length is 64"));
+            }
+        }
+        Ok(path)
+    }
     fn expression(&mut self, min: u8, depth: usize) -> Result<Expr, Diagnostic> {
         if depth > 64 {
             return Err(self.err("maximum expression nesting exceeded"));
         }
         let mut lhs = self.prefix(depth)?;
         loop {
-            if self.take(&Token::LBracket) {
-                let idx = self.expression(0, depth + 1)?;
-                self.expect(&Token::RBracket, "expected ]")?;
+            if let Some(idx) = self.path_item(depth)? {
                 lhs = self.node(ExprKind::Index(Box::new(lhs), Box::new(idx)))?;
                 continue;
             }
@@ -146,7 +171,14 @@ impl<'a> Cursor<'a> {
                 break;
             }
             self.i += count;
-            let rhs = self.expression(prec + 1, depth + 1)?;
+            let rhs = self.expression(
+                if op == Binary::Coalesce {
+                    prec
+                } else {
+                    prec + 1
+                },
+                depth + 1,
+            )?;
             lhs = self.node(ExprKind::Binary(op, Box::new(lhs), Box::new(rhs)))?;
         }
         Ok(lhs)
@@ -182,6 +214,25 @@ impl<'a> Cursor<'a> {
                 return Ok(e);
             }
             Token::LBracket => ExprKind::List(self.delimited(Token::RBracket, depth + 1)?),
+            Token::LBrace => {
+                let mut entries = Vec::new();
+                if !self.take(&Token::RBrace) {
+                    loop {
+                        let key = self.expression(0, depth + 1)?;
+                        self.expect(&Token::Colon, "expected : between map key and value")?;
+                        let value = self.expression(0, depth + 1)?;
+                        entries.push((key, value));
+                        if self.take(&Token::RBrace) {
+                            break;
+                        }
+                        self.expect(&Token::Comma, "expected , or } in map")?;
+                        if self.take(&Token::RBrace) {
+                            break;
+                        }
+                    }
+                }
+                ExprKind::Map(entries)
+            }
             Token::Word(Numbers) if self.at(0) == Some(From) => {
                 if !self.word(From) {
                     return Err(self.err("expected NUMBERS FROM start TO end"));
@@ -209,6 +260,8 @@ impl<'a> Cursor<'a> {
                     let name = name.to_owned();
                     if self.take(&Token::LParen) {
                         ExprKind::Call(name, self.delimited(Token::RParen, depth + 1)?)
+                    } else if super::ir::Builtin::named(&name).is_some() && self.word(Of) {
+                        ExprKind::Call(name, vec![self.expression(6, depth + 1)?])
                     } else {
                         ExprKind::Name(name)
                     }
@@ -240,13 +293,25 @@ impl<'a> Cursor<'a> {
         if self.take(&end) {
             return Ok(vec![]);
         }
-        let args = self.arguments(depth + 1)?;
-        self.expect(&end, "expected closing delimiter")?;
+        let mut args = Vec::new();
+        loop {
+            args.push(self.expression(0, depth + 1)?);
+            if self.take(&end) {
+                break;
+            }
+            self.expect(&Token::Comma, "expected closing delimiter or comma")?;
+            if self.take(&end) {
+                break;
+            }
+        }
         Ok(args)
     }
     fn infix(&self) -> Option<(Binary, u8, usize)> {
         let t = self.peek()?;
         let result = match t {
+            Token::Coalesce => (Binary::Coalesce, 0, 1),
+            Token::Word(Or) if self.at(1) == Some(Default) => (Binary::Coalesce, 0, 2),
+            Token::Word(In) => (Binary::In, 3, 1),
             Token::Or | Token::Word(Or) => (Binary::Or, 1, 1),
             Token::And | Token::Word(And) => (Binary::And, 2, 1),
             Token::Eq => (Binary::Equal, 3, 1),
@@ -345,40 +410,65 @@ impl Parser {
                 "maximum conditional nesting exceeded",
             ));
         }
-        // Simple inline guards, e.g. IF N BELOW 2 RETURN 1.
-        if let Some(pos) = tokens.iter().position(|t| {
-            matches!(
-                t.key(),
-                Some(Return | Show | Print | Display | Set | Add | Subtract | Break | Continue)
-            )
-        }) {
-            let end = if pos > 0 && key(tokens.get(pos - 1)) == Some(Then) {
+        // Inline actions and indented branches share the same ELSE handling.
+        let mut nesting = 0usize;
+        let mut inline = None;
+        for (pos, t) in tokens.iter().enumerate() {
+            match t {
+                Token::LParen | Token::LBracket | Token::LBrace => nesting += 1,
+                Token::RParen | Token::RBracket | Token::RBrace => {
+                    nesting = nesting.saturating_sub(1)
+                }
+                _ if nesting == 0
+                    && pos > 0
+                    && tokens.get(pos - 1) != Some(&Token::Dot)
+                    && matches!(
+                        t.key(),
+                        Some(
+                            Return
+                                | Show
+                                | Print
+                                | Display
+                                | Set
+                                | Add
+                                | Subtract
+                                | Break
+                                | Continue
+                                | Assert
+                                | Fail
+                        )
+                    ) =>
+                {
+                    inline = Some(pos);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let (condition, then_body) = if let Some(pos) = inline.filter(|&p| p > 0) {
+            let end = if key(tokens.get(pos - 1)) == Some(Then) {
                 pos - 1
             } else {
                 pos
             };
-            if end > 0 {
-                let condition = expr(&tokens[..end], line.number)?;
-                let instruction = Line {
-                    number: line.number,
-                    indent: line.indent,
-                    tokens: tokens[pos..].to_vec(),
-                };
-                let body = self.statement(&instruction, depth + 1)?;
-                return Ok(StmtKind::If {
-                    condition,
-                    then_body: vec![body],
-                    else_body: vec![],
-                });
-            }
-        }
-        let tokens = if key(tokens.last()) == Some(Then) {
-            &tokens[..tokens.len() - 1]
+            let condition = expr(&tokens[..end], line.number)?;
+            let instruction = Line {
+                number: line.number,
+                indent: line.indent,
+                tokens: tokens[pos..].to_vec(),
+            };
+            (condition, vec![self.statement(&instruction, depth + 1)?])
         } else {
-            tokens
+            let tokens = if key(tokens.last()) == Some(Then) {
+                &tokens[..tokens.len() - 1]
+            } else {
+                tokens
+            };
+            (
+                expr(tokens, line.number)?,
+                self.body(line.indent, line.number, depth + 1)?,
+            )
         };
-        let condition = expr(tokens, line.number)?;
-        let then_body = self.body(line.indent, line.number, depth + 1)?;
         let mut else_body = vec![];
         if let Some(next) = self.lines.get(self.i).cloned() {
             if next.indent == line.indent
@@ -406,6 +496,61 @@ impl Parser {
             condition,
             then_body,
             else_body,
+        })
+    }
+    fn choose(&mut self, l: &Line, tokens: &[Token], depth: usize) -> Result<StmtKind, Diagnostic> {
+        if depth >= 64 {
+            return Err(Diagnostic::new(l.number, "maximum block nesting exceeded"));
+        }
+        let value = expr(tokens, l.number)?;
+        let level = self
+            .lines
+            .get(self.i)
+            .filter(|line| line.indent > l.indent)
+            .map(|line| line.indent)
+            .ok_or_else(|| Diagnostic::new(l.number, "CHOOSE needs indented WHEN branches"))?;
+        let mut cases = Vec::new();
+        let mut otherwise = Vec::new();
+        while let Some(branch) = self.lines.get(self.i).cloned() {
+            if branch.indent < level {
+                break;
+            }
+            if branch.indent != level {
+                return Err(Diagnostic::new(
+                    branch.number,
+                    "unexpected CHOOSE indentation",
+                ));
+            }
+            self.i += 1;
+            match key(branch.tokens.first()) {
+                Some(When) if otherwise.is_empty() => {
+                    if cases.len() >= 256 {
+                        return Err(Diagnostic::new(branch.number, "too many WHEN branches"));
+                    }
+                    let test = expr(&branch.tokens[1..], branch.number)?;
+                    cases.push((test, self.body(level, branch.number, depth + 1)?));
+                }
+                Some(Otherwise) if otherwise.is_empty() && branch.tokens.len() == 1 => {
+                    otherwise = self.body(level, branch.number, depth + 1)?;
+                }
+                _ => {
+                    return Err(Diagnostic::new(
+                        branch.number,
+                        "expected WHEN expression or final OTHERWISE",
+                    ))
+                }
+            }
+        }
+        if cases.is_empty() {
+            return Err(Diagnostic::new(
+                l.number,
+                "CHOOSE needs at least one WHEN branch",
+            ));
+        }
+        Ok(StmtKind::Choose {
+            value,
+            cases,
+            otherwise,
         })
     }
     fn statement(&mut self, l: &Line, depth: usize) -> Result<Stmt, Diagnostic> {
@@ -438,10 +583,13 @@ impl Parser {
             }
             Some(Set) => {
                 let name = c.name()?;
+                let path = c.path()?;
                 c.binding()?;
-                StmtKind::Assign {
-                    name,
-                    value: expr(&c.tokens[c.i..], line)?,
+                let value = expr(&c.tokens[c.i..], line)?;
+                if path.is_empty() {
+                    StmtKind::Assign { name, value }
+                } else {
+                    StmtKind::SetPath { name, path, value }
                 }
             }
             Some(Add | Subtract) => {
@@ -468,6 +616,18 @@ impl Parser {
             }
             Some(Print | Show | Display) => StmtKind::Print(exprs(c.tokens, line)?),
             Some(If) => self.conditional(l, c.tokens, depth)?,
+            Some(Choose) => self.choose(l, c.tokens, depth)?,
+            Some(Assert) => {
+                let condition = c.expression(0, 0)?;
+                let message = if c.take(&Token::Comma) {
+                    Some(c.expression(0, 0)?)
+                } else {
+                    None
+                };
+                c.finish()?;
+                StmtKind::Assert { condition, message }
+            }
+            Some(Fail) => StmtKind::Fail(expr(c.tokens, line)?),
             Some(While) => {
                 let condition = expr(c.tokens, line)?;
                 let body = self.body(l.indent, line, depth + 1)?;
@@ -484,14 +644,36 @@ impl Parser {
                 StmtKind::Repeat { count, body }
             }
             Some(For) => {
-                if !c.word(Each) {
-                    return Err(err("expected FOR EACH name IN expression"));
-                }
+                let each = c.word(Each);
                 let name = c.name()?;
-                if !c.word(In) {
-                    return Err(err("expected IN after loop variable"));
-                }
-                let items = expr(&c.tokens[c.i..], line)?;
+                let items = if each {
+                    if !c.word(In) {
+                        return Err(err("expected IN after loop variable"));
+                    }
+                    expr(&c.tokens[c.i..], line)?
+                } else {
+                    if !c.word(From) {
+                        return Err(err("expected FOR name FROM start TO end [STEP amount]"));
+                    }
+                    let start = c.expression(0, 0)?;
+                    if !c.word(To) {
+                        return Err(err("expected TO after range start"));
+                    }
+                    let end = c.expression(0, 0)?;
+                    let step = if c.word(Step) {
+                        c.expression(0, 0)?
+                    } else {
+                        Expr {
+                            kind: ExprKind::Literal(Value::Integer(1)),
+                            line,
+                        }
+                    };
+                    c.finish()?;
+                    Expr {
+                        kind: ExprKind::Call("SPAN".into(), vec![start, end, step]),
+                        line,
+                    }
+                };
                 let body = self.body(l.indent, line, depth + 1)?;
                 StmtKind::ForEach { name, items, body }
             }
