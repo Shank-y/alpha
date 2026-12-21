@@ -1,5 +1,5 @@
 use crate::{
-    ir::*,
+    ir::{Component, Kind, Program, Properties},
     lexer::{lex, Token},
     semantics::Keyword::{self, *},
     Diagnostic,

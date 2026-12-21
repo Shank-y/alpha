@@ -31,4 +31,4 @@ cargo run --release -- dictionary build dictionary/words words.abv
 cargo run --release -- dictionary verify words.abv
 ```
 
-The precomputed index `words.abv` is included alongside the shards and occupies 2,741,761 bytes. The Rust index is portable and dependency-free. Its format is documented in the [language specification](../docs/specification.md). For runtime command lookup, a separate small semantic index maps only recognized keyword identities to executable meanings.
+The precomputed index `words.abv` is included alongside the shards and occupies 2,741,761 bytes. The Rust index is portable and dependency-free. Its format is documented in the [language specification](../docs/specification.md). For runtime command lookup, a separate small semantic index maps only recognized keyword identities to their computational categories. The expanded v0.2 core uses 105 keywords across both grammars; the packed ordinary vocabulary is unchanged.

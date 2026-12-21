@@ -1,0 +1,402 @@
+use super::{
+    ast::{Binary, Expr, ExprKind, Stmt, StmtKind},
+    ir::{self, Builtin, Callable, Function, Instruction, Op, Slot},
+    value::{Type, Value},
+};
+use crate::Diagnostic;
+use std::collections::HashMap;
+type Signatures = HashMap<String, (usize, usize)>;
+#[derive(Default)]
+struct LoopJumps {
+    breaks: Vec<usize>,
+    continues: Vec<usize>,
+}
+struct Compiler<'a> {
+    signatures: &'a Signatures,
+    func: Function,
+    scopes: Vec<HashMap<String, usize>>,
+    loops: Vec<LoopJumps>,
+}
+impl<'a> Compiler<'a> {
+    fn new(signatures: &'a Signatures, name: String, returns: Type) -> Self {
+        Self {
+            signatures,
+            func: Function {
+                name,
+                params: 0,
+                returns,
+                slots: vec![],
+                code: vec![],
+            },
+            scopes: vec![HashMap::new()],
+            loops: vec![],
+        }
+    }
+    fn emit(&mut self, op: Op, line: usize) -> usize {
+        let idx = self.func.code.len();
+        self.func.code.push(Instruction { op, line });
+        idx
+    }
+    fn pc(&self) -> usize {
+        self.func.code.len()
+    }
+    fn patch(&mut self, at: usize, target: usize) {
+        match &mut self.func.code[at].op {
+            Op::Jump(n) | Op::JumpIfFalse(n) | Op::JumpIfTrue(n) => *n = target,
+            _ => unreachable!("only jumps are patched"),
+        }
+    }
+    fn slot(
+        &mut self,
+        name: String,
+        ty: Type,
+        constant: bool,
+        line: usize,
+        visible: bool,
+    ) -> Result<usize, Diagnostic> {
+        let scope = self.scopes.last_mut().unwrap();
+        if visible && scope.contains_key(&name) {
+            return Err(Diagnostic::new(
+                line,
+                format!("duplicate variable {name} in this scope"),
+            ));
+        }
+        if self.func.slots.len() >= 4096 {
+            return Err(Diagnostic::new(
+                line,
+                "too many local bindings (maximum 4096 per function)",
+            ));
+        }
+        let id = self.func.slots.len();
+        self.func.slots.push(Slot {
+            name: name.clone(),
+            ty,
+            constant,
+        });
+        if visible {
+            scope.insert(name, id);
+        }
+        Ok(id)
+    }
+    fn hidden(&mut self, hint: &str, ty: Type, line: usize) -> Result<usize, Diagnostic> {
+        self.slot(
+            format!("${hint}_{}", self.func.slots.len()),
+            ty,
+            false,
+            line,
+            false,
+        )
+    }
+    fn resolve(&self, name: &str, line: usize) -> Result<usize, Diagnostic> {
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|s| s.get(name).copied())
+            .ok_or_else(|| Diagnostic::new(line, format!("unknown variable {name}")))
+    }
+    fn assignment_slot(&self, name: &str, line: usize) -> Result<usize, Diagnostic> {
+        let id = self.resolve(name, line)?;
+        if self.func.slots[id].constant {
+            return Err(Diagnostic::new(
+                line,
+                format!("cannot assign to constant {name}"),
+            ));
+        }
+        Ok(id)
+    }
+    fn expression(&mut self, e: &Expr) -> Result<(), Diagnostic> {
+        let line = e.line;
+        match &e.kind {
+            ExprKind::Literal(v) => {
+                self.emit(Op::Push(v.clone()), line);
+            }
+            ExprKind::Name(name) => {
+                let id = self.resolve(name, line)?;
+                self.emit(Op::Load(id), line);
+            }
+            ExprKind::List(items) => {
+                for e in items {
+                    self.expression(e)?;
+                }
+                self.emit(Op::MakeList(items.len()), line);
+            }
+            ExprKind::Unary(op, inner) => {
+                self.expression(inner)?;
+                self.emit(Op::Unary(*op), line);
+            }
+            ExprKind::Binary(Binary::And, l, r) | ExprKind::Binary(Binary::Or, l, r) => {
+                let is_and = matches!(e.kind, ExprKind::Binary(Binary::And, _, _));
+                self.expression(l)?;
+                let short = self.emit(
+                    if is_and {
+                        Op::JumpIfFalse(0)
+                    } else {
+                        Op::JumpIfTrue(0)
+                    },
+                    line,
+                );
+                self.expression(r)?;
+                self.emit(Op::AssertBoolean, line);
+                let end = self.emit(Op::Jump(0), line);
+                self.patch(short, self.pc());
+                self.emit(Op::Push(Value::Boolean(!is_and)), line);
+                self.patch(end, self.pc());
+            }
+            ExprKind::Binary(op, l, r) => {
+                self.expression(l)?;
+                self.expression(r)?;
+                self.emit(Op::Binary(*op), line);
+            }
+            ExprKind::Index(items, index) => {
+                self.expression(items)?;
+                self.expression(index)?;
+                self.emit(Op::Index, line);
+            }
+            ExprKind::Call(name, args) => {
+                let (call, arity) = if let Some(b) = Builtin::named(name) {
+                    (Callable::Builtin(b), b.arity())
+                } else if let Some(&(id, n)) = self.signatures.get(name) {
+                    (Callable::User(id), n)
+                } else {
+                    return Err(Diagnostic::new(line, format!("unknown function {name}")));
+                };
+                if args.len() != arity {
+                    return Err(Diagnostic::new(
+                        line,
+                        format!(
+                            "{name} expects {arity} argument(s), received {}",
+                            args.len()
+                        ),
+                    ));
+                }
+                for a in args {
+                    self.expression(a)?;
+                }
+                self.emit(Op::Call(call, args.len()), line);
+            }
+        }
+        Ok(())
+    }
+    fn statements(&mut self, items: &[Stmt]) -> Result<(), Diagnostic> {
+        for stmt in items {
+            self.statement(stmt)?;
+        }
+        Ok(())
+    }
+    fn scoped(&mut self, items: &[Stmt]) -> Result<(), Diagnostic> {
+        self.scopes.push(HashMap::new());
+        self.statements(items)?;
+        self.scopes.pop();
+        Ok(())
+    }
+    fn finish_loop(&mut self, continue_pc: usize, end_pc: usize) {
+        let jumps = self.loops.pop().unwrap();
+        for at in jumps.breaks {
+            self.patch(at, end_pc);
+        }
+        for at in jumps.continues {
+            self.patch(at, continue_pc);
+        }
+    }
+    fn statement(&mut self, s: &Stmt) -> Result<(), Diagnostic> {
+        let line = s.line;
+        match &s.kind {
+            StmtKind::Declare {
+                name,
+                ty,
+                constant,
+                value,
+            } => {
+                self.expression(value)?;
+                let slot = self.slot(name.clone(), *ty, *constant, line, true)?;
+                self.emit(Op::Declare(slot), line);
+            }
+            StmtKind::Assign { name, value } => {
+                let slot = self.assignment_slot(name, line)?;
+                self.expression(value)?;
+                self.emit(Op::Store(slot), line);
+            }
+            StmtKind::Update { name, op, value } => {
+                let slot = self.assignment_slot(name, line)?;
+                self.emit(Op::Load(slot), line);
+                self.expression(value)?;
+                self.emit(Op::Binary(*op), line);
+                self.emit(Op::Store(slot), line);
+            }
+            StmtKind::Print(args) => {
+                for e in args {
+                    self.expression(e)?;
+                }
+                self.emit(Op::Print(args.len()), line);
+            }
+            StmtKind::Evaluate(e) => {
+                self.expression(e)?;
+                self.emit(Op::Pop, line);
+            }
+            StmtKind::Return(value) => {
+                if let Some(e) = value {
+                    self.expression(e)?;
+                } else {
+                    self.emit(Op::Push(Value::Nothing), line);
+                }
+                self.emit(Op::Return, line);
+            }
+            StmtKind::If {
+                condition,
+                then_body,
+                else_body,
+            } => {
+                self.expression(condition)?;
+                let false_jump = self.emit(Op::JumpIfFalse(0), line);
+                self.scoped(then_body)?;
+                let end = self.emit(Op::Jump(0), line);
+                self.patch(false_jump, self.pc());
+                self.scoped(else_body)?;
+                self.patch(end, self.pc());
+            }
+            StmtKind::While { condition, body } => {
+                let begin = self.pc();
+                self.expression(condition)?;
+                let exit = self.emit(Op::JumpIfFalse(0), line);
+                self.loops.push(LoopJumps::default());
+                self.scoped(body)?;
+                self.emit(Op::Jump(begin), line);
+                let end = self.pc();
+                self.patch(exit, end);
+                self.finish_loop(begin, end);
+            }
+            StmtKind::Repeat { count, body } => {
+                let remaining = self.hidden("REMAINING", Type::Integer, line)?;
+                self.expression(count)?;
+                self.emit(Op::CheckRepeat, line);
+                self.emit(Op::Declare(remaining), line);
+                let begin = self.pc();
+                self.emit(Op::Load(remaining), line);
+                self.emit(Op::Push(Value::Integer(0)), line);
+                self.emit(Op::Binary(Binary::Greater), line);
+                let exit = self.emit(Op::JumpIfFalse(0), line);
+                self.loops.push(LoopJumps::default());
+                self.scoped(body)?;
+                let cont = self.pc();
+                self.emit(Op::Load(remaining), line);
+                self.emit(Op::Push(Value::Integer(1)), line);
+                self.emit(Op::Binary(Binary::Subtract), line);
+                self.emit(Op::Store(remaining), line);
+                self.emit(Op::Jump(begin), line);
+                let end = self.pc();
+                self.patch(exit, end);
+                self.finish_loop(cont, end);
+            }
+            StmtKind::ForEach { name, items, body } => {
+                let list = self.hidden("ITEMS", Type::List, line)?;
+                let index = self.hidden("INDEX", Type::Integer, line)?;
+                self.expression(items)?;
+                self.emit(Op::Declare(list), line);
+                self.emit(Op::Push(Value::Integer(0)), line);
+                self.emit(Op::Declare(index), line);
+                let begin = self.pc();
+                self.emit(Op::Load(index), line);
+                self.emit(Op::Load(list), line);
+                self.emit(Op::Call(Callable::Builtin(Builtin::Length), 1), line);
+                self.emit(Op::Binary(Binary::Less), line);
+                let exit = self.emit(Op::JumpIfFalse(0), line);
+                self.loops.push(LoopJumps::default());
+                self.scopes.push(HashMap::new());
+                let item = self.slot(name.clone(), Type::Any, false, line, true)?;
+                self.emit(Op::Load(list), line);
+                self.emit(Op::Load(index), line);
+                self.emit(Op::Index, line);
+                self.emit(Op::Declare(item), line);
+                self.statements(body)?;
+                self.scopes.pop();
+                let cont = self.pc();
+                self.emit(Op::Load(index), line);
+                self.emit(Op::Push(Value::Integer(1)), line);
+                self.emit(Op::Binary(Binary::Add), line);
+                self.emit(Op::Store(index), line);
+                self.emit(Op::Jump(begin), line);
+                let end = self.pc();
+                self.patch(exit, end);
+                self.finish_loop(cont, end);
+            }
+            StmtKind::Break | StmtKind::Continue => {
+                if self.loops.is_empty() {
+                    return Err(Diagnostic::new(
+                        line,
+                        "BREAK and CONTINUE are only valid inside a loop",
+                    ));
+                }
+                let j = self.emit(Op::Jump(0), line);
+                let current = self.loops.last_mut().unwrap();
+                if matches!(s.kind, StmtKind::Break) {
+                    current.breaks.push(j);
+                } else {
+                    current.continues.push(j);
+                }
+            }
+        }
+        Ok(())
+    }
+    fn finish(mut self, line: usize) -> Function {
+        self.emit(Op::Push(Value::Nothing), line);
+        self.emit(Op::Return, line);
+        self.func
+    }
+}
+fn definitely_returns(stmts: &[Stmt]) -> bool {
+    stmts.iter().any(|s| match &s.kind {
+        StmtKind::Return(_) => true,
+        StmtKind::If {
+            then_body,
+            else_body,
+            ..
+        } => definitely_returns(then_body) && definitely_returns(else_body),
+        _ => false,
+    })
+}
+pub fn compile(source: &str) -> Result<ir::Program, Diagnostic> {
+    let program = super::parser::parse(source)?;
+    let mut signatures = Signatures::new();
+    if program.functions.len() > 1024 {
+        return Err(Diagnostic::new(1, "maximum 1024 functions"));
+    }
+    for (i, f) in program.functions.iter().enumerate() {
+        if Builtin::named(&f.name).is_some()
+            || signatures
+                .insert(f.name.clone(), (i, f.params.len()))
+                .is_some()
+        {
+            return Err(Diagnostic::new(
+                f.line,
+                format!("duplicate or reserved function {}", f.name),
+            ));
+        }
+    }
+    let mut main = Compiler::new(&signatures, "<main>".to_owned(), Type::Any);
+    main.statements(&program.body)?;
+    let main = main.finish(1);
+    let mut functions = Vec::new();
+    for f in &program.functions {
+        if !matches!(f.returns, Type::Any | Type::Nothing) && !definitely_returns(&f.body) {
+            return Err(Diagnostic::new(
+                f.line,
+                format!("function {} must RETURN on all paths", f.name),
+            ));
+        }
+        let mut c = Compiler::new(&signatures, f.name.clone(), f.returns);
+        for param in &f.params {
+            c.slot(param.name.clone(), param.ty, false, f.line, true)?;
+            c.func.params += 1;
+        }
+        c.statements(&f.body)?;
+        functions.push(c.finish(f.line));
+    }
+    let result = ir::Program {
+        version: ir::IR_VERSION,
+        name: program.name,
+        main,
+        functions,
+    };
+    super::bytecode::verify(&result)?;
+    Ok(result)
+}

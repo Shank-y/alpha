@@ -1,10 +1,10 @@
 [package]
 name = "alpha-lang"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.80"
 publish = false
-description = "Deterministic English-style specification compiler"
+description = "Deterministic structured-English programming language"
 
 [lib]
 name = "alpha_lang"

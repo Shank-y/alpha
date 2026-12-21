@@ -1,4 +1,6 @@
-# Alpha language specification — v0.1
+# Alpha web domain and word identity specification — v0.1
+
+For general-purpose Alpha v0.2, see [Core language specification](core-language.md) and [Core IR](core-ir.md). The five-bit word identity below is shared across both domains.
 
 This is a deliberately small and testable language specification, not unrestricted natural-language understanding.
 

@@ -1,21 +1,30 @@
-# Development roadmap
+# Alpha development roadmap
 
-## Phase 1 — completed foundations
-1. GitHub repository and Rust package.
-2. Four-source lexical corpus, normalization and notices.
-3. Canonical 5-bit word identities and compact, verifiable binary index.
-4. Indexed executable keyword dictionary, declared scopes and validation.
-5. Typed intermediate representation and self-contained web compiler.
-6. CLI with encode, decode, dictionary, check, IR and compile commands.
+## v0.1 — binary foundation (completed)
 
-## Phase 2 — semantics expansion
-- Prioritize the vocabulary of computational actions, objects, properties and values; distinguish lexical words from executable semantics.
-- Define grammar for variables, constants, types, arithmetic, conditions, loops, functions, errors and modules.
-- Add additional UI components and typed interactions.
-- Design a stable source/IR format, editor diagnostics and Rust-to-WebAssembly-based playground.
+- Five-bit alphabet and canonical word identities.
+- Four-source dictionary (346,550 spellings), provenance and packed index.
+- Initial scoped web grammar, web IR and HTML backend.
+- Rust CLI, tests, GitHub CI.
 
-## Phase 3 — general execution
-- Introduce runtime capabilities, files, HTTP, database operations and permission boundaries.
-- Decide whether a VM, bytecode or native code generation offers meaningful advantages.
-- Establish correctness conformance, security tests and compatibility policy.
-- Then measure performance and memory with representative workloads (not a requirement for the first version).
+## v0.2 — general-purpose core P1–P6 (completed)
+
+| Phase | Result |
+|---|---|
+| P1 | Indexed semantic dictionary expanded to 105 keywords shared across domains |
+| P2 | Scoped grammar, English/symbolic expression forms, contextual declarations and aliases |
+| P3 | Variables, constants, types, expressions, lists and builtins |
+| P4 | Conditional branching, loops, functions, recursion, break/continue |
+| P5 | Target-neutral typed stack IR, versioned .alc encoding and verifier |
+| P6 | Independent Rust VM, CLI source/compiled execution, tests and resource bounds |
+
+## Next — expand language capabilities
+
+- Records/maps, structured data, richer types, modules and imports.
+- More powerful semantic composition, user-defined vocabulary and grammar/diagnostics refinements.
+- Errors, exceptions or result types; standard library design.
+- Host capability interface for files, network, databases, and additional execution domains.
+- Typed component/data integration between core and existing web grammar.
+- Portable engine builds and editor when the core language is ready.
+
+Do not prioritize websites, UI, deploy infrastructure or premature performance benchmarks during the core-language phase. Measure performance and memory only after representative workloads and correctness conformance exist.

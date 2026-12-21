@@ -15,7 +15,7 @@ macro_rules! keywords {
 keywords! {
     Website=>("WEBSITE","declaration"), Name=>("NAME","property"), Page=>("PAGE","declaration"),
     Header=>("HEADER","component"), Footer=>("FOOTER","component"), Section=>("SECTION","component"),
-    Text=>("TEXT","component/property"), Button=>("BUTTON","component"),
+    Text=>("TEXT","component/property/core type/core builtin"), Button=>("BUTTON","component"),
     Background=>("BACKGROUND","property"), Color=>("COLOR","property"), Position=>("POSITION","property"),
     Align=>("ALIGN","property"), Size=>("SIZE","property"), Height=>("HEIGHT","property"), Width=>("WIDTH","property"),
     Red=>("RED","color"), Green=>("GREEN","color"), Blue=>("BLUE","color"), White=>("WHITE","color"),
@@ -24,7 +24,31 @@ keywords! {
     Top=>("TOP","position"), Bottom=>("BOTTOM","position"), Fixed=>("FIXED","position"),
     Left=>("LEFT","alignment"), Center=>("CENTER","alignment"), Right=>("RIGHT","alignment"),
     Small=>("SMALL","size"), Medium=>("MEDIUM","size"), Large=>("LARGE","size"),
-    Px=>("PX","unit"), Click=>("CLICK","event"), Open=>("OPEN","action")
+    Px=>("PX","unit"), Click=>("CLICK","event"), Open=>("OPEN","action"),
+    Program=>("PROGRAM","core declaration"), Let=>("LET","core declaration"), Variable=>("VARIABLE","core declaration"),
+    Constant=>("CONSTANT","core declaration"), Set=>("SET","core action"), To=>("TO","core relation"),
+    Be=>("BE","core relation"), As=>("AS","core relation"),
+    Integer=>("INTEGER","core type"), Number=>("NUMBER","core type"), Boolean=>("BOOLEAN","core type"),
+    List=>("LIST","core type"), Any=>("ANY","core type"), Nothing=>("NOTHING","core value/type"),
+    True=>("TRUE","core value"), False=>("FALSE","core value"),
+    Print=>("PRINT","core action"), Show=>("SHOW","core action"), Display=>("DISPLAY","core action"),
+    If=>("IF","core control"), Then=>("THEN","core control"), Else=>("ELSE","core control"), Otherwise=>("OTHERWISE","core control"),
+    While=>("WHILE","core control"), Repeat=>("REPEAT","core control"), Times=>("TIMES","core operator/control"),
+    For=>("FOR","core control"), Each=>("EACH","core control"), In=>("IN","core relation"),
+    Break=>("BREAK","core control"), Continue=>("CONTINUE","core control"),
+    Function=>("FUNCTION","core declaration"), With=>("WITH","core relation"), Returns=>("RETURNS","core relation"),
+    Return=>("RETURN","core control"), Call=>("CALL","core action"),
+    Plus=>("PLUS","core operator"), Minus=>("MINUS","core operator"), Multiply=>("MULTIPLY","core operator"),
+    Divided=>("DIVIDED","core operator"), Divide=>("DIVIDE","core operator"), By=>("BY","core relation"),
+    Modulo=>("MODULO","core operator"), And=>("AND","core operator"), Or=>("OR","core operator"), Not=>("NOT","core operator"),
+    Is=>("IS","core operator"), Equal=>("EQUAL","core operator"), Equals=>("EQUALS","core operator"),
+    Above=>("ABOVE","core operator"), Below=>("BELOW","core operator"), Greater=>("GREATER","core operator"),
+    Less=>("LESS","core operator"), Than=>("THAN","core relation"), At=>("AT","core relation"),
+    Least=>("LEAST","core operator"), Most=>("MOST","core operator"),
+    Add=>("ADD","core action"), Subtract=>("SUBTRACT","core action"), From=>("FROM","core relation"),
+    Length=>("LENGTH","core builtin"), Range=>("RANGE","core builtin"), Sum=>("SUM","core builtin"),
+    Append=>("APPEND","core builtin"), Abs=>("ABS","core builtin"), Uppercase=>("UPPERCASE","core builtin"),
+    Lowercase=>("LOWERCASE","core builtin"), Input=>("INPUT","core builtin")
 }
 pub fn lookup(id: &WordId) -> Option<Keyword> {
     static MAP: OnceLock<HashMap<WordId, Keyword>> = OnceLock::new();

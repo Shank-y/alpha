@@ -1,0 +1,16 @@
+//! General-purpose Alpha language. Does not depend on websites, an operating system API, or an AI service.
+pub mod ast;
+pub mod bytecode;
+mod compiler;
+pub mod ir;
+mod lexer;
+mod parser;
+pub mod value;
+mod vm;
+use crate::Diagnostic;
+pub use compiler::compile;
+pub use parser::parse;
+pub use vm::{execute, Execution, Limits};
+pub fn run(source: &str, inputs: &[String], limits: Limits) -> Result<Execution, Diagnostic> {
+    execute(&compile(source)?, inputs, limits)
+}

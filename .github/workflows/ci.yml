@@ -22,3 +22,9 @@ jobs:
           cargo run --release --locked -- dictionary build dictionary/words words.abv
           cargo run --release --locked -- dictionary verify words.abv
           cargo run --release --locked -- compile examples/welcome.alpha welcome.html
+      - name: Execute general-purpose Alpha source and portable file
+        run: |
+          cargo run --release --locked -- run examples/algorithms.alpha
+          cargo run --release --locked -- build examples/calculator.alpha calculator.alc
+          cargo run --release --locked -- verify calculator.alc
+          cargo run --release --locked -- execute calculator.alc --input 20 --input 60 --show-return

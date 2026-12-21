@@ -1,34 +1,68 @@
 # Alpha
 
-**Write what you want, not the boilerplate to build it.**
+**Write structured English instructions. Execute them deterministically.**
 
-Alpha is an experimental, deterministic English-style programming language. Its first domain is web UI: declarative specifications compile into a self-contained HTML, CSS and JavaScript document. No AI, API key, internet connection or third-party Rust dependency is needed to compile or run the initial programs.
+Alpha is an experimental general-purpose programming language implemented in Rust. It uses a canonical five-bit word identity, an indexed semantic dictionary, context-aware grammar, typed intermediate representation, and a portable stack virtual machine. No AI API, internet connection, web browser or third-party Rust dependency is required for its core execution.
 
-## Try Alpha
+## Run your first program
 
-Install Rust (1.80 or newer) from [rustup.rs](https://rustup.rs), then:
+Install Rust (1.80 or newer) from [rustup.rs](https://rustup.rs), clone this repository and run:
 
 ```sh
 git clone https://github.com/Shank-y/alpha.git
 cd alpha
 cargo build --release --locked
-cargo run --release -- compile examples/welcome.alpha welcome.html
+cargo run --release -- run examples/algorithms.alpha
 ```
 
-Open `welcome.html` in any modern browser.
+Write any Alpha program using supported semantics, rather than editing a predefined result.
 
 ```text
-WEBSITE NAME "Welcome"
-PAGE 1
-    HEADER RED TOP
-        TEXT "WELCOME" WHITE CENTER LARGE
-    BUTTON GREEN TEXT "CONTINUE" TEXT COLOR WHITE CLICK OPEN PAGE 2
-PAGE 2
-    TEXT "Second page" BLACK CENTER
-    BUTTON BLUE TEXT "BACK" TEXT COLOR WHITE CLICK OPEN PAGE 1
+PROGRAM "Factorial"
+
+FUNCTION FACTORIAL WITH N AS INTEGER RETURNS INTEGER
+    IF N IS BELOW 2
+        RETURN 1
+    RETURN N TIMES FACTORIAL(N MINUS 1)
+
+INTEGER VALUE = INTEGER(INPUT())
+SHOW "Factorial:", CALL FACTORIAL WITH VALUE
 ```
 
-Use the explicit form `HEADER RED PAGE 1 TOP` to select a previously declared page, or nest instructions under their scope. Quotation marks always distinguish user text from commands.
+Save it as `factorial.alpha` and run:
+
+```sh
+cargo run --release -- run factorial.alpha --input 6
+# Factorial: 720
+```
+
+## Compile once, run with different input
+
+```sh
+cargo run --release -- build examples/calculator.alpha calculator.alc
+cargo run --release -- verify calculator.alc
+cargo run --release -- execute calculator.alc --input 20 --input 60 --show-return
+cargo run --release -- execute calculator.alc --input 100 --input 2 --show-return
+cargo run --release -- ir calculator.alc
+```
+
+The compiled `.alc` file contains versioned portable Alpha Core IR, not native CPU instructions. The same file can be executed by a compatible Alpha VM without the source file.
+
+## Language capabilities
+
+| Area | Alpha Core v0.2 |
+|---|---|
+| Declarations | `LET`, `VARIABLE`, `CONSTANT`, typed declarations |
+| Types | INTEGER, NUMBER, TEXT, BOOLEAN, LIST, NOTHING, ANY |
+| Expressions | English and symbolic operators, grouping, indexing, function calls |
+| Logic | IF / ELSE IF / OTHERWISE, short-circuit AND / OR / NOT |
+| Repetition | REPEAT / WHILE / FOR EACH, BREAK, CONTINUE |
+| Functions | Parameters, optional type annotations, return values, recursion |
+| Builtins | INPUT, LENGTH, RANGE, SUM, APPEND, ABS, UPPERCASE, LOWERCASE, TEXT, NUMBER, INTEGER |
+| Compilation | Validated source → typed Core IR → portable binary file → VM |
+| Runtime | Explicit host-provided input, deterministic output, execution/resource limits |
+
+See the [core language specification](docs/core-language.md) and [binary IR specification](docs/core-ir.md).
 
 ## Binary dictionary
 
@@ -41,60 +75,48 @@ RED    = 10010 00101 00100
 HEADER = 01000 00101 00001 00100 00101 10010
 ```
 
-The entire normalized corpus is committed as alphabetical shards in `dictionary/words/`. The [precomputed compact binary index](dictionary/words.abv) is also committed (2,741,761 bytes), and is reproducible from those files:
+The normalized corpus is committed in `dictionary/words/`. The [precomputed compact binary index](dictionary/words.abv) occupies 2,741,761 bytes. Reproduce or inspect it:
 
 ```sh
 cargo run --release -- dictionary build dictionary/words words.abv
 cargo run --release -- dictionary verify words.abv
-cargo run --release -- dictionary lookup words.abv HEADER
+cargo run --release -- dictionary lookup words.abv FUNCTION
 cargo run --release -- encode HEADER
 cargo run --release -- decode 100100010100100
 cargo run --release -- keywords
 ```
 
-The vocabulary is a lexical resource, not a full English definitions database. The initial **37** executable keywords are maintained in a separate binary-keyed semantic dictionary. The compiler only looks up recognized command identities; it never loads or scans the entire English corpus.
+The corpus is a lexical resource, not a full definitions database. **105 executable or syntactic keywords** share the same binary-keyed dictionary across the core and web grammars. A contextual word such as TEXT may refer to a data type, conversion function or web component. The compiler does not scan the full dictionary to interpret an instruction.
 
 ## Architecture
 
 ```text
-Alpha source
-    → lexer and five-bit command identity
-    → indexed computational dictionary
-    → scoped parser + context/property checks
-    → typed intermediate representation
-    → HTML/CSS/JS backend
+Alpha source → binary-keyed lexical tokens → scoped AST
+             → name/arity/context resolution → Core IR v1
+             → IR verification → portable .alc file (optional)
+             → Rust stack VM → output / return value
 ```
 
-| Module | Responsibility |
-|---|---|
-| `encoding.rs` | reversible packed binary word IDs |
-| `vocabulary.rs` | deduplication, ordered binary index, validation |
-| `semantics.rs` | executable keywords, categories, values |
-| `lexer.rs` | quoted literals, tokens and comments |
-| `parser.rs` | page/component scopes, property rules, navigation validation |
-| `ir.rs` | structured, backend-neutral program |
-| `html.rs` | web compilation backend |
-| `main.rs` | command-line interface |
+The earlier Alpha Web domain remains supported as a separate typed web IR plus HTML/CSS/JavaScript backend:
+
+```sh
+cargo run --release -- compile examples/welcome.alpha welcome.html
+```
+
+The core and web compiler share the keyword and word-identity foundations. Combining general control flow with web components is a future integration task, not an assumption about the core.
+
+## Testing
 
 ```sh
 cargo test --locked
-cargo run -- check examples/welcome.alpha
-cargo run -- ir examples/welcome.alpha
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
 ```
 
-## Current status
+The suite covers the full lexical corpus, legacy web compilation, grammar, contextual resolution, types, recursion, control flow, input, runtime limits, compiled-file validation and CLI execution with varied inputs.
 
-- [x] Rust core architecture
-- [x] Four-source vocabulary collection and merge
-- [x] Canonical packed binary identity system
-- [x] Context-restricted semantic dictionary and grammar
-- [x] Initial working compiler and navigation runtime
-- [ ] General-purpose variables, control flow, functions and types
-- [ ] Database, networking and server execution
-- [ ] Rust-to-WASM playground
-- [ ] Native CPU compilation or a custom virtual machine
-- [ ] Performance and memory benchmarking (deliberately deferred)
+## Status
 
-See [language specification](docs/specification.md), [dictionary provenance](dictionary/README.md) and [roadmap](docs/roadmap.md).
+P1–P6 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. More data structures, modules, richer types and host capabilities can be added to this foundation. Platform targets, UI and benchmarks are deferred.
 
-Alpha's core is original code. Third-party vocabulary notices in `dictionary/licenses/` apply independently; no open-source license for the Alpha core has been selected by the repository owner yet.
+See [roadmap](docs/roadmap.md) and [dictionary provenance](dictionary/README.md). Third-party vocabulary notices in `dictionary/licenses/` apply independently; no license for the Alpha core has been selected by the repository owner.

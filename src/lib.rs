@@ -30,3 +30,5 @@ pub use parser::parse;
 pub fn compile(source: &str) -> Result<String, Diagnostic> {
     Ok(render_html(&parse(source)?))
 }
+
+pub mod core;
