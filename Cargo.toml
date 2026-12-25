@@ -4,6 +4,9 @@ version = "0.4.0"
 edition = "2021"
 rust-version = "1.80"
 publish = false
+license = "MIT"
+repository = "https://github.com/Shank-y/alpha"
+readme = "README.md"
 description = "Deterministic structured-English programming language"
 
 [lib]

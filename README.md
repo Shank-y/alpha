@@ -1,43 +1,63 @@
 # Alpha
 
-**Humans write simple English. AI edits the semantic model. Both run the same program.**
+[![Alpha checks](https://github.com/Shank-y/alpha/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Shank-y/alpha/actions/workflows/ci.yml)
+[Quick start](#run-alpha) · [Examples](examples/README.md) · [Language reference](docs/core-language.md) · [Contributing](CONTRIBUTING.md)
 
-Alpha is an experimental general-purpose programming language implemented in Rust. It uses a canonical five-bit word identity, an indexed semantic dictionary, context-aware grammar, typed intermediate representation, and a portable stack virtual machine. No AI API, internet connection, web browser or third-party Rust dependency is required for its core execution.
+Alpha is an experimental programming language written in Rust. Write a program in
+structured English, edit individual instructions in a compact model, and run either
+version on the same virtual machine. The core runs offline with no third-party Rust
+dependencies or AI service.
 
-## Run your first program
+```text
+Program "Factorial"
+Function factorial with n
+    If n below 2 return 1
+    Return product of numbers from 1 to n
+Show factorial(6)
+```
 
-Install Rust (1.80 or newer) from [rustup.rs](https://rustup.rs), clone this repository and run:
+## Run Alpha
+
+Install [Rust and Cargo](https://rustup.rs/) (Rust 1.80 or newer) and Git.
+Run these commands in a terminal, including Windows PowerShell.
 
 ```sh
 git clone https://github.com/Shank-y/alpha.git
 cd alpha
-cargo build --release --locked
-cargo run --release -- run examples/algorithms.alpha
+cargo run --quiet --locked -- run examples/factorial-simple.alpha
 ```
 
-Write any Alpha program using supported semantics, rather than editing a predefined result.
+Expected output is `720`. The [patch example below](#one-program-two-editable-views-v04) changes the input to 7 and produces `5040`.
 
-```text
-PROGRAM "Factorial"
-
-Function factorial with n
-    If n below 2 return 1
-    Return product of numbers from 1 to n
-
-Let value is integer(input())
-Show "Factorial:", factorial(value)
-```
-
-Save it as `factorial.alpha` and run:
+To try a one-line program without creating a file, pipe source into `run -`.
+The program reads its data from `--input`, so the source and data stay separate.
 
 ```sh
-cargo run --release -- run factorial.alpha --input 6
-# Factorial: 720
+echo 'Show integer(input()) times 2' | cargo run --quiet --locked -- run - --input 21
 ```
+
+Expected output is `42`. Use `-` in place of a source filename with `check`,
+`build`, `compile` or `model import` too. Use `./-` for a file literally named `-`.
+
+## Plan a stock order
+
+The [reorder example](examples/reorder.alpha) takes current stock and a target.
+It orders only the missing quantity. Try both cases without editing the program.
+
+```sh
+cargo run --quiet --locked -- run examples/reorder.alpha --input 12 --input 20
+# Order: 8
+cargo run --quiet --locked -- run examples/reorder.alpha --input 22 --input 20
+# Order: 0
+```
+
+[Follow the walkthrough](examples/README.md) to validate inputs, compare formats
+and troubleshoot errors. Alpha accepts defined grammar and operations. Free-form
+English requests won't compile.
 
 ## One program, two editable views (v0.4)
 
-Humans can write [simple English](examples/factorial-simple.alpha). AI can write [the semantic model](examples/factorial.alm) directly using stable instruction IDs and a reusable capability catalog.
+Start from [English source](examples/factorial-simple.alpha) or the [compact model](examples/factorial.alm). The example patch changes the argument of the final call from 6 to 7. It keeps the function body intact. Use the original, unedited example for this sequence.
 
 ```sh
 cargo run -- model import examples/factorial-simple.alpha factorial.alm
@@ -53,13 +73,16 @@ cargo run -- model run changed.alm
 cargo run -- model build changed.alm factorial.alc
 ```
 
-The model is compiled directly to the existing Core IR. English is regenerated from the model, not by an AI service. Small patches modify only targeted instructions, and revision checks prevent accidental stale edits. For editing, the English render includes hidden-in-comments stable IDs; the clean view omits them.
+Alpha compiles the model directly to its intermediate representation (IR).
+The renderer generates English locally. Use `view` for reading and `render` for
+editing with stable IDs in comments. A patch includes a fingerprint so Alpha can
+reject edits against the wrong revision.
 
 [Semantic model format and AI editing guide](docs/semantic-model.md). Token savings are a design goal, not yet measured.
 
-## Richer core: v0.4
+## Working with collections
 
-Alpha now supports nested maps, list and map field updates, multiline data,
+Alpha supports nested maps, list and map field updates, multiline data,
 membership, lazy defaults, ordered choice branches, stepped loops,
 assertions and explicit errors. Optional types reject provably incompatible
 values at compile time; dynamic values still have runtime checks.
@@ -157,7 +180,7 @@ cargo run --release -- compile examples/welcome.alpha welcome.html
 
 The core and web compiler share the keyword and word-identity foundations. Combining general control flow with web components is a future integration task, not an assumption about the core.
 
-## Testing
+## Testing and contributing
 
 ```sh
 cargo test --locked
@@ -167,8 +190,16 @@ cargo clippy --locked --all-targets -- -D warnings
 
 The suite covers the full lexical corpus, legacy web compilation, grammar, contextual resolution, types, recursion, control flow, input, runtime limits, compiled-file validation and CLI execution with varied inputs.
 
+See [the contribution guide](CONTRIBUTING.md) for test commands by area, a bug report checklist and the rules for preserving compatibility.
+
 ## Status
 
 P1–P7 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. Modules, additional type abstractions, external libraries and host capabilities are next. Platform targets, UI and benchmarks are deferred.
 
-See [roadmap](docs/roadmap.md) and [dictionary provenance](dictionary/README.md). Third-party vocabulary notices in `dictionary/licenses/` apply independently; no license for the Alpha core has been selected by the repository owner.
+See the [roadmap](docs/roadmap.md) for planned work.
+
+## Licensing
+
+Alpha’s core and its documentation are available under the [MIT License](LICENSE).
+The [third-party vocabulary](dictionary/README.md), including the word lists
+and the vocabulary data in `words.abv`, retains its [original terms](dictionary/licenses/).

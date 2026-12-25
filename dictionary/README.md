@@ -1,5 +1,9 @@
 # Vocabulary provenance
 
+The MIT licence for Alpha's core does not replace the terms of the
+third-party vocabulary. Keep the [original notices](licenses/) with the
+word lists and derived vocabulary data when redistributing them.
+
 Alpha's initial English lexicon merges these four redistributable sources. These are spelling lists, not a curated database of meanings; overlap between sources is expected.
 
 | Source | Normalized unique spellings | New spellings in merge order |
@@ -31,4 +35,4 @@ cargo run --release -- dictionary build dictionary/words words.abv
 cargo run --release -- dictionary verify words.abv
 ```
 
-The precomputed index `words.abv` is included alongside the shards and occupies 2,741,761 bytes. The Rust index is portable and dependency-free. Its format is documented in the [language specification](../docs/specification.md). For runtime command lookup, a separate small semantic index maps only recognized keyword identities to their computational categories. The expanded v0.2 core uses 105 keywords across both grammars; the packed ordinary vocabulary is unchanged.
+The precomputed index `words.abv` is included alongside the shards and occupies 2,741,761 bytes. The Rust index is portable and dependency-free. Its format is documented in the [language specification](../docs/specification.md). For runtime command lookup, a separate small semantic index maps only recognized keyword identities to their computational categories. Changes to the compiler's keyword set do not require rebuilding this spelling index.
