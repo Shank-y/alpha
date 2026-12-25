@@ -1,0 +1,13 @@
+Program "Reorder planner"
+
+Let stock is integer(input())
+Let target is integer(input())
+Assert stock is at least 0, "Stock cannot be negative"
+Assert target is at least 0, "Target cannot be negative"
+
+Let needed is 0
+If stock below target
+    Set needed to target minus stock
+
+Show "Order:", needed
+Return needed

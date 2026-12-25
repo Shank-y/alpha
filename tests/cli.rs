@@ -131,3 +131,73 @@ fn cli_catalog_exposes_stable_operation_ids() {
     assert!(json.contains("{\"id\":35,\"name\":\"FIND\",\"arity\":2"));
     assert_eq!(json.matches("\"id\":").count(), 35);
 }
+
+fn from_stdin(args: &[&str], source: &str) -> Output {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_alpha"))
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(source.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn stdin_source_and_runtime_inputs_are_independent() {
+    let source = "Show \"Hello\", input()";
+    let check = from_stdin(&["check", "-"], source);
+    assert!(check.status.success());
+    let run = from_stdin(&["run", "-", "--input", "世界"], source);
+    assert!(run.status.success());
+    assert_eq!(run.stdout, "Hello 世界\n".as_bytes());
+    let missing = from_stdin(&["run", "-"], source);
+    assert!(!missing.status.success());
+    assert!(missing.stdout.is_empty());
+    let invalid = from_stdin(&["check", "-"], "Let x is");
+    assert!(!invalid.status.success());
+    assert!(!invalid.stderr.is_empty());
+}
+
+#[test]
+fn reorder_example_agrees_across_source_model_and_bytecode() {
+    let temp = Temp::new();
+    let source = include_str!("../examples/reorder.alpha");
+    let model = temp.0.join("plan.alm");
+    let binary = temp.0.join("plan.alc");
+    let m = model.to_str().unwrap();
+    let b = binary.to_str().unwrap();
+    let imported = from_stdin(&["model", "import", "-", m], source);
+    assert!(imported.status.success(), "{:?}", imported.stderr);
+    let built = from_stdin(&["build", "-", b], source);
+    assert!(built.status.success(), "{:?}", built.stderr);
+    for (stock, target, expected) in [("12", "20", 8), ("20", "20", 0), ("22", "20", 0)] {
+        let options = ["--input", stock, "--input", target, "--show-return"];
+        for command in [
+            vec!["run", "examples/reorder.alpha"],
+            vec!["model", "run", m],
+            vec!["execute", b],
+        ] {
+            let result = cli(&[command.as_slice(), &options].concat());
+            assert!(result.status.success(), "{:?}", result.stderr);
+            let output = format!("Order: {expected}\nReturn: {expected}\n");
+            assert_eq!(result.stdout, output.as_bytes());
+        }
+    }
+    for (stock, target) in [("-1", "20"), ("10", "-1"), ("bad", "20")] {
+        let args = ["execute", b, "--input", stock, "--input", target];
+        let result = cli(&args);
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+        assert!(!result.stderr.is_empty());
+    }
+}

@@ -30,6 +30,15 @@ fn model_error(d: alpha_lang::Diagnostic) -> Box<dyn std::error::Error> {
         format!("Instruction @{}: {}", d.line, d.message).into()
     }
 }
+// The source stream is separate from runtime INPUT(), which uses --input.
+fn read_source(path: &str) -> std::io::Result<String> {
+    if path == "-" {
+        std::io::read_to_string(std::io::stdin().lock())
+    } else {
+        fs::read_to_string(path)
+    }
+}
+
 fn run_model(args: &[&str]) -> CliResult {
     use core::model::{Document, CATALOG};
     let load = |path: &str| -> CliResult<Document> {
@@ -37,7 +46,7 @@ fn run_model(args: &[&str]) -> CliResult {
     };
     match args {
         ["import", input, output] => {
-            let doc = Document::from_source(&fs::read_to_string(input)?).map_err(|d| {
+            let doc = Document::from_source(&read_source(input)?).map_err(|d| {
                 if d.line == 0 {
                     d.message
                 } else {
@@ -149,14 +158,14 @@ fn run() -> CliResult {
         [command @ ("run" | "execute"),input,options @ ..]=>{
             let (inputs,limits,show_return)=run_options(options)?;
             let program=if *command=="execute"{core::bytecode::decode(&fs::read(input)?)?}
-                else{core::compile(&fs::read_to_string(input)?)?};
+                else{core::compile(&read_source(input)?)?};
             let result=core::execute(&program,&inputs,limits)?;
             print!("{}",result.output);
             if show_return{println!("Return: {}",result.return_value);}
         }
         ["model",options @ ..]=>run_model(options)?,
         ["build",input,output]=>{
-            let program=core::compile(&fs::read_to_string(input)?)?;
+            let program=core::compile(&read_source(input)?)?;
             let bytes=core::bytecode::encode(&program)?;
             fs::write(output,&bytes)?;
             println!("Compiled {input} → {output} ({} bytes, Core IR v{})",bytes.len(),program.version());
@@ -169,7 +178,7 @@ fn run() -> CliResult {
         ["decode",bits]=>println!("{}",WordId::from_bits(bits)?.decode()),
         ["keywords"]=>{for &k in Keyword::ALL{println!("{}\t{}\t{}",k.spelling(),WordId::encode(k.spelling())?.bits(),k.category());}}
         ["check",input]=>{
-            let source=fs::read_to_string(input)?;
+            let source=read_source(input)?;
             if is_web(&source){let p=parse(&source)?;println!("Valid Alpha Web: {} pages, {} components",p.pages.len(),p.components.len());}
             else{let p=core::compile(&source)?;println!("Valid Alpha Core IR v{}: {} functions, {} main instructions",p.version(),p.functions().len(),p.main().instructions().len());}
         }
@@ -182,7 +191,7 @@ fn run() -> CliResult {
             }
         }
         ["compile",input,output]=>{
-            let html=compile(&fs::read_to_string(input)?)?;
+            let html=compile(&read_source(input)?)?;
             fs::write(output,html)?;
             println!("Compiled {input} → {output}");
         }
@@ -201,7 +210,7 @@ fn run() -> CliResult {
             let v=Vocabulary::read(BufReader::new(fs::File::open(file)?))?;
             println!("{}: {}\nVocabulary: {}\nSemantic category: {}",id.decode(),id.bits(),if v.contains(word){"present"}else{"not present"},lookup_word(word).map_or("not executable",Keyword::category));
         }
-        []|["help"]|["--help"]=>println!("Alpha {}\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json]",env!("CARGO_PKG_VERSION")),
+        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json]",env!("CARGO_PKG_VERSION")),
         ["--version"]=>println!("Alpha {}",env!("CARGO_PKG_VERSION")),
         _=>return Err("invalid arguments; run alpha --help".into()),
     }
