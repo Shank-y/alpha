@@ -446,3 +446,69 @@ Return host_job_complete("reports",j.receipt)"#,
     );
     assert!(run(r#"Return host_job_claim("unknown")"#, &mut host).is_err());
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn websocket_json_messages_same_vm_and_origin_guard() {
+    use futures_util::{SinkExt, StreamExt};
+    use tokio_tungstenite::tungstenite::{client::IntoClientRequest, http::HeaderValue, Message};
+    let tmp = Temp::new();
+    let policy=tmp.write("ws.json",&json!({"routes":[{"method":"GET","path":"/live","handler":"echo","websocket":true,"body_schema":{"record":{"amount":"INTEGER"}}}]}));
+    let server = Arc::new(Server::load(core::compile(SRC).unwrap(), &policy).unwrap());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("ws://{}/live", listener.local_addr().unwrap());
+    let running = tokio::spawn(async move {
+        axum::serve(listener, server.router()).await.unwrap();
+    });
+    let mut bad = url.as_str().into_client_request().unwrap();
+    bad.headers_mut().insert(
+        "origin",
+        HeaderValue::from_static("https://untrusted.example"),
+    );
+    assert!(tokio_tungstenite::connect_async(bad).await.is_err());
+    let (mut socket, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+    socket
+        .send(Message::Text(r#"{"amount":9007199254740993}"#.into()))
+        .await
+        .unwrap();
+    let msg = socket.next().await.unwrap().unwrap().into_text().unwrap();
+    let data: Value = serde_json::from_str(&msg).unwrap();
+    assert_eq!(data["status"], 201);
+    assert_eq!(data["body"]["amount"].as_i64(), Some(9007199254740993));
+    socket
+        .send(Message::Text(r#"{"amount":"bad"}"#.into()))
+        .await
+        .unwrap();
+    let msg = socket.next().await.unwrap().unwrap().into_text().unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&msg).unwrap()["status"], 422);
+    socket.close(None).await.unwrap();
+    running.abort();
+}
+#[cfg(feature = "browser")]
+#[test]
+fn browser_api_responses_exact_and_strict_json() {
+    let source = include_str!("../examples/server/client.alpha");
+    let mut app = alpha_lang::app::App::new(core::compile(source).unwrap()).unwrap();
+    assert!(app
+        .dispatch("fetch", json!({"status":200,"body":"{}","error":""}))
+        .is_err());
+    app.dispatch("load", Value::Null).unwrap();
+    app.dispatch(
+        "fetch",
+        json!({"status":200,"body":"{\"item\":\"Rice\",\"count\":9007199254740993}","error":""}),
+    )
+    .unwrap();
+    assert_eq!(
+        app.response()["view"]["children"][3]["text"],
+        "Rice: 9007199254740993"
+    );
+    app.dispatch("load", Value::Null).unwrap();
+    app.dispatch(
+        "fetch",
+        json!({"status":200,"body":"{\"item\":\"Rice\",\"count\":1,\"count\":2}","error":""}),
+    )
+    .unwrap();
+    assert_eq!(
+        app.response()["view"]["children"][3]["text"],
+        "API unavailable"
+    );
+}

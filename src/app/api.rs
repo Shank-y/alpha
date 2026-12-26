@@ -1,0 +1,56 @@
+use crate::Diagnostic;
+use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, path::Path};
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Endpoint {
+    method: String,
+    path: String,
+}
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApiPolicy {
+    endpoints: BTreeMap<String, Endpoint>,
+}
+impl ApiPolicy {
+    pub fn load(path: &Path) -> Result<Self, Diagnostic> {
+        let meta =
+            std::fs::metadata(path).map_err(|_| Diagnostic::new(1, "cannot open API policy"))?;
+        if meta.len() > 65536 {
+            return Err(Diagnostic::new(1, "API policy size limit"));
+        }
+        let data = std::fs::read(path).map_err(|_| Diagnostic::new(1, "cannot open API policy"))?;
+        let policy: Self =
+            serde_json::from_slice(&data).map_err(|_| Diagnostic::new(1, "invalid API policy"))?;
+        policy.validate()?;
+        Ok(policy)
+    }
+    pub(super) fn validate(&self) -> Result<(), Diagnostic> {
+        if self.endpoints.len() > 32
+            || self.endpoints.iter().any(|(k, e)| {
+                !super::id(k)
+                    || !matches!(
+                        e.method.as_str(),
+                        "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
+                    )
+                    || !e.path.starts_with('/')
+                    || e.path.len() > 512
+                    || e.path[1..].split('/').any(|s| {
+                        s.is_empty()
+                            || !s
+                                .bytes()
+                                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+                    })
+            })
+        {
+            return Err(Diagnostic::new(
+                1,
+                "API endpoints must be bounded exact same-origin paths and approved methods",
+            ));
+        }
+        Ok(())
+    }
+    pub(super) fn is_empty(&self) -> bool {
+        self.endpoints.is_empty()
+    }
+}

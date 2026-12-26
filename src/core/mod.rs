@@ -5,6 +5,8 @@ mod collections;
 mod compiler;
 pub mod host;
 pub mod ir;
+#[cfg(any(feature = "host", feature = "browser"))]
+pub(crate) mod json;
 mod lexer;
 pub mod library;
 pub mod model;

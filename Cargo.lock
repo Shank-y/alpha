@@ -32,11 +32,12 @@ dependencies = [
 
 [[package]]
 name = "alpha-lang"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "axum",
  "base64",
  "csv",
+ "futures-util",
  "native-tls",
  "postgres",
  "postgres-native-tls",
@@ -49,6 +50,7 @@ dependencies = [
  "sha2",
  "subtle",
  "tokio",
+ "tokio-tungstenite",
  "ureq",
  "url",
 ]

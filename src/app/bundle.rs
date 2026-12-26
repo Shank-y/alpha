@@ -22,6 +22,15 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 pub fn build(program: Program, wasm: &[u8], storage: bool) -> Result<String, Diagnostic> {
+    build_with_api(program, wasm, storage, &super::api::ApiPolicy::default())
+}
+pub fn build_with_api(
+    program: Program,
+    wasm: &[u8],
+    storage: bool,
+    api: &super::api::ApiPolicy,
+) -> Result<String, Diagnostic> {
+    api.validate()?;
     if wasm.len() > 4_194_304 || !wasm.starts_with(b"\0asm\x01\0\0\0") {
         return Err(Diagnostic::new(
             1,
@@ -43,11 +52,16 @@ pub fn build(program: Program, wasm: &[u8], storage: bool) -> Result<String, Dia
     let hash = data.iter().fold(0xcbf29ce484222325u64, |h, b| {
         (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
     });
-    let config = serde_json::json!({"storage":if storage{Some(format!("alpha.app.v1.{hash:016x}"))}else{None}});
+    let config = serde_json::json!({"api":api,"storage":if storage{Some(format!("alpha.app.v1.{hash:016x}"))}else{None}});
+    let connect = if api.is_empty() {
+        ""
+    } else {
+        "connect-src 'self'; "
+    };
     Ok(format!(
         r#"<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; media-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; {connect}script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; media-src data:; base-uri 'none'; form-action 'none'">
 <title>Alpha application</title><style>body{{font:16px system-ui;margin:1rem auto;padding:0 1rem;max-width:54rem;color:#182435}}.alpha-column,.alpha-section,.alpha-form{{display:flex;flex-direction:column;gap:.5rem}}.alpha-row{{display:flex;flex-wrap:wrap;gap:.5rem}}button,input,select{{font:inherit;padding:.5rem;min-height:2.75rem}}button{{cursor:pointer;min-width:2.75rem}}button:disabled{{cursor:default}}a{{color:#1555a0;text-decoration:underline;display:inline-block;min-height:2.75rem}}a:focus-visible{{outline:3px solid #2563eb;outline-offset:3px}}.alpha-field{{display:flex;flex-direction:column;gap:.25rem}}#alpha-error,.alpha-field-error{{color:#a21b1b}}p,h2{{margin:.25rem 0}}*{{box-sizing:border-box}}button,input,select{{transition-property:background-color,color,box-shadow,opacity}}@keyframes alpha-fade{{from{{opacity:0}}to{{opacity:1}}}}@keyframes alpha-slide{{from{{transform:translateY(8px);opacity:0}}to{{transform:translateY(0);opacity:1}}}}@keyframes alpha-pulse{{0%,100%{{opacity:1}}50%{{opacity:.7}}}}@media(prefers-reduced-motion:reduce){{*{{animation-duration:0ms!important;transition-duration:0ms!important;scroll-behavior:auto!important}}}}img,video{{max-width:100%;height:auto}}table{{border-collapse:collapse;width:100%}}th,td{{padding:.5rem;text-align:left;border-bottom:1px solid #cbd5e1}}dialog{{border:0;border-radius:12px;max-width:min(90vw,42rem);padding:1.25rem}}dialog::backdrop{{background:#18243588}}button:focus-visible,input:focus-visible,select:focus-visible{{outline:3px solid #2563eb;outline-offset:3px}}</style></head>
 <body><main id="alpha-root" aria-label="Alpha application"></main><p id="alpha-error" role="alert"></p>
 <script id="alpha-config" type="application/json">{config}</script>

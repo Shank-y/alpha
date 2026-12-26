@@ -15,6 +15,41 @@
   let styleRules=[];
   const timers=new Map();
   let requestedTimers=new Map(), openDialog=null, dialogOpener=null;
+  const activeRequests=new Map();
+  let requestedRequests=new Map();
+  function reconcileRequests(){
+    for(const [key,entry] of activeRequests){if(!requestedRequests.has(key)){entry.controller.abort();activeRequests.delete(key);}}
+    for(const [key,n] of requestedRequests){
+      if(activeRequests.has(key))continue;
+      const controller=new AbortController();
+      const entry={controller};activeRequests.set(key,entry);
+      (async()=>{
+        let status=0,body="",error="";
+        const endpoints=config.api?.endpoints||{};
+        const endpoint=Object.hasOwn(endpoints,n.endpoint)?endpoints[n.endpoint]:null;
+        const timer=setTimeout(()=>controller.abort(),5000);
+        try{
+          if(!endpoint || location.protocol==="file:")throw Error("API endpoint unavailable");
+          const u=new URL(endpoint.path,location.origin);
+          if(u.origin!==location.origin)throw Error("API origin denied");
+          const options={method:endpoint.method,credentials:"omit",redirect:"error",cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}};
+          if(endpoint.method!=="GET"){options.headers["Content-Type"]="application/json";options.body=n.body;}
+          else if(n.body!=="null")throw Error("GET request payload must be NOTHING");
+          const r=await fetch(u,options);
+          status=r.status;
+          if(r.body){
+            const reader=r.body.getReader(),parts=[];let len=0;
+            for(;;){const {done,value}=await reader.read();if(done)break;len+=value.length;if(len>65536){await reader.cancel();throw Error("API response limit");}parts.push(value);}
+            const all=new Uint8Array(len);let pos=0;for(const p of parts){all.set(p,pos);pos+=p.length;}
+            if(len&&!(r.headers.get("content-type")||"").toLowerCase().includes("application/json"))throw Error("API JSON response required");
+            body=decoder.decode(all);
+          }
+        }catch(e){status=0;body="";error=String(e.message||e).slice(0,256);}
+        finally{clearTimeout(timer);}
+        if(activeRequests.get(key)===entry)send(key,{status,body,error});
+      })();
+    }
+  }
   function reconcileTimers(){
     for(const [key,t] of timers) {
       const next=requestedTimers.get(key);
@@ -97,6 +132,11 @@
       el.addEventListener("click",e=>{e.preventDefault();if(!n.disabled)send(n.key,null);});
       return styled(el,n);
     }
+    if(kind==="request"){
+      const el=element("span","alpha-request");el.hidden=true;
+      if(!n.disabled)requestedRequests.set(n.key,n);
+      return el;
+    }
     if(kind==="timer"){
       const el=element("span","alpha-timer");el.hidden=true;
       if(!n.disabled)requestedTimers.set(n.key,n);
@@ -148,9 +188,11 @@
     try {start=active.selectionStart;end=active.selectionEnd;} catch(_){}
     styleRules=[];
     requestedTimers=new Map();
+    requestedRequests=new Map();
     const wasDialog=!!openDialog;openDialog=null;
     root.replaceChildren(node(view));
     reconcileTimers();
+    reconcileRequests();
     if(openDialog){if(!wasDialog)dialogOpener=id;openDialog.showModal();}
     else if(wasDialog && dialogOpener){document.getElementById(dialogOpener)?.focus({preventScroll:true});dialogOpener=null;}
     css.textContent=styleRules.join("\n");

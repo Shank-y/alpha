@@ -1,5 +1,6 @@
 //! Host-independent interactive application model. Application actions and
 //! view calculations execute on the same Alpha Core VM, including in Wasm.
+pub mod api;
 pub mod bundle;
 mod style;
 use crate::{
@@ -89,6 +90,7 @@ struct Tree {
     nodes: usize,
     open_dialogs: usize,
     timers: usize,
+    requests: usize,
 }
 fn valid_child(parent: &str, child: &Value) -> Result<(), Diagnostic> {
     let child_kind = text(attr(mapping(child)?, "kind")?)?;
@@ -145,6 +147,7 @@ impl Tree {
                 "kind", "key", "label", "action", "payload", "open", "children",
             ],
             "timer" => &["kind", "key", "action", "interval_ms", "repeat", "payload"],
+            "request" => &["kind", "key", "action", "endpoint", "payload", "disabled"],
             "form" => &[
                 "kind", "children", "key", "label", "action", "disabled", "payload",
             ],
@@ -263,7 +266,11 @@ impl Tree {
         if !id(key) || !self.keys.insert(key.into()) {
             return Err(bad("invalid or duplicate control key"));
         }
-        let title = if kind == "timer" { "" } else { label(m)? };
+        let title = if matches!(kind, "timer" | "request") {
+            ""
+        } else {
+            label(m)?
+        };
         let open = kind == "dialog" && optional_bool(m, "open")?;
         if kind == "dialog" && open {
             if in_form || self.open_dialogs > 0 {
@@ -329,6 +336,22 @@ impl Tree {
             }
             "button" => {
                 out["accessible_label"] = json!(optional_text(m, "accessible_label")?);
+            }
+            "request" => {
+                self.requests += 1;
+                if self.requests > 8 {
+                    return Err(bad("request node limit"));
+                }
+                let endpoint = text(attr(m, "endpoint")?)?;
+                if !id(endpoint) {
+                    return Err(bad("invalid API endpoint alias"));
+                }
+                let body = to_json(&payload).to_string();
+                if body.len() > 65536 {
+                    return Err(bad("API request body size limit"));
+                }
+                out["endpoint"] = json!(endpoint);
+                out["body"] = json!(body);
             }
             "timer" => {
                 self.timers += 1;
@@ -635,6 +658,42 @@ impl App {
                     .ok_or_else(|| bad("checkbox requires BOOLEAN"))?,
             ),
             "submit" => return Err(bad("submit is dispatched by its form")),
+            "request" => {
+                let m = input
+                    .as_object()
+                    .ok_or_else(|| bad("invalid API response"))?;
+                if m.len() != 3 {
+                    return Err(bad("unexpected API response fields"));
+                }
+                let status = m
+                    .get("status")
+                    .and_then(|x| x.as_i64())
+                    .filter(|n| *n == 0 || (200..=599).contains(n))
+                    .ok_or_else(|| bad("invalid API response status"))?;
+                let body = m
+                    .get("body")
+                    .and_then(|x| x.as_str())
+                    .filter(|s| s.len() <= 65536)
+                    .ok_or_else(|| bad("invalid API response body"))?;
+                let error = m
+                    .get("error")
+                    .and_then(|x| x.as_str())
+                    .filter(|s| s.len() <= 256)
+                    .ok_or_else(|| bad("invalid API error"))?;
+                let (status, data, error) = if body.is_empty() {
+                    (status, Value::Nothing, error)
+                } else {
+                    match core::json::parse_json(body) {
+                        Ok(data) => (status, data, error),
+                        Err(_) => (0, Value::Nothing, "invalid API JSON"),
+                    }
+                };
+                valmap([
+                    ("status", Value::Integer(status)),
+                    ("body", data),
+                    ("error", Value::text(error)),
+                ])
+            }
             _ => {
                 if !input.is_null() {
                     return Err(bad("control payload is supplied by Alpha, not browser"));

@@ -7,3 +7,5 @@ Function account with request as Map returns Map
     Return {"status":200,"body":{"identity":request.identity}}
 Function denied_host with request as Map returns Map
     Return {"status":200,"body":host_read_text("not_granted")}
+Function stock with request as Map returns Map
+    Return {"status":200,"body":{"count":9007199254740993,"item":"Rice"}}

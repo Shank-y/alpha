@@ -18,7 +18,7 @@ Show factorial(6)
 
 ## Start here: try Alpha with your AI
 
-**Alpha v0.10 is a developer preview.** Anyone can try it for free from this
+**Alpha v0.11 is a developer preview.** Anyone can try it for free from this
 public repository. You do not need an Alpha account or an AI API key. You do
 need Git and Rust/Cargo 1.80 or newer to run the compiler; your AI needs access
 to the repository and a terminal if it is going to test its own code.
@@ -226,6 +226,16 @@ cargo run --locked -- ai validate core examples/inventory.alpha
 exact contracts with compiler-generated compact examples, structured diagnostics
 and safe revision-checked patch output. The 122-address catalog is offline and
 model-independent; the token-saving target still needs a measured comparison.
+
+## Backend and integrations (v0.11)
+
+Optional server runtime with typed HTTP/WebSocket routes, bounded request
+handling, bearer role grants and expiring sessions, approved JSON/multipart
+inputs, atomic SQLite transactions and explicit migrations, remote PostgreSQL
+prepared pools, durable leased jobs, bounded GET pagination/retry, structured
+audit and same-origin browser APIs. The server binds loopback only. See
+[Phase 4 backend and integrations](docs/phase4-backend-integrations.md).
+No production service credentials or unrestricted host access are required.
 
 ## Responsive UI and semantic design (v0.10)
 

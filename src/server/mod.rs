@@ -13,7 +13,10 @@ use crate::{
 };
 use axum::{
     body::to_bytes,
-    extract::{FromRequest, Multipart, Request, State},
+    extract::{
+        ws::{Message, WebSocket, WebSocketUpgrade},
+        FromRequest, FromRequestParts, Multipart, Request, State,
+    },
     http::{header, HeaderMap, HeaderValue, Method, StatusCode},
     response::{IntoResponse, Response},
     Router,
@@ -78,6 +81,8 @@ struct Config {
     config: BTreeMap<String, serde_json::Value>,
     #[serde(default)]
     audit: bool,
+    #[serde(default)]
+    client_html: Option<PathBuf>,
     #[serde(default = "default_limit")]
     max_body_bytes: usize,
     #[serde(default = "default_concurrency")]
@@ -132,6 +137,8 @@ struct RouteConfig {
     multipart_fields: Vec<String>,
     #[serde(default)]
     idempotent: bool,
+    #[serde(default)]
+    websocket: bool,
 }
 #[derive(Clone)]
 enum Segment {
@@ -149,6 +156,7 @@ struct Route {
     config: Value,
     multipart_fields: BTreeSet<String>,
     idempotent: bool,
+    websocket: bool,
 }
 struct Counters {
     requests: AtomicU64,
@@ -161,6 +169,7 @@ pub struct Server {
     session_config: Option<SessionConfig>,
     sessions: Mutex<BTreeMap<[u8; 32], Session>>,
     audit: bool,
+    client_html: Option<axum::body::Bytes>,
     idempotency: Mutex<BTreeMap<String, Replay>>,
     max_body_bytes: usize,
     timeout: Duration,
@@ -300,6 +309,29 @@ impl Server {
         {
             return Err("config requires bounded nonsecret scalar aliases".into());
         }
+        let client_html = if let Some(rel) = &cfg.client_html {
+            if rel.is_absolute()
+                || rel.extension().and_then(|v| v.to_str()) != Some("html")
+                || rel
+                    .components()
+                    .any(|c| !matches!(c, std::path::Component::Normal(_)))
+            {
+                return Err(
+                    "client bundle must be an explicitly granted relative HTML file".into(),
+                );
+            }
+            let file =
+                std::fs::canonicalize(root.join(rel)).map_err(|_| "client bundle unavailable")?;
+            let meta = std::fs::metadata(&file).map_err(|_| "client bundle unavailable")?;
+            if !file.starts_with(root) || !meta.is_file() || meta.len() > 5_000_000 {
+                return Err("client bundle exceeds grant or size limit".into());
+            }
+            Some(axum::body::Bytes::from(
+                std::fs::read(file).map_err(|_| "client bundle unavailable")?,
+            ))
+        } else {
+            None
+        };
         let mut identities = Vec::new();
         let mut ids = BTreeSet::new();
         let mut roles = BTreeSet::new();
@@ -326,6 +358,11 @@ impl Server {
         let mut routes: Vec<Route> = Vec::new();
         for r in cfg.routes {
             let method = Method::from_bytes(r.method.as_bytes()).map_err(|_| "invalid method")?;
+            if r.websocket
+                && (method != Method::GET || r.idempotent || !r.multipart_fields.is_empty())
+            {
+                return Err("WebSocket routes require GET without HTTP-only options".into());
+            }
             if r.idempotent && method == Method::GET {
                 return Err("idempotent replay applies to configured mutation routes".into());
             }
@@ -336,7 +373,8 @@ impl Server {
                 return Err("unsupported method".into());
             }
             let pattern = parse_pattern(&r.path)?;
-            if r.path == "/health"
+            if (r.path == "/" && client_html.is_some())
+                || r.path == "/health"
                 || r.path == "/metrics"
                 || r.path == "/session"
                 || routes
@@ -390,6 +428,7 @@ impl Server {
                 config: Value::map(route_config),
                 multipart_fields,
                 idempotent: r.idempotent,
+                websocket: r.websocket,
             });
         }
         Ok(Self {
@@ -399,6 +438,7 @@ impl Server {
             session_config: cfg.sessions,
             sessions: Mutex::new(BTreeMap::new()),
             audit: cfg.audit,
+            client_html,
             idempotency: Mutex::new(BTreeMap::new()),
             max_body_bytes: cfg.max_body_bytes,
             timeout: Duration::from_millis(cfg.timeout_ms),
@@ -691,6 +731,22 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
     if request.uri().to_string().len() > 4096 {
         return error(StatusCode::URI_TOO_LONG, "uri_limit");
     }
+    if request.method() == Method::GET && request.uri().path() == "/" {
+        if let Some(html) = &server.client_html {
+            let mut r = (StatusCode::OK, html.clone()).into_response();
+            r.headers_mut().insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("text/html; charset=utf-8"),
+            );
+            r.headers_mut()
+                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+            r.headers_mut().insert(
+                header::X_CONTENT_TYPE_OPTIONS,
+                HeaderValue::from_static("nosniff"),
+            );
+            return r;
+        }
+    }
     if request.method() == Method::GET && request.uri().path() == "/health" {
         return respond(StatusCode::OK, "{\"ok\":true}".into(), HeaderMap::new());
     }
@@ -756,6 +812,35 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
         Ok(v) => v,
         Err(_) => return error(StatusCode::BAD_REQUEST, "invalid_query"),
     };
+    if route.websocket {
+        if !allowed_ws_origin(request.headers()) {
+            return error(StatusCode::FORBIDDEN, "origin_denied");
+        }
+        let headers = request.headers().clone();
+        let (mut parts, _) = request.into_parts();
+        let upgrade = match WebSocketUpgrade::from_request_parts(&mut parts, &()).await {
+            Ok(v) => v,
+            Err(_) => return error(StatusCode::BAD_REQUEST, "websocket_upgrade_required"),
+        };
+        let srv = server.clone();
+        let max = server.max_body_bytes;
+        return upgrade
+            .max_message_size(max)
+            .max_frame_size(max)
+            .on_upgrade(move |socket| {
+                websocket_loop(
+                    socket,
+                    srv,
+                    index,
+                    headers,
+                    path,
+                    params,
+                    query,
+                    Arc::new(permit),
+                    request_id,
+                )
+            });
+    }
     let full_content_type = request
         .headers()
         .get(header::CONTENT_TYPE)
@@ -862,6 +947,18 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
         ("request_id", Value::text(request_id.to_string())),
         ("config", route.config.clone()),
     ]);
+    match invoke_handler(server, index, input, Arc::new(permit), replay_key).await {
+        Ok(response) => response.response(),
+        Err((status, code)) => error(status, code),
+    }
+}
+async fn invoke_handler(
+    server: &Arc<Server>,
+    index: usize,
+    input: Value,
+    permit: Arc<tokio::sync::OwnedSemaphorePermit>,
+    replay_key: Option<String>,
+) -> std::result::Result<Encoded, (StatusCode, &'static str)> {
     let srv = server.clone();
     struct Cancel(Arc<AtomicBool>);
     impl Drop for Cancel {
@@ -920,8 +1017,147 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
     // The permit belongs to the blocking task, so a timed-out operation cannot
     // release capacity early. Existing host I/O retains its own time limits.
     match tokio::time::timeout(server.timeout, task).await {
-        Ok(Ok(Ok(response))) => response.response(),
-        Ok(_) => error(StatusCode::INTERNAL_SERVER_ERROR, "handler_failed"),
-        Err(_) => error(StatusCode::GATEWAY_TIMEOUT, "handler_timeout"),
+        Ok(Ok(Ok(response))) => Ok(response),
+        Ok(_) => Err((StatusCode::INTERNAL_SERVER_ERROR, "handler_failed")),
+        Err(_) => Err((StatusCode::GATEWAY_TIMEOUT, "handler_timeout")),
     }
+}
+
+fn allowed_ws_origin(headers: &HeaderMap) -> bool {
+    let Some(origin) = headers.get(header::ORIGIN) else {
+        return true;
+    };
+    let Ok(origin) = origin.to_str() else {
+        return false;
+    };
+    let Ok(u) = url::Url::parse(origin) else {
+        return false;
+    };
+    if !matches!(u.scheme(), "http" | "https")
+        || u.path() != "/"
+        || u.query().is_some()
+        || u.fragment().is_some()
+        || !u.username().is_empty()
+        || u.password().is_some()
+    {
+        return false;
+    }
+    let Some(h) = headers.get(header::HOST).and_then(|h| h.to_str().ok()) else {
+        return false;
+    };
+    let Some(host) = u.host_str() else {
+        return false;
+    };
+    let authority = if let Some(port) = u.port() {
+        format!("{host}:{port}")
+    } else {
+        host.to_owned()
+    };
+    authority == h
+        && (host == "localhost"
+            || host
+                .trim_matches(['[', ']'])
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback()))
+}
+#[allow(clippy::too_many_arguments)]
+async fn websocket_loop(
+    mut socket: WebSocket,
+    server: Arc<Server>,
+    index: usize,
+    headers: HeaderMap,
+    path: String,
+    params: Value,
+    query: Value,
+    permit: Arc<tokio::sync::OwnedSemaphorePermit>,
+    request_id: u64,
+) {
+    let start = Instant::now();
+    for i in 0..128 {
+        if start.elapsed() > Duration::from_secs(120) {
+            break;
+        }
+        let message = match tokio::time::timeout(Duration::from_secs(30), socket.recv()).await {
+            Ok(Some(Ok(m))) => m,
+            _ => break,
+        };
+        let text_message = match message {
+            Message::Text(t) => t,
+            Message::Ping(v) => {
+                if socket.send(Message::Pong(v)).await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            Message::Close(_) => break,
+            Message::Pong(_) => continue,
+            _ => break,
+        };
+        let route = &server.routes[index];
+        let identity = authenticate(&server, &headers);
+        if !route.roles.is_empty()
+            && !identity
+                .as_ref()
+                .is_some_and(|id| route.roles.contains(&id.role))
+        {
+            let _ = socket
+                .send(Message::Text(
+                    "{\"status\":401,\"error\":\"authentication_required\"}".into(),
+                ))
+                .await;
+            break;
+        }
+        let Ok(body) = formats::parse_json(&text_message) else {
+            if socket
+                .send(Message::Text(
+                    "{\"status\":400,\"error\":\"invalid_json\"}".into(),
+                ))
+                .await
+                .is_err()
+            {
+                break;
+            }
+            continue;
+        };
+        if route
+            .body_schema
+            .as_ref()
+            .is_some_and(|schema| core::check_schema(&body, schema).is_err())
+        {
+            if socket
+                .send(Message::Text(
+                    "{\"status\":422,\"error\":\"body_schema\"}".into(),
+                ))
+                .await
+                .is_err()
+            {
+                break;
+            }
+            continue;
+        }
+        let principal = identity
+            .map(|id| map([("id", Value::text(id.id)), ("role", Value::text(id.role))]))
+            .unwrap_or(Value::Nothing);
+        let input = map([
+            ("method", Value::text("WS")),
+            ("path", Value::text(path.as_str())),
+            ("params", params.clone()),
+            ("query", query.clone()),
+            ("body", body),
+            ("identity", principal),
+            ("request_id", Value::text(format!("{request_id}-{i}"))),
+            ("config", route.config.clone()),
+        ]);
+        let answer = match invoke_handler(&server, index, input, permit.clone(), None).await {
+            Ok(r) => format!("{{\"status\":{},\"body\":{}}}", r.status.as_u16(), r.body),
+            Err((status, code)) => {
+                serde_json::json!({"status":status.as_u16(),"error":code}).to_string()
+            }
+        };
+        if answer.len() > server.max_body_bytes || socket.send(Message::Text(answer)).await.is_err()
+        {
+            break;
+        }
+    }
+    let _ = socket.send(Message::Close(None)).await;
 }

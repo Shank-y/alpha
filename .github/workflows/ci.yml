@@ -148,3 +148,12 @@ jobs:
           cargo test --locked --features server,browser
           cargo clippy --locked --all-targets --features server,browser -- -D warnings
           cargo run --locked --features server -- server check core examples/server/demo.alpha examples/server/demo.json
+      - name: Alpha full-stack browser acceptance
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --locked --release --target wasm32-unknown-unknown --lib --features browser
+          mkdir -p target/phase4-client
+          cargo run --locked --features server,browser -- app build core examples/server/client.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase4-client/client.html --api examples/server/client.api.json
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/browser/phase4.cjs target/phase4-client target/debug/alpha
