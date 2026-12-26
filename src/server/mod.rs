@@ -130,6 +130,8 @@ struct RouteConfig {
     config: Vec<String>,
     #[serde(default)]
     multipart_fields: Vec<String>,
+    #[serde(default)]
+    idempotent: bool,
 }
 #[derive(Clone)]
 enum Segment {
@@ -146,6 +148,7 @@ struct Route {
     host_policy: Option<PathBuf>,
     config: Value,
     multipart_fields: BTreeSet<String>,
+    idempotent: bool,
 }
 struct Counters {
     requests: AtomicU64,
@@ -158,10 +161,27 @@ pub struct Server {
     session_config: Option<SessionConfig>,
     sessions: Mutex<BTreeMap<[u8; 32], Session>>,
     audit: bool,
+    idempotency: Mutex<BTreeMap<String, Replay>>,
     max_body_bytes: usize,
     timeout: Duration,
     slots: Arc<Semaphore>,
     counters: Counters,
+}
+#[derive(Clone)]
+struct Encoded {
+    status: StatusCode,
+    body: String,
+    headers: HeaderMap,
+}
+impl Encoded {
+    fn response(self) -> Response {
+        respond(self.status, self.body, self.headers)
+    }
+}
+struct Replay {
+    fingerprint: [u8; 32],
+    outcome: Option<Encoded>,
+    finished: bool,
 }
 fn parse_pattern(path: &str) -> Result<Vec<Segment>> {
     if !path.starts_with('/') || path.len() > 512 {
@@ -306,6 +326,9 @@ impl Server {
         let mut routes: Vec<Route> = Vec::new();
         for r in cfg.routes {
             let method = Method::from_bytes(r.method.as_bytes()).map_err(|_| "invalid method")?;
+            if r.idempotent && method == Method::GET {
+                return Err("idempotent replay applies to configured mutation routes".into());
+            }
             if !matches!(
                 method,
                 Method::GET | Method::POST | Method::PUT | Method::PATCH | Method::DELETE
@@ -366,6 +389,7 @@ impl Server {
                 host_policy,
                 config: Value::map(route_config),
                 multipart_fields,
+                idempotent: r.idempotent,
             });
         }
         Ok(Self {
@@ -375,6 +399,7 @@ impl Server {
             session_config: cfg.sessions,
             sessions: Mutex::new(BTreeMap::new()),
             audit: cfg.audit,
+            idempotency: Mutex::new(BTreeMap::new()),
             max_body_bytes: cfg.max_body_bytes,
             timeout: Duration::from_millis(cfg.timeout_ms),
             slots: Arc::new(Semaphore::new(cfg.concurrency)),
@@ -604,7 +629,7 @@ async fn parse_multipart(
     }
     Ok(Value::map(output))
 }
-fn encode_response(v: &Value, schema: Option<&Value>) -> Result<Response> {
+fn encode_response(v: &Value, schema: Option<&Value>) -> Result<Encoded> {
     let m = mapping(v)?;
     if m.keys()
         .any(|k| !matches!(k.as_ref(), "status" | "body" | "headers"))
@@ -640,7 +665,11 @@ fn encode_response(v: &Value, schema: Option<&Value>) -> Result<Response> {
         }
     }
     let encoded = formats::to_json(body)?;
-    Ok(respond(status, string(&encoded)?.to_owned(), headers))
+    Ok(Encoded {
+        status,
+        body: string(&encoded)?.to_owned(),
+        headers,
+    })
 }
 async fn handle(State(server): State<Arc<Server>>, request: Request) -> Response {
     let method = request.method().clone();
@@ -712,6 +741,17 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
             ])
         })
         .unwrap_or(Value::Nothing);
+    let replay_header = request
+        .headers()
+        .get("idempotency-key")
+        .and_then(|h| h.to_str().ok())
+        .map(str::to_owned);
+    if route.idempotent
+        && (request.headers().get_all("idempotency-key").iter().count() != 1
+            || !replay_header.as_deref().is_some_and(key))
+    {
+        return error(StatusCode::BAD_REQUEST, "idempotency_key_required");
+    }
     let query = match query_values(request.uri().query()) {
         Ok(v) => v,
         Err(_) => return error(StatusCode::BAD_REQUEST, "invalid_query"),
@@ -761,6 +801,57 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
             return error(StatusCode::UNPROCESSABLE_ENTITY, "body_schema");
         }
     }
+    let replay_key = if route.idempotent {
+        let who = mapping(&principal)
+            .ok()
+            .and_then(|m| m.get("id"))
+            .and_then(|v| string(v).ok())
+            .unwrap_or("anonymous");
+        let key = format!("{index}:{who}:{}", replay_header.as_deref().unwrap());
+        let fingerprint_input = map([
+            ("path", Value::text(path.as_str())),
+            ("params", params.clone()),
+            ("query", query.clone()),
+            ("body", body.clone()),
+        ]);
+        let digest = match formats::to_json(&fingerprint_input) {
+            Ok(Value::Text(s)) => token_hash(s.as_bytes()),
+            _ => return error(StatusCode::BAD_REQUEST, "idempotency_fingerprint"),
+        };
+        let Ok(mut replay) = server.idempotency.lock() else {
+            return error(StatusCode::SERVICE_UNAVAILABLE, "idempotency_unavailable");
+        };
+        if let Some(old) = replay.get(&key) {
+            if old.fingerprint != digest {
+                return error(StatusCode::CONFLICT, "idempotency_conflict");
+            }
+            if let Some(saved) = old.outcome.clone() {
+                return saved.response();
+            }
+            return error(
+                StatusCode::CONFLICT,
+                if old.finished {
+                    "idempotency_already_executed"
+                } else {
+                    "idempotency_in_progress"
+                },
+            );
+        }
+        if replay.len() >= 256 {
+            return error(StatusCode::SERVICE_UNAVAILABLE, "idempotency_limit");
+        }
+        replay.insert(
+            key.clone(),
+            Replay {
+                fingerprint: digest,
+                outcome: None,
+                finished: false,
+            },
+        );
+        Some(key)
+    } else {
+        None
+    };
     let input = map([
         ("method", Value::text(method.as_str())),
         ("path", Value::text(path)),
@@ -783,38 +874,53 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
     let task = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         let route = &srv.routes[index];
-        let limits = Limits {
-            max_host_calls: 8,
-            max_steps: 250_000,
-            ..Limits::default()
-        };
-        let execution = if let Some(policy) = &route.host_policy {
-            let mut host = HostRuntime::load(policy)?;
-            core::execute_function_controlled(
-                &srv.program,
-                &route.handler,
-                vec![input],
-                limits,
-                &mut host,
-                Some(&cancelled),
-            )
-        } else {
-            core::execute_function_controlled(
-                &srv.program,
-                &route.handler,
-                vec![input],
-                limits,
-                &mut DeniedHost,
-                Some(&cancelled),
-            )
+        let outcome = (|| -> Result<Encoded> {
+            let limits = Limits {
+                max_host_calls: 8,
+                max_steps: 250_000,
+                ..Limits::default()
+            };
+            let execution = if let Some(policy) = &route.host_policy {
+                let mut host = HostRuntime::load(policy)?;
+                core::execute_function_controlled(
+                    &srv.program,
+                    &route.handler,
+                    vec![input],
+                    limits,
+                    &mut host,
+                    Some(&cancelled),
+                )
+            } else {
+                core::execute_function_controlled(
+                    &srv.program,
+                    &route.handler,
+                    vec![input],
+                    limits,
+                    &mut DeniedHost,
+                    Some(&cancelled),
+                )
+            }
+            .map_err(|_| "handler execution failed")?;
+            encode_response(&execution.return_value, route.response_schema.as_ref())
+        })();
+        if let Some(key) = replay_key {
+            if let Ok(mut replay) = srv.idempotency.lock() {
+                if let Some(entry) = replay.get_mut(&key) {
+                    entry.finished = true;
+                    entry.outcome = outcome
+                        .as_ref()
+                        .ok()
+                        .filter(|r| r.body.len() <= 32768)
+                        .cloned();
+                }
+            }
         }
-        .map_err(|_| "handler execution failed")?;
-        encode_response(&execution.return_value, route.response_schema.as_ref())
+        outcome
     });
     // The permit belongs to the blocking task, so a timed-out operation cannot
     // release capacity early. Existing host I/O retains its own time limits.
     match tokio::time::timeout(server.timeout, task).await {
-        Ok(Ok(Ok(response))) => response,
+        Ok(Ok(Ok(response))) => response.response(),
         Ok(_) => error(StatusCode::INTERNAL_SERVER_ERROR, "handler_failed"),
         Err(_) => error(StatusCode::GATEWAY_TIMEOUT, "handler_timeout"),
     }

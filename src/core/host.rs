@@ -14,7 +14,8 @@ impl Builtin {
     pub const fn host_signature(self) -> Option<HostSignature> {
         use Builtin::{
             CsvParse, CsvStringify, DbExecute, DbQuery, DbTransaction, FileRead, FileWrite,
-            HostExtension, HttpGet, HttpPost, JsonParse, JsonStringify,
+            HostExtension, HttpGet, HttpPage, HttpPost, JobCancel, JobClaim, JobComplete,
+            JobEnqueue, JobRetry, JsonParse, JsonStringify,
         };
         use Type::*;
         let (parameters, returns, permission): (&'static [Type], Type, &'static str) = match self {
@@ -26,9 +27,15 @@ impl Builtin {
             JsonStringify => (&[Any], Text, "format.json"),
             HttpGet => (&[Text], Map, "http.get"),
             HttpPost => (&[Text, Text], Map, "http.post"),
+            HttpPage => (&[Text, Text, Integer], Map, "http.page"),
             DbQuery => (&[Text, List], List, "db.query"),
             DbExecute => (&[Text, List], Integer, "db.execute"),
             DbTransaction => (&[Text, List], List, "db.transaction"),
+            JobEnqueue => (&[Text, Text, Any], Map, "job.enqueue"),
+            JobClaim => (&[Text], Any, "job.claim"),
+            JobComplete => (&[Text, Text], Boolean, "job.complete"),
+            JobRetry => (&[Text, Text], Boolean, "job.retry"),
+            JobCancel => (&[Text, Text], Boolean, "job.cancel"),
             HostExtension => (&[Text, List], Any, "extension.call"),
             _ => return None,
         };

@@ -332,3 +332,60 @@ fn oversized_inputs_and_integer_overflow_fail_closed() {
         "18446744073709551616\n"
     );
 }
+
+#[test]
+fn approved_pagination_get_retry_and_versioned_sdk_adapter() {
+    let t = Temp::new();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let worker = thread::spawn(move || {
+        let mut s = accept(&listener);
+        let (line, _) = request(&mut s);
+        assert!(line.starts_with("GET /products?cursor=a%26b&limit=50 "));
+        reply(&mut s, "503 Service Unavailable", "{}");
+        let mut s = accept(&listener);
+        let (line, _) = request(&mut s);
+        assert!(line.starts_with("GET /products?cursor=a%26b&limit=50 "));
+        reply(&mut s, "200 OK", r#"{"next":"c"}"#);
+        let mut s = accept(&listener);
+        let (line, body) = request(&mut s);
+        assert!(line.starts_with("POST /orders "));
+        assert_eq!(
+            serde_json::from_str::<Json>(&body).unwrap(),
+            json!({"qty":2})
+        );
+        reply(&mut s, "201 Created", r#"{"ok":true}"#);
+    });
+    let p=t.policy(json!({"http":[
+        {"alias":"products","url":format!("http://{addr}/products"),"method":"GET","allow_loopback_http":true,"page_parameter":"cursor","limit_parameter":"limit","retry_get":true},
+        {"alias":"orders","url":format!("http://{addr}/orders"),"method":"POST","allow_loopback_http":true}
+    ],"sdk":[{"alias":"orders.submit@1","http_alias":"orders","method":"POST"}]}));
+    let mut host = HostRuntime::load(&p).unwrap();
+    assert_eq!(
+        run(
+            r#"Show host_http_page("products","a&b",50).status"#,
+            &mut host
+        )
+        .unwrap(),
+        "200\n"
+    );
+    assert_eq!(
+        run(
+            r#"Show host_extension_call("orders.submit@1",[{"qty":2}]).status"#,
+            &mut host
+        )
+        .unwrap(),
+        "201\n"
+    );
+    denied(
+        r#"Show host_http_page("orders","x",50)"#,
+        &mut host,
+        "denied",
+    );
+    denied(
+        r#"Show host_extension_call("orders.submit@2",[])"#,
+        &mut host,
+        "denied",
+    );
+    worker.join().unwrap();
+}

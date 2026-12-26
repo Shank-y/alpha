@@ -69,7 +69,7 @@ jobs:
         run: |
           cargo test --locked --features host
           cargo clippy --locked --all-targets --features host -- -D warnings
-          cargo run --locked -- model catalog --module host --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["host_operations"])==12 and not d["operations"]'
+          cargo run --locked -- model catalog --module host --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["host_operations"])==18 and not d["operations"]'
           cargo run --locked --features host -- run examples/host/inventory.alpha --host-policy examples/host/policy.json
           python3 -c 'import json; assert json.load(open("examples/host/report.json"))["packets"]==25'
       - name: Verify locked project and compiled execution
@@ -123,3 +123,28 @@ jobs:
           node tests/browser/wasm.cjs target/phase2-browser/game.html target/phase2-browser/notebook.html
           node tests/browser/phase2.cjs target/phase2-browser
           node tests/browser/phase3.cjs target/phase2-browser
+  server:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: alpha
+          POSTGRES_PASSWORD: alpha-ci-fictional-password
+          POSTGRES_DB: alpha_tests
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U alpha"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      ALPHA_TEST_POSTGRES_URL: "postgresql://alpha:alpha-ci-fictional-password@127.0.0.1:5432/alpha_tests?sslmode=disable"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Backend and browser regression tests with isolated PostgreSQL
+        run: |
+          cargo test --locked --features server,browser
+          cargo clippy --locked --all-targets --features server,browser -- -D warnings
+          cargo run --locked --features server -- server check core examples/server/demo.alpha examples/server/demo.json

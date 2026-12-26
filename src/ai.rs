@@ -29,6 +29,7 @@ const NODES: &[Node] = &[
     Node { id: "HOST.FILE", parent: "HOST", title: "Files", description: "Read and create UTF-8 files by granted alias." },
     Node { id: "HOST.FORMAT", parent: "HOST", title: "Structured data formats", description: "Parse and serialize CSV or JSON." },
     Node { id: "HOST.HTTP", parent: "HOST", title: "HTTP APIs", description: "Exact granted GET and POST endpoints; no redirects." },
+    Node { id: "HOST.JOB", parent: "HOST", title: "Durable jobs", description: "Named SQLite queue grants, leased work, idempotent keys and bounded retry." },
     Node { id: "HOST.DB", parent: "HOST", title: "Databases", description: "Named SQLite query and write statements with bound parameters." },
     Node { id: "WEB", parent: "ALPHA", title: "Static web domain", description: "Separate grammar compiled to HTML/CSS/JS, not a combined Core UI runtime." },
     Node { id: "WEB.PAGE", parent: "WEB", title: "Pages", description: "Website title and pages, layout, styles and navigation." },
@@ -420,6 +421,42 @@ fn host_address_example(
             "Show host_to_csv([{\"qty\": 2}], [\"qty\"])",
             "serialize CSV spreadsheet report rows",
         ),
+        56 => (
+            "HOST.JOB.ENQUEUE",
+            "HOST.JOB",
+            r#"Show host_job_enqueue("reports","report-1",{"date":"today"})"#,
+            "job queue enqueue idempotency",
+        ),
+        57 => (
+            "HOST.JOB.CLAIM",
+            "HOST.JOB",
+            r#"Show host_job_claim("reports")"#,
+            "job worker lease claim",
+        ),
+        58 => (
+            "HOST.JOB.COMPLETE",
+            "HOST.JOB",
+            r#"Show host_job_complete("reports","receipt")"#,
+            "job ack complete",
+        ),
+        59 => (
+            "HOST.JOB.RETRY",
+            "HOST.JOB",
+            r#"Show host_job_retry("reports","receipt")"#,
+            "job retry failure lease",
+        ),
+        61 => (
+            "HOST.HTTP.PAGE",
+            "HOST.HTTP",
+            r#"Show host_http_page("products","next",50).status"#,
+            "pagination cursor page GET bounded retries",
+        ),
+        60 => (
+            "HOST.JOB.CANCEL",
+            "HOST.JOB",
+            r#"Show host_job_cancel("reports","report-1")"#,
+            "job cancel",
+        ),
         55 => (
             "HOST.DB.TRANSACTION",
             "HOST.DB",
@@ -617,6 +654,11 @@ impl Catalog {
                     40 => &["value"],
                     42 => &["alias", "json_body"],
                     43 | 44 | 55 => &["alias", "parameters"],
+                    56 => &["alias", "id", "payload"],
+                    57 => &["alias"],
+                    58 | 59 => &["alias", "receipt"],
+                    60 => &["alias", "id"],
+                    61 => &["alias", "cursor", "limit"],
                     45 => &["rows", "columns"],
                     54 => &["versioned_alias", "arguments"],
                     _ => return Err("missing host parameter names".into()),
@@ -634,7 +676,7 @@ impl Catalog {
                 e.example = example.into();
                 e.keywords = keywords.into();
                 e.permission = Some(sig.permission.into());
-                e.constraints=if b.id()==54 {"Requires a trusted Rust ExtensionHost registration for the exact versioned alias; no CLI or arbitrary loading. Adapter must bound external work; VM validates result."} else {"Requires caller-supplied host and explicit policy; --features host for CLI. Defaults to denied; example is compile-only without an authorized fixture."}.into();
+                e.constraints=if b.id()==54 {"Requires exact registered Rust extension or explicitly configured versioned HTTP SDK adapter; no arbitrary loading. Adapter bounds external work; VM validates result."} else {"Requires caller-supplied host and explicit policy; --features host for CLI. Defaults to denied; example is compile-only without an authorized fixture."}.into();
                 e
             } else {
                 let contract = native_contract(b.id()).ok_or("missing core discovery contract")?;

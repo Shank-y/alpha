@@ -49,7 +49,7 @@ fn bind(v: &Value) -> Result<SqlValue> {
         _ => return Err("database parameters must be scalar values".into()),
     })
 }
-fn connect(path: &Path, readonly: bool) -> Result<Connection> {
+pub(super) fn connect(path: &Path, readonly: bool) -> Result<Connection> {
     let flags = if readonly {
         OpenFlags::SQLITE_OPEN_READ_ONLY
     } else {

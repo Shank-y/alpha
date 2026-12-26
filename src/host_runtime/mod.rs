@@ -1,5 +1,8 @@
 //! Opt-in host adapter. Alpha code receives aliases, never unbounded paths, URLs, SQL or credentials.
 pub(crate) mod formats;
+mod jobs;
+#[cfg(feature = "remote-db")]
+mod remote;
 mod sqlite;
 use crate::core::{host::Host, ir::Builtin, value::Value};
 use serde::Deserialize;
@@ -27,6 +30,12 @@ struct Policy {
     database: Vec<DatabaseGrant>,
     transactions: Vec<TransactionGrant>,
     migrations: Vec<MigrationGrant>,
+    queues: Vec<jobs::QueueGrant>,
+    sdk: Vec<SdkGrant>,
+    #[cfg(feature = "remote-db")]
+    postgres_pools: Vec<remote::PoolGrant>,
+    #[cfg(feature = "remote-db")]
+    postgres: Vec<remote::StatementGrant>,
 }
 #[derive(Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -57,6 +66,19 @@ struct HttpGrant {
     allow_loopback_http: bool,
     #[serde(default)]
     bearer_env: Option<String>,
+    #[serde(default)]
+    page_parameter: Option<String>,
+    #[serde(default)]
+    limit_parameter: Option<String>,
+    #[serde(default)]
+    retry_get: bool,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SdkGrant {
+    alias: String,
+    http_alias: String,
+    method: Method,
 }
 #[derive(Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -100,6 +122,8 @@ pub struct HostRuntime {
     root: PathBuf,
     policy: Policy,
     agent: ureq::Agent,
+    #[cfg(feature = "remote-db")]
+    remote: remote::Remote,
 }
 impl HostRuntime {
     pub fn load(path: &Path) -> Result<Self> {
@@ -115,6 +139,7 @@ impl HostRuntime {
             + policy.database.len()
             + policy.transactions.len()
             + policy.migrations.len()
+            + policy.queues.len()
             > MAX_GRANTS
         {
             return Err("too many host grants".into());
@@ -128,6 +153,7 @@ impl HostRuntime {
             .chain(policy.database.iter().map(|g| &g.alias))
             .chain(policy.transactions.iter().map(|g| &g.alias))
             .chain(policy.migrations.iter().map(|g| &g.alias))
+            .chain(policy.queues.iter().map(|g| &g.alias))
         {
             if alias.is_empty()
                 || alias.len() > 64
@@ -162,9 +188,38 @@ impl HostRuntime {
             validate_relative(&m.path)?;
             sqlite::validate_migration(m)?;
         }
+        for q in &policy.queues {
+            validate_relative(&q.path)?;
+            q.validate()?;
+        }
         for h in &policy.http {
             validate_url(h)?;
         }
+        let mut sdk_aliases = HashSet::new();
+        for s in &policy.sdk {
+            let Some((name, version)) = s.alias.rsplit_once('@') else {
+                return Err("SDK alias requires version".into());
+            };
+            if name.is_empty()
+                || name.len() > 96
+                || !name.bytes().all(|b| {
+                    b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'_')
+                })
+                || !version.parse::<u32>().is_ok_and(|v| v > 0)
+                || !sdk_aliases.insert(&s.alias)
+                || !policy
+                    .http
+                    .iter()
+                    .any(|h| h.alias == s.http_alias && h.method == s.method)
+            {
+                return Err("invalid or ungranted SDK adapter".into());
+            }
+        }
+        if policy.sdk.len() > 32 {
+            return Err("SDK adapter limit".into());
+        }
+        #[cfg(feature = "remote-db")]
+        let remote = remote::Remote::load(&policy.postgres_pools, &policy.postgres, &aliases)?;
         let agent = ureq::AgentBuilder::new()
             .redirects(0)
             .try_proxy_from_env(false)
@@ -175,6 +230,8 @@ impl HostRuntime {
             root,
             policy,
             agent,
+            #[cfg(feature = "remote-db")]
+            remote,
         })
     }
     fn file(&self, alias: &str, mode: FileMode) -> Result<PathBuf> {
@@ -193,41 +250,120 @@ impl HostRuntime {
             .iter()
             .find(|g| g.alias == alias && g.method == method)
             .ok_or("HTTP capability denied: alias or method not granted")?;
+        self.http_at(grant, &grant.url, body)
+    }
+    fn http_page(&self, alias: &str, cursor: &str, limit: i64) -> Result<Value> {
+        let grant = self
+            .policy
+            .http
+            .iter()
+            .find(|g| g.alias == alias && g.method == Method::Get)
+            .ok_or("HTTP page capability denied")?;
+        let page = grant
+            .page_parameter
+            .as_ref()
+            .ok_or("HTTP pagination not granted")?;
+        let limit_parameter = grant
+            .limit_parameter
+            .as_ref()
+            .ok_or("HTTP page limit not granted")?;
+        if cursor.len() > 256 || !(1..=1000).contains(&limit) {
+            return Err("invalid bounded pagination arguments".into());
+        }
+        let mut u = Url::parse(&grant.url).map_err(|_| "invalid granted URL")?;
+        u.query_pairs_mut()
+            .append_pair(page, cursor)
+            .append_pair(limit_parameter, &limit.to_string());
+        self.http_at(grant, u.as_str(), None)
+    }
+    fn http_at(&self, grant: &HttpGrant, url: &str, body: Option<&str>) -> Result<Value> {
         if let Some(body) = body {
             formats::parse_json(body)?;
         }
-        let mut req = match method {
-            Method::Get => self.agent.get(&grant.url),
-            Method::Post => self.agent.post(&grant.url),
-        }
-        .set("Accept", "application/json, text/plain");
-        if let Some(name) = &grant.bearer_env {
-            let token = std::env::var(name).map_err(|_| "granted bearer token unavailable")?;
-            if token.is_empty() || token.bytes().any(|b| !(33..=126).contains(&b)) {
-                return Err("invalid granted bearer token".into());
-            }
-            req = req.set("Authorization", &format!("Bearer {token}"));
-        }
-        let response = match body {
-            Some(s) => req.set("Content-Type", "application/json").send_string(s),
-            None => req.call(),
+        let attempts = if grant.method == Method::Get && grant.retry_get {
+            2
+        } else {
+            1
         };
-        let response = match response {
-            Ok(r) => r,
-            Err(ureq::Error::Status(_, r)) => r,
-            Err(ureq::Error::Transport(_)) => {
-                return Err("HTTP transport failed or timed out".into())
+        for attempt in 0..attempts {
+            let mut req = match grant.method {
+                Method::Get => self.agent.get(url),
+                Method::Post => self.agent.post(url),
             }
-        };
-        let status = response.status();
-        if (300..400).contains(&status) {
-            return Err("HTTP redirects are not allowed".into());
+            .set("Accept", "application/json, text/plain");
+            if let Some(name) = &grant.bearer_env {
+                let token = std::env::var(name).map_err(|_| "granted bearer token unavailable")?;
+                if token.is_empty() || token.bytes().any(|b| !(33..=126).contains(&b)) {
+                    return Err("invalid granted bearer token".into());
+                }
+                req = req.set("Authorization", &format!("Bearer {token}"));
+            }
+            let answer = match body {
+                Some(s) => req.set("Content-Type", "application/json").send_string(s),
+                None => req.call(),
+            };
+            let response = match answer {
+                Ok(r) | Err(ureq::Error::Status(_, r)) => r,
+                Err(ureq::Error::Transport(_)) if attempt + 1 < attempts => {
+                    std::thread::sleep(Duration::from_millis(100));
+                    continue;
+                }
+                Err(ureq::Error::Transport(_)) => {
+                    return Err("HTTP transport failed or timed out".into())
+                }
+            };
+            let status = response.status();
+            if (300..400).contains(&status) {
+                return Err("HTTP redirects are not allowed".into());
+            }
+            if attempt + 1 < attempts && matches!(status, 429 | 502 | 503 | 504) {
+                let retry = response
+                    .header("Retry-After")
+                    .map(|s| s.parse::<u64>().ok())
+                    .unwrap_or(Some(0));
+                if let Some(seconds) = retry.filter(|n| *n <= 2) {
+                    std::thread::sleep(Duration::from_millis(100 + seconds * 1000));
+                    continue;
+                }
+            }
+            let data = read_bounded(response.into_reader())?;
+            return Ok(map([
+                ("status", Value::Integer(status.into())),
+                ("body", Value::text(data)),
+            ]));
         }
-        let text = read_bounded(response.into_reader())?;
-        Ok(map([
-            ("status", Value::Integer(status.into())),
-            ("body", Value::text(text)),
-        ]))
+        Err("HTTP retry exhausted".into())
+    }
+    fn sdk(&self, alias: &str, args: &Value) -> Result<Value> {
+        let grant = self
+            .policy
+            .sdk
+            .iter()
+            .find(|s| s.alias == alias)
+            .ok_or("SDK adapter denied")?;
+        let args = list(args)?;
+        match grant.method {
+            Method::Get if args.is_empty() => self.http(&grant.http_alias, Method::Get, None),
+            Method::Post if args.len() == 1 => {
+                let body = formats::to_json(&args[0])?;
+                self.http(&grant.http_alias, Method::Post, Some(text(&body)?))
+            }
+            _ => Err("SDK adapter argument contract mismatch".into()),
+        }
+    }
+    fn queue(&self, alias: &str) -> Result<(&jobs::QueueGrant, PathBuf)> {
+        let q = self
+            .policy
+            .queues
+            .iter()
+            .find(|q| q.alias == alias)
+            .ok_or("queue capability denied")?;
+        let path = resolve(&self.root, &q.path, false)?;
+        Ok((q, path))
+    }
+    pub fn init_queue(&self, alias: &str) -> Result<()> {
+        let (_, path) = self.queue(alias)?;
+        jobs::init(&path)
     }
     fn transaction(&self, alias: &str, parameters: &Value) -> Result<Value> {
         let grant = self
@@ -251,6 +387,10 @@ impl HostRuntime {
         sqlite::migrate(&path, grant)
     }
     fn db(&self, alias: &str, mode: DbMode, params: &Value) -> Result<Value> {
+        #[cfg(feature = "remote-db")]
+        if self.remote.contains(alias) {
+            return self.remote.execute(alias, mode, params);
+        }
         let grant = self
             .policy
             .database
@@ -291,9 +431,36 @@ impl Host for HostRuntime {
             }
             HttpGet => self.http(text(&args[0])?, Method::Get, None),
             HttpPost => self.http(text(&args[0])?, Method::Post, Some(text(&args[1])?)),
+            HttpPage => {
+                let Value::Integer(limit) = args[2] else {
+                    return Err("page limit must be INTEGER".into());
+                };
+                self.http_page(text(&args[0])?, text(&args[1])?, limit)
+            }
+            HostExtension => self.sdk(text(&args[0])?, &args[1]),
             DbQuery => self.db(text(&args[0])?, DbMode::Query, &args[1]),
             DbExecute => self.db(text(&args[0])?, DbMode::Execute, &args[1]),
             DbTransaction => self.transaction(text(&args[0])?, &args[1]),
+            JobEnqueue => {
+                let (q, p) = self.queue(text(&args[0])?)?;
+                jobs::enqueue(&p, q, text(&args[1])?, &args[2])
+            }
+            JobClaim => {
+                let (q, p) = self.queue(text(&args[0])?)?;
+                jobs::claim(&p, q)
+            }
+            JobComplete => {
+                let (q, p) = self.queue(text(&args[0])?)?;
+                jobs::finish(&p, q, text(&args[1])?, true)
+            }
+            JobRetry => {
+                let (q, p) = self.queue(text(&args[0])?)?;
+                jobs::finish(&p, q, text(&args[1])?, false)
+            }
+            JobCancel => {
+                let (q, p) = self.queue(text(&args[0])?)?;
+                jobs::cancel(&p, q, text(&args[1])?)
+            }
             CsvParse | CsvStringify | JsonParse | JsonStringify if !self.policy.formats => {
                 Err("format capability denied: enable formats in host policy".into())
             }
@@ -409,6 +576,24 @@ fn validate_url(grant: &HttpGrant) -> Result<()> {
             && grant.bearer_env.is_none())
     {
         return Err("only HTTPS or explicitly granted numeric loopback HTTP is allowed".into());
+    }
+    match (&grant.page_parameter, &grant.limit_parameter) {
+        (None, None) => {}
+        (Some(page), Some(limit))
+            if grant.method == Method::Get
+                && page != limit
+                && [page, limit].iter().all(|v| {
+                    !v.is_empty()
+                        && v.len() <= 64
+                        && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                })
+                && !u
+                    .query_pairs()
+                    .any(|(k, _)| k == page.as_str() || k == limit.as_str()) => {}
+        _ => return Err("invalid pagination grant".into()),
+    }
+    if grant.retry_get && grant.method != Method::Get {
+        return Err("automatic retry only available for GET".into());
     }
     if let Some(name) = &grant.bearer_env {
         if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {

@@ -240,7 +240,14 @@ impl<'a> Compiler<'a> {
                         }
                         Builtin::FileWrite | Builtin::DbExecute => Type::Integer,
                         Builtin::CsvParse | Builtin::DbQuery | Builtin::DbTransaction => Type::List,
-                        Builtin::HttpGet | Builtin::HttpPost => Type::Map,
+                        Builtin::HttpGet
+                        | Builtin::HttpPost
+                        | Builtin::HttpPage
+                        | Builtin::JobEnqueue => Type::Map,
+                        Builtin::JobComplete | Builtin::JobRetry | Builtin::JobCancel => {
+                            Type::Boolean
+                        }
+                        Builtin::JobClaim => Type::Any,
                         Builtin::JsonParse | Builtin::HostExtension => Type::Any,
                     }
                 } else {

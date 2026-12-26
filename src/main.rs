@@ -421,6 +421,12 @@ fn run() -> CliResult {
         ["ai",options @ ..]=>alpha_lang::ai_cli::run(options)?,
         ["app",options @ ..]=>run_app(options)?,
         ["server",options @ ..]=>run_server(options)?,
+        ["database","queue-init",policy,alias]=>{
+            #[cfg(feature="host")]
+            {let host=alpha_lang::host_runtime::HostRuntime::load(Path::new(policy))?;host.init_queue(alias)?;println!("Queue initialized");}
+            #[cfg(not(feature="host"))]
+            {let _=(policy,alias);return Err("database queue-init requires --features host".into());}
+        }
         ["database","migrate",policy,alias]=>{
             #[cfg(feature="host")]
             {let host=alpha_lang::host_runtime::HostRuntime::load(Path::new(policy))?;println!("{}",if host.migrate(alias)?{"Migration applied"}else{"Migration already applied"});}

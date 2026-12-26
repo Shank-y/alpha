@@ -815,9 +815,15 @@ impl Vm<'_> {
             | Builtin::JsonStringify
             | Builtin::HttpGet
             | Builtin::HttpPost
+            | Builtin::HttpPage
             | Builtin::DbQuery
             | Builtin::DbExecute
             | Builtin::DbTransaction
+            | Builtin::JobEnqueue
+            | Builtin::JobClaim
+            | Builtin::JobComplete
+            | Builtin::JobRetry
+            | Builtin::JobCancel
             | Builtin::CsvStringify => unreachable!("handled by host dispatch"),
         }
     }

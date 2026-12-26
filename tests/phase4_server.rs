@@ -48,7 +48,8 @@ async fn real_http_schema_auth_and_denied_host() {
         {"method":"POST","path":"/echo","handler":"echo","body_schema":{"record":{"amount":"INTEGER","enabled":"BOOLEAN"}}},
         {"method":"GET","path":"/account","handler":"account","roles":["admin"]},
         {"method":"GET","path":"/denied","handler":"denied_host"},
-        {"method":"POST","path":"/upload","handler":"echo","multipart_fields":["data"]}
+        {"method":"POST","path":"/upload","handler":"echo","multipart_fields":["data"]},
+        {"method":"POST","path":"/once","handler":"echo","idempotent":true}
     ],
     "max_body_bytes":1024,"concurrency":4,
     "sessions":{"ttl_seconds":60,"max_sessions":2},
@@ -142,6 +143,15 @@ async fn real_http_schema_auth_and_denied_host() {
             call("GET", "/account", Some(admin), None),
             (200, json!({"identity":{"id":"a","role":"admin"}}))
         );
+        let once=|key:&str,body:&str|{
+            let request=agent.post(&format!("{base}/once")).set("Content-Type","application/json");
+            let request=if key.is_empty(){request}else{request.set("Idempotency-Key",key)};
+            let response=match request.send_string(body){Ok(r)|Err(ureq::Error::Status(_,r))=>r,Err(e)=>panic!("{e}")};
+            (response.status(),response.into_string().unwrap())
+        };
+        assert_eq!(once("",r#"{"a":1}"#).0,400);
+        assert_eq!(once("order-1",r#"{"a":1}"#),once("order-1",r#"{"a":1}"#));
+        assert_eq!(once("order-1",r#"{"a":2}"#).0,409);
         let (status, session)=call("POST","/session",Some(admin),None);
         assert_eq!(status,201);
         let token=session["token"].as_str().unwrap();
@@ -314,4 +324,125 @@ fn sqlite_migrations_and_atomic_expected_rows() {
         .unwrap(),
         0
     );
+}
+
+#[cfg(feature = "remote-db")]
+#[test]
+fn postgres_prepared_pool_real_service_when_configured() {
+    let Ok(url) = std::env::var("ALPHA_TEST_POSTGRES_URL") else {
+        eprintln!("PostgreSQL integration requires the fictional CI service");
+        return;
+    };
+    let mut fixture = postgres::Client::connect(&url, postgres::NoTls).unwrap();
+    fixture.batch_execute("CREATE TABLE IF NOT EXISTS alpha_remote_test(sku TEXT PRIMARY KEY, qty BIGINT NOT NULL CHECK(qty>=0)); DELETE FROM alpha_remote_test;").unwrap();
+    let tmp = Temp::new();
+    let policy=tmp.write("remote.json",&json!({
+        "postgres_pools":[{"alias":"test","url_env":"ALPHA_TEST_POSTGRES_URL","allow_loopback_plaintext":true,"max_connections":2}],
+        "postgres":[
+            {"alias":"write","pool":"test","mode":"execute","sql":"INSERT INTO alpha_remote_test(sku,qty) VALUES($1,$2)"},
+            {"alias":"read","pool":"test","mode":"query","sql":"SELECT sku,qty FROM alpha_remote_test WHERE sku=$1"}
+        ]
+    }));
+    let run = |source: &str| {
+        let mut host = alpha_lang::host_runtime::HostRuntime::load(&policy).unwrap();
+        core::execute_with_host(
+            &core::compile(source).unwrap(),
+            &[],
+            core::Limits::default(),
+            &mut host,
+        )
+    };
+    assert_eq!(
+        run(r#"Show host_db_execute("write",["rice",9007199254740993])"#)
+            .unwrap()
+            .output,
+        "1\n"
+    );
+    assert_eq!(
+        run(r#"Show host_db_query("read",["rice"])[0].qty"#)
+            .unwrap()
+            .output,
+        "9007199254740993\n"
+    );
+    assert_eq!(
+        run(r#"Show length(host_db_query("read",["rice' OR '1'='1"]))"#)
+            .unwrap()
+            .output,
+        "0\n"
+    );
+    assert!(run(r#"Show host_db_execute("write",["bad","not a number"])"#).is_err());
+    assert!(run(r#"Show host_db_execute("read",["rice"])"#).is_err());
+}
+
+#[test]
+fn durable_job_queue_lease_retry_cancel_and_idempotency() {
+    let tmp = Temp::new();
+    rusqlite::Connection::open(tmp.0.join("jobs.sqlite")).unwrap();
+    let policy=tmp.write("queue.json",&json!({"queues":[{"alias":"reports","path":"jobs.sqlite","max_jobs":8,"max_attempts":2,"lease_seconds":30,"retry_delay_seconds":0}]}));
+    let mut host = alpha_lang::host_runtime::HostRuntime::load(&policy).unwrap();
+    host.init_queue("reports").unwrap();
+    let run = |s: &str, h: &mut alpha_lang::host_runtime::HostRuntime| {
+        core::execute_with_host(&core::compile(s).unwrap(), &[], core::Limits::default(), h)
+            .map(|r| r.return_value)
+    };
+    assert_eq!(
+        run(
+            r#"Return host_job_enqueue("reports","job1",{"qty":3}).created"#,
+            &mut host
+        )
+        .unwrap(),
+        core::value::Value::Boolean(true)
+    );
+    assert_eq!(
+        run(
+            r#"Return host_job_enqueue("reports","job1",{"qty":3}).created"#,
+            &mut host
+        )
+        .unwrap(),
+        core::value::Value::Boolean(false)
+    );
+    assert!(run(
+        r#"Return host_job_enqueue("reports","job1",{"qty":4})"#,
+        &mut host
+    )
+    .is_err());
+    assert_eq!(
+        run(
+            r#"Let j is host_job_claim("reports")
+Return host_job_retry("reports",j.receipt)"#,
+            &mut host
+        )
+        .unwrap(),
+        core::value::Value::Boolean(true)
+    );
+    // Across host instances, attempts and durable state survive.
+    let mut second = alpha_lang::host_runtime::HostRuntime::load(&policy).unwrap();
+    assert_eq!(
+        run(
+            r#"Let j is host_job_claim("reports")
+Assert j.attempt is 2
+Return host_job_complete("reports",j.receipt)"#,
+            &mut second
+        )
+        .unwrap(),
+        core::value::Value::Boolean(true)
+    );
+    assert_eq!(
+        run(r#"Return host_job_claim("reports")"#, &mut host).unwrap(),
+        core::value::Value::Nothing
+    );
+    run(
+        r#"Return host_job_enqueue("reports","cancel",nothing)"#,
+        &mut host,
+    )
+    .unwrap();
+    assert_eq!(
+        run(r#"Return host_job_cancel("reports","cancel")"#, &mut host).unwrap(),
+        core::value::Value::Boolean(true)
+    );
+    assert_eq!(
+        run(r#"Return host_job_claim("reports")"#, &mut host).unwrap(),
+        core::value::Value::Nothing
+    );
+    assert!(run(r#"Return host_job_claim("unknown")"#, &mut host).is_err());
 }

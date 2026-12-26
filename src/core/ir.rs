@@ -78,6 +78,12 @@ capabilities! {
     TryInvoke = 53, "TRY_INVOKE", 2, "invoke a user function and recover its explicit FAIL as a result";
     HostExtension = 54, "HOST_EXTENSION_CALL", 2, "call a trusted explicitly registered versioned host extension";
     DbTransaction = 55, "HOST_DB_TRANSACTION", 2, "run a granted atomic SQLite transaction with per-step parameters";
+    JobEnqueue = 56, "HOST_JOB_ENQUEUE", 3, "enqueue a durable job with an idempotency key";
+    JobClaim = 57, "HOST_JOB_CLAIM", 1, "atomically claim a due job with a bounded lease";
+    JobComplete = 58, "HOST_JOB_COMPLETE", 2, "acknowledge an active leased job";
+    JobRetry = 59, "HOST_JOB_RETRY", 2, "retry or fail an active leased job within attempt limits";
+    JobCancel = 60, "HOST_JOB_CANCEL", 2, "cancel a queued job by named key";
+    HttpPage = 61, "HOST_HTTP_PAGE", 3, "fetch a granted GET page with bounded cursor and limit";
 
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
