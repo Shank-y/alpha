@@ -111,6 +111,28 @@
     try { commit(call(1,encoder.encode(JSON.stringify({key,value}))), true); }
     catch(e) { showError(e); if(current) render(current.view); }
   }
+  let lifecycle=new Set();
+  if(config.platform?.mode==="desktop"&&window.alphaPlatform)window.alphaPlatform.onMenu(alias=>{if(config.platform.capabilities[alias]!=="menu.event")return;for(const el of root.querySelectorAll(".alpha-platform"))if(el.dataset.capability===alias&&!el.disabled)send(el.id.slice("alpha-control-".length),{ok:true,value:"Menu selected"});});
+  const platformBusy=new Set();
+  async function platformRequest(n){
+    if(platformBusy.has(n.key)) return;
+    platformBusy.add(n.key);
+    let outcome={ok:false,value:"Capability denied"};
+    const grants=config.platform?.capabilities||{};
+    const op=Object.hasOwn(grants,n.capability)?grants[n.capability]:null;
+    try{
+      if(op && config.platform.mode==="simulator"){
+        const sample={"camera.capture":{simulated:true,mime:"image/png"},"storage.pick_text":"Sample text","notification.show":"Simulated notification","dialog.message":"Acknowledged","menu.event":"Simulated menu"};
+        if(Object.hasOwn(sample,op))outcome={ok:true,value:sample[op]};
+      }else if(op && config.platform.mode==="desktop" && window.alphaPlatform){
+        outcome=await window.alphaPlatform.request(n.capability,n.message);
+      }
+      if(!outcome||typeof outcome.ok!=="boolean"||JSON.stringify(outcome).length>65536)throw Error("Invalid platform response");
+    }catch(_){outcome={ok:false,value:"Capability unavailable"};}
+    finally{platformBusy.delete(n.key);}
+    if(document.getElementById("alpha-control-"+n.key)?.dataset.capability===n.capability)send(n.key,outcome);
+  }
+  document.addEventListener("visibilitychange",()=>{for(const key of [...lifecycle])send(key,document.hidden?"inactive":"active");});
   function node(n) {
     const kind=n.kind;
     const semantic={list:"ul",item:"li",table:"table",table_head:"thead",table_body:"tbody",table_row:"tr",table_header:"th",table_cell:"td"};
@@ -131,6 +153,12 @@
       if(kind==="status"){el.setAttribute("role",n.status==="error"?"alert":"status");if(n.status==="loading")el.setAttribute("aria-busy","true");}
       return styled(el,n);
     }
+    if(kind==="platform"){
+      const el=element("button","alpha-platform",n.label);
+      el.type="button";el.id="alpha-control-"+n.key;el.disabled=n.disabled;el.dataset.capability=n.capability;
+      el.addEventListener("click",()=>{if(!n.disabled)platformRequest(n);});return styled(el,n);
+    }
+    if(kind==="lifecycle"){const el=element("span","alpha-lifecycle");el.hidden=true;if(!n.disabled)lifecycle.add(n.key);return el;}
     if(["button","link","submit"].includes(kind)){
       const el=element("button","alpha-"+kind,n.label);
       el.type=kind==="submit"?"submit":"button";
@@ -227,7 +255,7 @@
     styleRules=[];
     requestedTimers=new Map();
     requestedRequests=new Map();
-    requestedFrames=new Map();frameAssets=new Set();
+    requestedFrames=new Map();frameAssets=new Set();lifecycle=new Set();
     const wasDialog=!!openDialog;openDialog=null;
     root.replaceChildren(node(view));
     reconcileTimers();

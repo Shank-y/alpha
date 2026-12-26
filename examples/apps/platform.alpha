@@ -1,0 +1,14 @@
+Program "Platform capabilities"
+Function APP_INIT returns Map
+    Return {"message":"Ready","visibility":"active"}
+Function APP_UPDATE with state as Map,event as Map returns Map
+    If event.kind is "platform"
+        If event.value.ok
+            Set state.message to "Allowed: " plus event.value.capability
+        Else
+            Set state.message to "Denied: " plus event.value.capability
+    Else if event.kind is "lifecycle"
+        Set state.visibility to event.value
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Return {"kind":"column","children":[{"kind":"heading","text":"Alpha platform capabilities","level":1},{"kind":"status","text":state.message},{"kind":"text","text":state.visibility},{"kind":"platform","key":"camera","action":"result","capability":"camera","label":"Test camera"},{"kind":"platform","key":"file","action":"result","capability":"file","label":"Pick text"},{"kind":"platform","key":"notify","action":"result","capability":"notice","message":"Alpha test","label":"Notify"},{"kind":"platform","key":"dialog","action":"result","capability":"dialog","message":"Hello from Alpha","label":"Native dialog"},{"kind":"platform","key":"menu","action":"result","capability":"menu","label":"Menu"},{"kind":"lifecycle","key":"lifecycle","action":"visibility"}]}

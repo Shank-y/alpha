@@ -377,3 +377,7 @@ See the [roadmap](docs/roadmap.md) for planned work.
 Alpha’s core and its documentation are available under the [MIT License](LICENSE).
 The [third-party vocabulary](dictionary/README.md), including the word lists
 and the vocabulary data in `words.abv`, retains its [original terms](dictionary/licenses/).
+
+### Phase 7 platform and games
+
+See [platform and games](docs/phase7-platform-games.md) for checked Canvas/SVG, frame and input events, collision/motion, SSR, offline PWA and desktop/mobile project exports. Mobile device APIs are simulated; this is not a signed native application.

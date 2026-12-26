@@ -1,0 +1,1 @@
+{"mode":"simulator","capabilities":{"camera":"camera.capture","file":"storage.pick_text","dialog":"dialog.message","menu":"menu.event"}}

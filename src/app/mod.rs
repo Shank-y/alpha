@@ -167,6 +167,16 @@ impl Tree {
             ],
             "chart" => &["kind", "label", "labels", "values"],
             "frame" => &["kind", "key", "action", "interval_ms", "disabled"],
+            "platform" => &[
+                "kind",
+                "key",
+                "action",
+                "label",
+                "capability",
+                "message",
+                "disabled",
+            ],
+            "lifecycle" => &["kind", "key", "action"],
             "form" => &[
                 "kind", "children", "key", "label", "action", "disabled", "payload",
             ],
@@ -291,7 +301,7 @@ impl Tree {
         if !id(key) || !self.keys.insert(key.into()) {
             return Err(bad("invalid or duplicate control key"));
         }
-        let title = if matches!(kind, "timer" | "request" | "frame") {
+        let title = if matches!(kind, "timer" | "request" | "frame" | "lifecycle") {
             ""
         } else {
             label(m)?
@@ -377,6 +387,17 @@ impl Tree {
                     out[k] = v.clone();
                 }
             }
+            "platform" => {
+                let alias = text(attr(m, "capability")?)?;
+                let message = optional_text(m, "message")?;
+                if !id(alias) || message.len() > 1024 {
+                    return Err(bad("invalid platform capability or message"));
+                }
+                out["capability"] = json!(alias);
+                out["message"] = json!(message);
+                payload = Value::text(alias);
+            }
+            "lifecycle" => {}
             "frame" => {
                 self.frames += 1;
                 if self.frames > 2 {
@@ -710,6 +731,34 @@ impl App {
                     .ok_or_else(|| bad("checkbox requires BOOLEAN"))?,
             ),
             "submit" => return Err(bad("submit is dispatched by its form")),
+            "platform" => {
+                let m = input
+                    .as_object()
+                    .ok_or_else(|| bad("platform response required"))?;
+                let ok = m
+                    .get("ok")
+                    .and_then(Json::as_bool)
+                    .ok_or_else(|| bad("invalid platform response"))?;
+                let value = m
+                    .get("value")
+                    .cloned()
+                    .ok_or_else(|| bad("platform value required"))?;
+                if m.len() != 2 || value.to_string().len() > 65536 {
+                    return Err(bad("invalid platform response size"));
+                }
+                valmap([
+                    ("ok", Value::Boolean(ok)),
+                    ("capability", c.payload.clone()),
+                    ("value", from_json(value, 0)?),
+                ])
+            }
+            "lifecycle" => {
+                let value = input
+                    .as_str()
+                    .filter(|s| matches!(*s, "active" | "inactive"))
+                    .ok_or_else(|| bad("invalid lifecycle event"))?;
+                Value::text(value)
+            }
             "frame" => Value::Integer(
                 input
                     .as_i64()

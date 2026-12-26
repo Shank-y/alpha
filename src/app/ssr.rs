@@ -76,7 +76,7 @@ pub(super) fn render(view: &Value) -> (String, String) {
                 };
                 format!("<{tag} {attr}>{}</{tag}>", children(css))
             }
-            "button" | "link" | "anchor" | "submit" => format!(
+            "button" | "link" | "anchor" | "submit" | "platform" => format!(
                 "<button {attr} disabled type=\"button\">{}</button>",
                 esc(s(v, "label"))
             ),

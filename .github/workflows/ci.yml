@@ -133,6 +133,16 @@ jobs:
           node tests/browser/phase3.cjs target/phase2-browser
           cargo run --locked --features browser -- app build core examples/apps/data-demo.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase2-browser/data-demo.html
           node tests/browser/phase5.cjs target/phase2-browser/data-demo.html
+          wasm=target/wasm32-unknown-unknown/release/alpha_lang.wasm
+          cargo run --locked --features browser -- app build core examples/apps/arena.alpha "$wasm" target/phase2-browser/arena.html --ssr
+          cargo run --locked --features browser -- app build core examples/apps/wireframe.alpha "$wasm" target/phase2-browser/wireframe.html
+          cargo run --locked --features browser -- app build core examples/apps/platform.alpha "$wasm" target/phase2-browser/platform.html --platform examples/apps/platform.sim.json
+          cargo run --locked --features browser -- app pwa core examples/apps/arena.alpha "$wasm" target/phase2-browser/pwa
+          cargo run --locked --features browser -- app desktop core examples/apps/platform.alpha "$wasm" target/phase2-browser/desktop examples/apps/platform.desktop.json
+          cargo run --locked --features browser -- app mobile core examples/apps/platform.alpha "$wasm" target/phase2-browser/mobile examples/apps/platform.sim.json
+          node --check target/phase2-browser/desktop/main.cjs
+          node --check target/phase2-browser/desktop/preload.cjs
+          node tests/browser/phase7.cjs target/phase2-browser
   server:
     runs-on: ubuntu-24.04
     services:
