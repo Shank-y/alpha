@@ -142,7 +142,14 @@ fn library_catalog_is_derived_from_valid_module_source() {
         assert!(names.insert(m.name.to_owned()));
         assert!(core::compile(&format!("Import {:?}", m.name)).is_ok());
         let functions = library::functions(m).unwrap();
-        assert_eq!(functions.len(), if m.name == "std/data" { 6 } else { 5 });
+        assert_eq!(
+            functions.len(),
+            match m.name {
+                "std/data" => 6,
+                "std/flow" => 4,
+                _ => 5,
+            }
+        );
         for f in functions {
             assert!(!library::description(m, &f).is_empty());
             assert!(f
@@ -151,7 +158,7 @@ fn library_catalog_is_derived_from_valid_module_source() {
             assert!(names.insert(f.name));
         }
     }
-    assert_eq!(names.len(), 19);
+    assert_eq!(names.len(), 24);
 }
 
 #[test]

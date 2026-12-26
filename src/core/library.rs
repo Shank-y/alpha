@@ -31,6 +31,12 @@ pub const MODULES: &[Module] = &[
         description: "list counting, deduplication, field totals, grouping and filtering",
         source: include_str!("../../library/std/data.alpha"),
     },
+    Module {
+        name: "std/flow",
+        version: 1,
+        description: "checked callback maps, filters, folds and bounded slices",
+        source: include_str!("../../library/std/flow.alpha"),
+    },
 ];
 
 fn parse_module(m: &Module) -> Result<Program, Diagnostic> {
@@ -138,6 +144,8 @@ pub fn builtin_category(id: u8) -> &'static str {
         36..=45 | 54..=61 => "host",
         62..=68 => "data",
         69..=71 => "text",
+        72..=74 => "math",
+        75..=76 => "data",
         46..=49 => "data",
         50..=53 => "core",
         _ => "core",

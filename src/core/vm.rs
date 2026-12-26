@@ -807,6 +807,11 @@ impl Vm<'_> {
                 };
                 Ok(pos.map_or(Value::Nothing, |i| Value::Integer(i as i64)))
             }
+            Builtin::TensorCreate
+            | Builtin::TensorOp
+            | Builtin::Stats
+            | Builtin::TableOp
+            | Builtin::BarChart => super::numeric::execute(b, &args, |n| self.charge(n)),
             Builtin::DateOp
             | Builtin::DecimalOp
             | Builtin::BytesEncode

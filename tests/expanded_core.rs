@@ -229,7 +229,7 @@ fn model_handles_direct_maps_and_patch_ids() {
 }
 #[test]
 fn catalog_ids_and_resource_limits() {
-    assert_eq!(CATALOG.len(), 71);
+    assert_eq!(CATALOG.len(), 76);
     assert_eq!(
         CATALOG
             .iter()

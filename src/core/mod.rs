@@ -11,6 +11,7 @@ pub(crate) mod json;
 mod lexer;
 pub mod library;
 pub mod model;
+mod numeric;
 mod parser;
 mod schema;
 pub mod value;

@@ -63,7 +63,7 @@ jobs:
           diff stdlib-source.txt stdlib-model.txt
           diff stdlib-source.txt stdlib-portable.txt
           grep -Fx '17' stdlib-portable.txt
-          cargo run --release --locked -- model catalog --json | python3 -c 'import json, sys; d = json.load(sys.stdin); assert len(d["operations"]) == 53 and len(d["library_operations"]) == 16'
+          cargo run --release --locked -- model catalog --json | python3 -c 'import json, sys; d = json.load(sys.stdin); assert len(d["operations"]) == 58 and len(d["library_operations"]) == 20'
           cargo run --release --locked -- model catalog --inspect DATA_GROUP_COUNT --json | python3 -c 'import json, sys; d = json.load(sys.stdin); assert len(d["library_operations"]) == 1 and not d["operations"]'
       - name: Test opt-in host adapters and deny-by-default behavior
         run: |

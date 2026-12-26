@@ -24,6 +24,7 @@ const NODES: &[Node] = &[
     Node { id: "LIBRARY", parent: "ALPHA", title: "Standard library", description: "Reusable source-backed functions requiring named imports." },
     Node { id: "LIBRARY.MATH", parent: "LIBRARY", title: "Math library", description: "std/math: min, max, clamp, average and sign." },
     Node { id: "LIBRARY.TEXT", parent: "LIBRARY", title: "Text library", description: "std/text: whitespace, prefixes, suffixes, repetition and word count." },
+    Node { id: "LIBRARY.FLOW", parent: "LIBRARY", title: "Data flow", description: "Source-backed callback map/filter/reduce/slice." },
     Node { id: "LIBRARY.DATA", parent: "LIBRARY", title: "Data library", description: "std/data: unique values, counts, totals, grouping and averages." },
     Node { id: "HOST", parent: "ALPHA", title: "Controlled host operations", description: "Optional Rust feature and explicit caller policy. No arbitrary OS access." },
     Node { id: "HOST.FILE", parent: "HOST", title: "Files", description: "Read and create UTF-8 files by granted alias." },
@@ -359,6 +360,11 @@ fn native_contract(id: u8) -> Option<Contract> {
             68=>(&["operation: TEXT","a: INTEGER","b: INTEGER"],"INTEGER",r#"Show bitwise("and",7,3)"#,"and/or/xor/not/shl/shr/ushr; shifts 0–63; explicit 64-bit two's complement.","bitwise bit shift"),
             69=>(&["text: TEXT"],"LIST",r#"Show length(graphemes("👩‍💻"))"#,"Unicode extended grapheme clusters, bounded text/count.","unicode grapheme clusters"),
             70=>(&["pattern: TEXT","text: TEXT"],"LIST",r#"Show regex_find("[0-9]+","a123")[0].text"#,"Safe Unicode regex, byte offsets, captures; pattern 256 bytes, input 64 KiB, match cap.","regex Unicode capture search"),
+            72=>(&["shape: LIST INTEGER","data: LIST NUMBER"],"MAP",r#"Show tensor_create([2,2],[1,2,3,4]).shape"#,"Rank 1–6, <=32768 finite values, exact integer conversion.","tensor matrix shape"),
+            73=>(&["operation: TEXT","left: MAP","right: MAP|NOTHING"],"MAP|NUMBER",r#"Show tensor_op("dot",tensor_create([2],[1,2]),tensor_create([2],[3,4]))"#,"add/sub/mul/div elementwise, matmul, transpose, dot, solve; bounded finite kernels.","matrix vector multiplication linear solve"),
+            74=>(&["operation: TEXT","data: LIST","argument: ANY"],"ANY",r#"Show stats("mean",[1,2,3],nothing)"#,"mean/variance/stdev/median/quantile/rolling_mean/linear_regression/sample; sample requires seed/count; finite f64.","statistics regression sampling time series"),
+            75=>(&["operation: TEXT","rows: LIST MAP","contract: ANY"],"LIST|MAP",r#"Show table_op("group_sum",[{"sku":"rice","qty":2}],{"group":"sku","field":"qty"}).rice"#,"select/filter_eq/group_sum/join, bounded rows/operations; joins preserve left/right maps.","dataframe group join filter select"),
+            76=>(&["labels: LIST TEXT","values: LIST NUMBER","title: TEXT"],"TEXT",r#"Show length(bar_chart(["rice"],[2],"Stock"))"#,"Escaped standalone SVG; nonnegative finite values, up to 50 bars.","chart bar SVG report export"),
             71=>(&["pattern: TEXT","text: TEXT","replacement: TEXT"],"TEXT",r#"Show regex_replace("[0-9]+","a123","x")"#,"Bounded Rust regex replacement; no arbitrary execution or backtracking engine.","regex replace text"),
             _ => return None,
         };
@@ -487,6 +493,25 @@ fn host_address_example(
 }
 fn library_example(name: &str) -> Option<(&'static str, &'static str)> {
     Some(match name {
+        "FLOW_MAP" => (
+            r#"Function double with x as Integer returns Integer
+    Return x times 2
+Show flow_map([1,2],function_ref("double"))"#,
+            "callback map transform",
+        ),
+        "FLOW_FILTER" => (
+            r#"Function positive with x as Integer returns Boolean
+    Return x above 0
+Show flow_filter([-1,2],function_ref("positive"))"#,
+            "callback filter predicate",
+        ),
+        "FLOW_REDUCE" => (
+            r#"Function add_values with a as Integer,b as Integer returns Integer
+    Return a plus b
+Show flow_reduce([1,2],0,function_ref("add_values"))"#,
+            "fold aggregate reduce",
+        ),
+        "FLOW_SLICE" => ("Show flow_slice([1,2,3],1,2)", "bounded slice chunk"),
         "MATH_MIN" => ("Show math_min(2, 5)", "smaller minimum"),
         "MATH_MAX" => ("Show math_max(2, 5)", "larger maximum"),
         "MATH_CLAMP" => ("Show math_clamp(25, 0, 20)", "limit bound cap"),

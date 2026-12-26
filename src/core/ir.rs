@@ -94,6 +94,11 @@ capabilities! {
     Graphemes = 69, "GRAPHEMES", 1, "split Unicode text into grapheme clusters";
     RegexFind = 70, "REGEX_FIND", 2, "bounded Unicode regex matches and captures";
     RegexReplace = 71, "REGEX_REPLACE", 3, "bounded regex replacement with captures";
+    TensorCreate = 72, "TENSOR_CREATE", 2, "create numeric tensor with checked shape and finite data";
+    TensorOp = 73, "TENSOR_OP", 3, "checked elementwise, matrix, dot, transpose and solve kernels";
+    Stats = 74, "STATS", 3, "bounded statistics, regression, rolling means and deterministic sampling";
+    TableOp = 75, "TABLE_OP", 3, "checked selection, filtering, grouping and joining of map rows";
+    BarChart = 76, "BAR_CHART", 3, "escaped SVG bar chart from bounded labels and nonnegative values";
 
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

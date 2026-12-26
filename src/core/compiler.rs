@@ -242,7 +242,13 @@ impl<'a> Compiler<'a> {
                         | Builtin::DbExecute
                         | Builtin::BinaryRead
                         | Builtin::Bitwise => Type::Integer,
-                        Builtin::DateOp | Builtin::DecimalOp => Type::Any,
+                        Builtin::DateOp
+                        | Builtin::DecimalOp
+                        | Builtin::TensorOp
+                        | Builtin::Stats
+                        | Builtin::TableOp => Type::Any,
+                        Builtin::TensorCreate => Type::Map,
+                        Builtin::BarChart => Type::Text,
                         Builtin::BytesEncode | Builtin::BinaryPack => Type::Map,
                         Builtin::BytesDecode | Builtin::RegexReplace => Type::Text,
                         Builtin::Graphemes | Builtin::RegexFind => Type::List,
