@@ -33,14 +33,14 @@ identical Core semantics. The old static website compiler remains supported.
 * APP_INIT returns MAP: create the initial state.
 * APP_UPDATE(state as MAP, event as MAP) returns MAP: complete next state.
   An event has action (TEXT), kind (TEXT), key (TEXT), value (ANY checked
-  by control). Unknown and disabled controls fail. Payload on a button or
+  by control), and params (route parameter map, empty for other events). Unknown and disabled controls fail. Payload on a button or
   form comes from the Alpha node; browser inputs cannot override it.
 * APP_VIEW(state as MAP) returns MAP: typed node tree. The runtime validates
   state, view and routes before committing. Failed updates leave previous
   state/view intact. Core host access is denied.
 * Optional APP_ROUTES returns LIST of unique route IDs. State has route
   TEXT and handles action "route". Link nodes navigate only to declared
-  routes, including browser back/forward.
+  routes, including browser back/forward. Optional state.route_params is a bounded map of text values; handle the event params explicitly, and use URL hashes such as #notes?tab=work. Link nodes may include params; invalid parameters are rejected.
 * Optional APP_VALIDATE(state as MAP) returns BOOLEAN. Required for
   explicitly enabled --storage. Corrupt or incompatible state is rejected.
   Storage uses a program-specific namespace; it is not encrypted or an
@@ -50,15 +50,16 @@ identical Core semantics. The old static website compiler remains supported.
 
 | kind | additional fields |
 |---|---|
-| column, row, section | children LIST of nodes; optional label |
-| heading, text, status | text TEXT |
+| column, row, section | children LIST of nodes; optional label and stable key |
+| heading, text | text TEXT |
+| status | text TEXT; optional status (ready/loading/error/empty) |
 | button | key, label, action; optional payload and disabled |
 | form | key, label, action, children; optional payload and disabled |
 | submit | key, label, optional disabled; inside form only |
-| input | key, label, action; value TEXT, optional input_type (text/number/email/search), required, error, disabled |
+| input | key, label, action; value TEXT, optional input_type (text/number/email/search), required, readonly, error, disabled |
 | checkbox | key, label, action; value BOOLEAN, optional disabled |
 | select | key, label, action, value TEXT, options LIST of maps with label and value TEXT, optional disabled |
-| link | key, label, route, optional disabled |
+| link | key, label, route, optional params MAP of TEXT and disabled |
 
 Control keys are unique ASCII IDs. Use ordinary Alpha functions to make
 reusable components, conditionals to select views, and loops to display
@@ -77,9 +78,9 @@ run browser checks. Catalog examples use the same normal Core syntax.
 ## Acceptance scope
 
 F01/F02: shared Core runtime in browser, live state and events.
-F03/F04/F05: typed controls and forms, validation, conditional/repeated views,
-reusable components. F06: declared navigation and browser history.
-F11/F12: exact runtime behavior, persistence and safe recovery.
+F03/F04: conditional and keyed repeat rendering; typed reusable functions with explicitly scoped state maps.
+F05: text/numeric controls, checkbox/select, buttons and submit. F06: validated fields, loading/error/empty status nodes, disabled/readonly and retained focus.
+F11: opt-in storage and validation. F12: declared navigation and history; URL parameters use the app route contract.
 X05: single-file HTML bundle, real app examples and browser tests.
 
 Phase 2 is a bounded interactive developer preview, not a complete web

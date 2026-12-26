@@ -36,6 +36,7 @@
     if (["column","row","section","form"].includes(kind)) {
       const el=element(kind==="form"?"form":kind==="section"?"section":"div","alpha-"+kind);
       if(n.label) el.setAttribute("aria-label",n.label);
+      if(n.key && kind!=="form") el.id="alpha-component-"+n.key;
       if(kind==="form"){
         el.id="alpha-control-"+n.key;
         el.addEventListener("submit",e=>{e.preventDefault();if(!n.disabled)send(n.key,null);});
@@ -45,7 +46,7 @@
     }
     if(["heading","text","status"].includes(kind)){
       const el=element(kind==="heading"?"h2":"p","alpha-"+kind,n.text);
-      if(kind==="status") el.setAttribute("role","status");
+      if(kind==="status"){el.setAttribute("role",n.status==="error"?"alert":"status");if(n.status==="loading")el.setAttribute("aria-busy","true");}
       return el;
     }
     if(["button","link","submit"].includes(kind)){
@@ -66,7 +67,7 @@
       } else if(kind==="checkbox"){
         el.type="checkbox"; el.checked=n.value;
       } else {
-        el.type=n.input_type; el.value=n.value; el.required=n.required;
+        el.type=n.input_type; el.value=n.value; el.required=n.required; el.readOnly=n.readonly;
         if(n.error){const msg=element("p","alpha-field-error",n.error);msg.id="alpha-field-error-"+n.key;el.setAttribute("aria-describedby",msg.id);el.setAttribute("aria-invalid","true");wrap.append(msg);}
       }
       wrap.prepend(label,el);
@@ -89,11 +90,25 @@
       }
     }
   }
-  function hashRoute(){return location.hash.slice(1);}
+  function hashFor(app){
+    const query=new URLSearchParams(Object.entries(app.params||{})).toString();
+    return app.route+(query?"?"+query:"");
+  }
+  function routeRequest(){
+    const raw=location.hash.slice(1);
+    const i=raw.indexOf("?");
+    const route=i<0?raw:raw.slice(0,i);
+    const params=Object.create(null);
+    for(const [k,v] of new URLSearchParams(i<0?"":raw.slice(i+1))){
+      if(Object.hasOwn(params,k))throw Error("Duplicate route parameter");
+      params[k]=v;
+    }
+    return encoder.encode(JSON.stringify({route,params}));
+  }
   function commit(app, push){
     render(app.view);current=app;error.textContent="";
-    if(app.route!==null && hashRoute()!==app.route){
-      const hash="#"+app.route;
+    if(app.route!==null && location.hash.slice(1)!==hashFor(app)){
+      const hash="#"+hashFor(app);
       if(push)history.pushState(null,"",hash);else history.replaceState(null,"",hash);
     }
     if(config.storage)try {localStorage.setItem(config.storage,app.snapshot);}catch(_){error.textContent="Local saving unavailable";}
@@ -103,12 +118,11 @@
     const saved=localStorage.getItem(config.storage);
     if(saved!==null) app=call(2,encoder.encode(saved));
   }catch(_){try{localStorage.removeItem(config.storage);}catch(_){}}
-  const initial=hashRoute();
-  if(app.route!==null && initial && initial!==app.route)try{app=call(3,encoder.encode(initial));}catch(_){}
+  if(app.route!==null && location.hash.slice(1) && location.hash.slice(1)!==hashFor(app))try{app=call(3,routeRequest());}catch(_){}
   commit(app,false);
   addEventListener("popstate",()=>{
-    if(!current || current.route===null || hashRoute()===current.route)return;
-    try{commit(call(3,encoder.encode(hashRoute())),false);}
-    catch(e){history.replaceState(null,"","#"+current.route);showError(e);}
+    if(!current || current.route===null || location.hash.slice(1)===hashFor(current))return;
+    try{commit(call(3,routeRequest()),false);}
+    catch(e){history.replaceState(null,"","#"+hashFor(current));showError(e);}
   });
 })().catch(e=>{document.getElementById("alpha-error").textContent=String(e.message||e);});

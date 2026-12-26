@@ -42,7 +42,7 @@ async function main(){
    await page.getByRole("button",{name:"Add note"}).click();
    assert.equal(await page.getByLabel("Note",{exact:true}).inputValue(),"");
    await page.getByRole("button",{name:"Increment"}).click();
-   assert.equal(await page.getByRole("status").innerText(),"9007199254740993");
+   assert.equal(await page.getByRole("status").filter({hasText:/^[0-9]+$/}).innerText(),"9007199254740993");
    await page.getByRole("button",{name:"Notes",exact:true}).click();
    assert.equal(await page.locator(".alpha-text").innerText(),"<script>unsafe</script> 🧪 / work / TRUE");
    assert.equal(await page.locator("#alpha-root script").count(),0);
@@ -54,13 +54,18 @@ async function main(){
    await page.reload();
    await page.locator(".alpha-text").waitFor();
    assert.equal(await page.locator(".alpha-text").innerText(),"<script>unsafe</script> 🧪 / work / TRUE");
-   assert.equal(await page.getByRole("status").innerText(),"9007199254740993");
+   assert.equal(await page.getByRole("status").filter({hasText:/^[0-9]+$/}).innerText(),"9007199254740993");
+   await page.goto(base+"/notebook.html#notes?tab=work");
+   await page.reload();
+   await page.locator(".alpha-text").waitFor();
+   assert.match(page.url(),/#notes\?tab=work$/);
+   assert.match(await page.evaluate(()=>Object.values(localStorage)[0]),/"route_params":\{"tab":"work"\}/);
    // Corrupted storage must fail closed and recover from APP_INIT, not crash.
    await page.evaluate(()=>{for(const k of Object.keys(localStorage))localStorage.setItem(k,'{"bad":true}');});
    await page.goto(base+"/notebook.html#home");
    await page.reload();
    await page.getByLabel("Note",{exact:true}).waitFor();
-   assert.equal(await page.getByRole("status").innerText(),"9007199254740992");
+   assert.equal(await page.getByRole("status").filter({hasText:/^[0-9]+$/}).innerText(),"9007199254740992");
    assert.equal(await page.locator("#alpha-error").innerText(),"");
    assert.deepEqual(failures,[]);
    console.log("Browser acceptance: game moves/restart, form/validation, routing/history, exact integer, persistence, XSS-safe rendering, corrupt-state recovery PASS");

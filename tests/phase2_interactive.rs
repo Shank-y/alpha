@@ -95,7 +95,7 @@ fn all_reachable_game_states_and_legal_moves() {
         "{} reachable states, {transitions} legal transitions",
         seen.len()
     );
-    assert!(seen.len() > 100 && transitions > 200);
+    assert_eq!((seen.len(), transitions), (215, 369));
 }
 #[test]
 fn form_events_state_routes_storage_and_errors() {
@@ -122,7 +122,9 @@ fn form_events_state_routes_storage_and_errors() {
     let mut b = app(NOTE);
     b.restore(&saved).unwrap();
     assert_eq!(b.response(), a.response());
-    b.route("home").unwrap();
+    b.route_with_params("home", json!({"tab":"all"})).unwrap();
+    assert_eq!(b.response()["params"], json!({"tab":"all"}));
+    assert!(b.route_with_params("home", json!({"tab":3})).is_err());
     let before = b.response();
     for (key, value) in [
         ("unknown", Value::Null),

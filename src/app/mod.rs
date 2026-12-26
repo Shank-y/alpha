@@ -79,10 +79,12 @@ struct Control {
     payload: Value,
     disabled: bool,
     options: Vec<String>,
+    params: Value,
 }
 #[derive(Default)]
 struct Tree {
     controls: BTreeMap<String, Control>,
+    keys: BTreeSet<String>,
     nodes: usize,
 }
 impl Tree {
@@ -100,11 +102,12 @@ impl Tree {
         let m = mapping(v)?;
         let kind = text(attr(m, "kind")?)?;
         let allowed: &[&str] = match kind {
-            "column" | "row" | "section" => &["kind", "children", "label"],
+            "column" | "row" | "section" => &["kind", "children", "label", "key"],
             "form" => &[
                 "kind", "children", "key", "label", "action", "disabled", "payload",
             ],
-            "heading" | "text" | "status" => &["kind", "text"],
+            "heading" | "text" => &["kind", "text"],
+            "status" => &["kind", "text", "status"],
             "button" => &["kind", "key", "label", "action", "disabled", "payload"],
             "submit" => &["kind", "key", "label", "disabled"],
             "input" => &[
@@ -116,13 +119,14 @@ impl Tree {
                 "value",
                 "input_type",
                 "required",
+                "readonly",
                 "error",
             ],
             "checkbox" => &["kind", "key", "label", "action", "disabled", "value"],
             "select" => &[
                 "kind", "key", "label", "action", "disabled", "value", "options",
             ],
-            "link" => &["kind", "key", "label", "route", "disabled"],
+            "link" => &["kind", "key", "label", "route", "params", "disabled"],
             _ => return Err(bad(format!("unknown view kind {kind}"))),
         };
         if m.keys().any(|k| !allowed.contains(&k.as_ref())) {
@@ -130,15 +134,25 @@ impl Tree {
         }
         match kind {
             "heading" | "text" | "status" => {
-                return Ok(json!({"kind":kind,"text":text(attr(m,"text")?)?}))
+                let status = optional_text(m, "status")?;
+                if !matches!(status, "" | "ready" | "loading" | "error" | "empty") {
+                    return Err(bad("invalid status kind"));
+                }
+                return Ok(json!({"kind":kind,"text":text(attr(m,"text")?)?,"status":status}));
             }
             "column" | "row" | "section" => {
+                let component_key = optional_text(m, "key")?;
+                if !component_key.is_empty()
+                    && (!id(component_key) || !self.keys.insert(component_key.into()))
+                {
+                    return Err(bad("invalid or duplicate component key"));
+                }
                 let mut children = Vec::new();
                 for child in list(attr(m, "children")?)? {
                     children.push(self.render(child, depth + 1, in_form, inherited_disabled)?);
                 }
                 return Ok(
-                    json!({"kind":kind,"label":optional_text(m,"label")?,"children":children}),
+                    json!({"kind":kind,"label":optional_text(m,"label")?,"key":component_key,"children":children}),
                 );
             }
             _ => {}
@@ -147,11 +161,12 @@ impl Tree {
             return Err(bad("invalid form nesting or submit outside form"));
         }
         let key = text(attr(m, "key")?)?;
-        if !id(key) || self.controls.contains_key(key) {
+        if !id(key) || !self.keys.insert(key.into()) {
             return Err(bad("invalid or duplicate control key"));
         }
         let title = label(m)?;
         let disabled = inherited_disabled || optional_bool(m, "disabled")?;
+        let readonly = kind == "input" && optional_bool(m, "readonly")?;
         let action = if kind == "link" {
             "route"
         } else if kind == "submit" {
@@ -164,6 +179,7 @@ impl Tree {
         }
         let mut payload = m.get("payload").cloned().unwrap_or(Value::Nothing);
         let mut options = Vec::new();
+        let mut params = valmap([]);
         let mut out = json!({"kind":kind,"key":key,"label":title,"disabled":disabled});
         match kind {
             "input" => {
@@ -174,6 +190,7 @@ impl Tree {
                 out["input_type"] = json!(if ty.is_empty() { "text" } else { ty });
                 out["value"] = json!(optional_text(m, "value")?);
                 out["required"] = json!(optional_bool(m, "required")?);
+                out["readonly"] = json!(readonly);
                 out["error"] = json!(optional_text(m, "error")?);
             }
             "checkbox" => out["value"] = json!(optional_bool(m, "value")?),
@@ -203,7 +220,13 @@ impl Tree {
                 out["value"] = json!(selected);
                 out["options"] = json!(display);
             }
-            "link" => payload = Value::text(text(attr(m, "route")?)?),
+            "link" => {
+                payload = Value::text(text(attr(m, "route")?)?);
+                if let Some(p) = m.get("params") {
+                    validate_params(p)?;
+                    params = p.clone();
+                }
+            }
             "form" => {
                 let mut children = Vec::new();
                 for child in list(attr(m, "children")?)? {
@@ -221,8 +244,9 @@ impl Tree {
                     kind: kind.into(),
                     action: action.into(),
                     payload,
-                    disabled,
+                    disabled: disabled || readonly,
                     options,
+                    params,
                 },
             )
             .is_some()
@@ -231,6 +255,18 @@ impl Tree {
         }
         Ok(out)
     }
+}
+fn validate_params(v: &Value) -> Result<(), Diagnostic> {
+    let m = mapping(v)?;
+    if m.len() > 16 {
+        return Err(bad("too many route parameters"));
+    }
+    for (k, v) in m {
+        if !id(k) || text(v)?.len() > 256 {
+            return Err(bad("invalid route parameter"));
+        }
+    }
+    Ok(())
 }
 fn to_json(v: &Value) -> Json {
     match v {
@@ -379,6 +415,9 @@ impl App {
             if !self.routes.contains(route) {
                 return Err(bad("application state has unknown route"));
             }
+            if let Some(params) = m.get("route_params") {
+                validate_params(params)?;
+            }
         }
         let tree_value = core::execute_function(
             &self.program,
@@ -412,12 +451,14 @@ impl App {
         kind: &str,
         key: &str,
         value: Value,
+        params: Value,
     ) -> Result<(), Diagnostic> {
         let event = valmap([
             ("action", Value::text(action)),
             ("kind", Value::text(kind)),
             ("key", Value::text(key)),
             ("value", value),
+            ("params", params),
         ]);
         let state = core::execute_function(
             &self.program,
@@ -462,13 +503,27 @@ impl App {
                 c.payload
             }
         };
-        self.event(&c.action, &c.kind, key, value)
+        if c.kind == "link"
+            && !mapping(&c.params)?.is_empty()
+            && !mapping(&self.state)?.contains_key("route_params")
+        {
+            return Err(bad("route parameters require state.route_params"));
+        }
+        self.event(&c.action, &c.kind, key, value, c.params)
     }
     pub fn route(&mut self, route: &str) -> Result<(), Diagnostic> {
+        self.route_with_params(route, serde_json::json!({}))
+    }
+    pub fn route_with_params(&mut self, route: &str, params: Json) -> Result<(), Diagnostic> {
         if !self.routes.contains(route) {
             return Err(bad("unknown route"));
         }
-        self.event("route", "history", "", Value::text(route))
+        let params = from_json(params, 0)?;
+        validate_params(&params)?;
+        if !mapping(&params)?.is_empty() && !mapping(&self.state)?.contains_key("route_params") {
+            return Err(bad("route parameters require state.route_params"));
+        }
+        self.event("route", "history", "", Value::text(route), params)
     }
     pub fn snapshot(&self) -> String {
         to_json(&self.state).to_string()
@@ -494,6 +549,11 @@ impl App {
                 .and_then(|m| m.get("route"))
                 .and_then(|v| text(v).ok()))
         };
-        json!({"view":self.view,"route":route,"snapshot":self.snapshot()})
+        let params = mapping(&self.state)
+            .ok()
+            .and_then(|m| m.get("route_params"))
+            .map(to_json)
+            .unwrap_or(json!({}));
+        json!({"view":self.view,"route":route,"params":params,"snapshot":self.snapshot()})
     }
 }

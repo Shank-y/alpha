@@ -175,7 +175,13 @@ fn newcomer_discovery_builds_and_edits_from_retrieved_contracts() {
         "5\n"
     );
     let root = command(&["ai", "browse", guide["root"].as_str().unwrap()]);
-    assert_eq!(root["children"].as_array().unwrap().len(), 5);
+    let children = root["children"].as_array().unwrap();
+    for id in ["CORE", "LIBRARY", "HOST", "WEB", "RECIPE", "APP"] {
+        assert!(
+            children.iter().any(|node| node["id"] == id),
+            "missing root branch {id}"
+        );
+    }
     let discovery = command(&["ai", "search", "group count", "--limit", "4"]);
     let candidates = discovery["results"].as_array().unwrap();
     assert!(candidates.len() <= 4);

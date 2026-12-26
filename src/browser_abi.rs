@@ -63,9 +63,24 @@ pub extern "C" fn alpha_dispatch(op: u32) -> u32 {
                 2 => app
                     .restore(std::str::from_utf8(&bytes).map_err(|_| "invalid storage text")?)
                     .map_err(|e| e.to_string())?,
-                3 => app
-                    .route(std::str::from_utf8(&bytes).map_err(|_| "invalid route text")?)
-                    .map_err(|e| e.to_string())?,
+                3 => {
+                    let request: serde_json::Value =
+                        serde_json::from_slice(&bytes).map_err(|_| "invalid route request")?;
+                    let map = request.as_object().ok_or("invalid route request")?;
+                    if map.len() != 2 {
+                        return Err("unexpected route request fields".into());
+                    }
+                    let route = map
+                        .get("route")
+                        .and_then(|v| v.as_str())
+                        .ok_or("route required")?;
+                    let params = map
+                        .get("params")
+                        .ok_or("route parameters required")?
+                        .clone();
+                    app.route_with_params(route, params)
+                        .map_err(|e| e.to_string())?;
+                }
                 _ => return Err("unknown browser command".into()),
             }
         }

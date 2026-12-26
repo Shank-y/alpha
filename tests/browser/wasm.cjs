@@ -38,7 +38,9 @@ async function load(file){
  assert.match(after.app.snapshot,/"count":9223372036854775807/);
  assert.equal(JSON.parse(after.app.snapshot).name,"🧪");
  assert.equal(note.call(2,'{"wrong":true}').ok,false);
- assert.equal(note.call(3,"unknown").ok,false);
+ const route=note.call(3,JSON.stringify({route:"notes",params:{tab:"work"}}));
+ assert.deepEqual(route.app.params,{tab:"work"});
+ assert.equal(note.call(3,JSON.stringify({route:"unknown",params:{}})).ok,false);
  assert.equal(note.call(1,'{"key":"name","value":"x","extra":1}').ok,false);
  console.log("Real Rust WebAssembly ABI: moves, exact i64, overflow atomicity, Unicode, restore and invalid event checks PASS");
 })().catch(e=>{console.error(e);process.exitCode=1;});

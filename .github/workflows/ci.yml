@@ -99,7 +99,7 @@ jobs:
       - name: Lint host adapter on Windows
         run: cargo clippy --locked --all-targets --features host -- -D warnings
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Test browser contracts and exact Alpha runtime
