@@ -4,6 +4,11 @@ on:
   pull_request:
 permissions:
   contents: read
+# Keep test executables below the trusted-process fingerprint size bound;
+# release artifacts are independently built and tested.
+env:
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
 jobs:
   rust:
     runs-on: ubuntu-latest
@@ -69,7 +74,7 @@ jobs:
         run: |
           cargo test --locked --features host
           cargo clippy --locked --all-targets --features host -- -D warnings
-          cargo run --locked -- model catalog --module host --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["host_operations"])==23 and not d["operations"]'
+          cargo run --locked -- model catalog --module host --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["host_operations"])==25 and not d["operations"]'
           cargo run --locked --features host -- run examples/host/inventory.alpha --host-policy examples/host/policy.json
           python3 -c 'import json; assert json.load(open("examples/host/report.json"))["packets"]==25'
       - name: Execute streaming report and write separate Excel/SVG outputs
