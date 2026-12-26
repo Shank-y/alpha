@@ -56,7 +56,7 @@ The command alpha export core|model|project|web INPUT NEW_OUTPUT creates
 checked portable IR or static HTML and reports SHA-256. Existing CLI
 commands remain: run, model, project test/check/build, app build, server serve,
 and package. Linux/Windows CI creates named preview archives containing the
-matching native CLI (host/browser enabled), browser Wasm runtime, an example
+matching native CLI (server/browser enabled), browser Wasm runtime, an example
 locked package, toolchain metadata and SHA-256 for all files. It performs a
 pinned archive install and version smoke check. These are CI artifacts, not
 automatically published public releases or bit-identical binaries across OSes.

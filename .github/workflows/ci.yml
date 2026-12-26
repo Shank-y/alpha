@@ -183,7 +183,7 @@ jobs:
       - name: Build versioned native CLI and Wasm runtime
         shell: bash
         run: |
-          cargo build --locked --release --features host,browser
+          cargo build --locked --release --features server,browser
           rustup target add wasm32-unknown-unknown
           cargo build --locked --release --target wasm32-unknown-unknown --lib --features browser
           mkdir -p target/release-preview
