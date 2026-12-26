@@ -1,0 +1,61 @@
+//! Build a self-contained HTML document; only the generic DOM adapter is JavaScript.
+use crate::{
+    app::App,
+    core::{bytecode, ir::Program},
+    Diagnostic,
+};
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for c in bytes.chunks(3) {
+        let n = (u32::from(c[0]) << 16)
+            | (u32::from(*c.get(1).unwrap_or(&0)) << 8)
+            | u32::from(*c.get(2).unwrap_or(&0));
+        for i in 0..4 {
+            out.push(if i > c.len() {
+                '='
+            } else {
+                ALPHABET[((n >> (18 - i * 6)) & 63) as usize] as char
+            });
+        }
+    }
+    out
+}
+pub fn build(program: Program, wasm: &[u8], storage: bool) -> Result<String, Diagnostic> {
+    if wasm.len() > 4_194_304 || !wasm.starts_with(b"\0asm\x01\0\0\0") {
+        return Err(Diagnostic::new(
+            1,
+            "expected a version-1 Alpha browser Wasm module",
+        ));
+    }
+    let data = bytecode::encode(&program)?;
+    if data.len() > 4_194_304 {
+        return Err(Diagnostic::new(
+            1,
+            "compiled app exceeds browser input limit",
+        ));
+    }
+    let app = App::new(program)?;
+    if storage && !app.storage_allowed() {
+        return Err(Diagnostic::new(1, "--storage requires APP_VALIDATE"));
+    }
+    // Program identity isolates persisted versions. This is not a cryptographic boundary.
+    let hash = data.iter().fold(0xcbf29ce484222325u64, |h, b| {
+        (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+    });
+    let config = serde_json::json!({"storage":if storage{Some(format!("alpha.app.v1.{hash:016x}"))}else{None}});
+    Ok(format!(
+        r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Alpha application</title><style>body{{font:16px system-ui;margin:1rem auto;padding:0 1rem;max-width:54rem;color:#182435}}.alpha-column,.alpha-section,.alpha-form{{display:flex;flex-direction:column;gap:.5rem}}.alpha-row{{display:flex;flex-wrap:wrap;gap:.5rem}}button,input,select{{font:inherit;padding:.5rem;min-height:2.5rem}}button{{cursor:pointer}}button:disabled{{cursor:default}}.alpha-field{{display:flex;flex-direction:column;gap:.25rem}}#alpha-error,.alpha-field-error{{color:#a21b1b}}p,h2{{margin:.25rem 0}}</style></head>
+<body><main id="alpha-root" aria-label="Alpha application"></main><p id="alpha-error" role="alert"></p>
+<script id="alpha-config" type="application/json">{config}</script>
+<script id="alpha-program" type="application/octet-stream">{}</script>
+<script id="alpha-wasm" type="application/octet-stream">{}</script>
+<script>{}</script></body></html>"#,
+        base64(&data),
+        base64(wasm),
+        include_str!("browser.js")
+    ))
+}

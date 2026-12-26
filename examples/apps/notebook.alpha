@@ -1,0 +1,47 @@
+Program "Alpha interactive notebook"
+
+Function APP_INIT returns Map
+    Return {"route":"home","name":"","done":false,"category":"personal","items":[],"error":"","count":9007199254740992}
+
+Function APP_ROUTES returns List
+    Return ["home","notes"]
+
+Function APP_VALIDATE with state as Map returns Boolean
+    Let schema is {"record":{"route":{"enum":["home","notes"]},"name":"TEXT","done":"BOOLEAN","category":{"enum":["personal","work"]},"items":{"list":{"record":{"name":"TEXT","done":"BOOLEAN","category":"TEXT"}}},"error":"TEXT","count":"INTEGER"}}
+    Return check_schema(state,schema).ok
+
+Function APP_UPDATE with state as Map, event as Map returns Map
+    Choose event.action
+        When "route"
+            Set state.route to event.value
+        When "name"
+            Set state.name to event.value
+            Set state.error to ""
+        When "done"
+            Set state.done to event.value
+        When "category"
+            Set state.category to event.value
+        When "submit"
+            If length(state.name) is 0
+                Set state.error to "Enter a note"
+            Else
+                Set state.items to append(state.items,{"name":state.name,"done":state.done,"category":state.category})
+                Set state.name to ""
+                Set state.error to ""
+        When "increment"
+            Set state.count to state.count plus 1
+        Otherwise
+            Fail "Unknown action"
+    Return state
+
+Function APP_VIEW with state as Map returns Map
+    Let children is [{"kind":"heading","text":"Notebook"},{"kind":"link","key":"home","label":"Home","route":"home"},{"kind":"link","key":"notes","label":"Notes","route":"notes"}]
+    If state.route is "home"
+        Let fields is [{"kind":"input","key":"name","label":"Note","action":"name","value":state.name,"error":state.error},{"kind":"checkbox","key":"done","label":"Complete","action":"done","value":state.done},{"kind":"select","key":"category","label":"Category","action":"category","value":state.category,"options":[{"label":"Personal","value":"personal"},{"label":"Work","value":"work"}]},{"kind":"submit","key":"add","label":"Add note"}]
+        Set children to append(children,{"kind":"form","key":"form","label":"New note","action":"submit","children":fields})
+    Else
+        For each item in state.items
+            Set children to append(children,{"kind":"text","text":item.name plus " / " plus item.category plus " / " plus text(item.done)})
+    Set children to append(children,{"kind":"status","text":text(state.count)})
+    Set children to append(children,{"kind":"button","label":"Increment","key":"increment","action":"increment"})
+    Return {"kind":"column","children":children}

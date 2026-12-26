@@ -1,5 +1,6 @@
 //! Host-independent interactive application model. Application actions and
 //! view calculations execute on the same Alpha Core VM, including in Wasm.
+pub mod bundle;
 use crate::{
     core::{
         self,
