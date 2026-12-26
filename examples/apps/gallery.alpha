@@ -1,0 +1,30 @@
+Program "Phase 3 UI gallery"
+Function APP_INIT returns Map
+    Return {"route":"home","route_params":{},"dialog":false,"ticks":0,"timer":false}
+Function APP_ROUTES returns List
+    Return ["home","gallery"]
+Function APP_UPDATE with state as Map,event as Map returns Map
+    Choose event.action
+        When "route"
+            Set state.route to event.value
+            Set state.route_params to event.params
+        When "open"
+            Set state.dialog to true
+        When "close"
+            Set state.dialog to false
+        When "timing"
+            Set state.timer to true
+        When "tick"
+            Set state.ticks to state.ticks plus 1
+            Set state.timer to false
+        Otherwise
+            Fail "Unknown"
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Let cells is [{"kind":"table_header","children":[{"kind":"text","text":"Item"}]},{"kind":"table_header","children":[{"kind":"text","text":"Qty"}]}]
+    Let values is [{"kind":"table_cell","children":[{"kind":"text","text":"Rice"}]},{"kind":"table_cell","children":[{"kind":"text","text":"2"}]}]
+    Let table is {"kind":"table","label":"Inventory","children":[{"kind":"table_head","children":[{"kind":"table_row","children":cells}]},{"kind":"table_body","children":[{"kind":"table_row","children":values}]}]}
+    Let content is [{"kind":"heading","level":1,"text":"UI gallery"},{"kind":"anchor","key":"gallery","label":"Gallery route","route":"gallery","params":{"tab":"media"}},{"kind":"list","children":[{"kind":"item","children":[{"kind":"text","text":"First"}]},{"kind":"item","children":[{"kind":"text","text":"Second"}]}]},table,{"kind":"image","mime":"image/png","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGPgSYkiCTGMahjVMHw1AAAXK8oB2+83uQAAAABJRU5ErkJggg==","alt":"Teal color swatch","style":{"width":64}},{"kind":"audio","mime":"audio/wav","data":"UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==","label":"Silent test clip"},{"kind":"button","key":"open","label":"Open details","action":"open"},{"kind":"dialog","key":"detail","label":"Details","action":"close","open":state.dialog,"children":[{"kind":"text","text":"Details text"}]},{"kind":"button","key":"timing","label":"Start timer","action":"timing"},{"kind":"status","text":"Ticks: " plus text(state.ticks)}]
+    If state.timer
+        Set content to append(content,{"kind":"timer","key":"tick","action":"tick","interval_ms":250})
+    Return {"kind":"column","children":content,"style":{"display":"grid","columns":2,"compact":{"columns":1},"gap":12,"padding":12}}

@@ -87,6 +87,25 @@ struct Tree {
     controls: BTreeMap<String, Control>,
     keys: BTreeSet<String>,
     nodes: usize,
+    open_dialogs: usize,
+    timers: usize,
+}
+fn valid_child(parent: &str, child: &Value) -> Result<(), Diagnostic> {
+    let child_kind = text(attr(mapping(child)?, "kind")?)?;
+    let valid = match parent {
+        "list" => child_kind == "item",
+        "table" => matches!(child_kind, "table_head" | "table_body"),
+        "table_head" | "table_body" => child_kind == "table_row",
+        "table_row" => matches!(child_kind, "table_header" | "table_cell"),
+        _ => !matches!(
+            child_kind,
+            "item" | "table_head" | "table_body" | "table_row" | "table_header" | "table_cell"
+        ),
+    };
+    if !valid {
+        return Err(bad("invalid semantic child node"));
+    }
+    Ok(())
 }
 impl Tree {
     fn render(
@@ -116,13 +135,31 @@ impl Tree {
         let m = mapping(v)?;
         let kind = text(attr(m, "kind")?)?;
         let allowed: &[&str] = match kind {
-            "column" | "row" | "section" => &["kind", "children", "label", "key"],
+            "column" | "row" | "section" | "list" | "item" | "table" | "table_head"
+            | "table_body" | "table_row" | "table_header" | "table_cell" => {
+                &["kind", "children", "label", "key"]
+            }
+            "image" => &["kind", "mime", "data", "alt"],
+            "audio" | "video" => &["kind", "mime", "data", "label"],
+            "dialog" => &[
+                "kind", "key", "label", "action", "payload", "open", "children",
+            ],
+            "timer" => &["kind", "key", "action", "interval_ms", "repeat", "payload"],
             "form" => &[
                 "kind", "children", "key", "label", "action", "disabled", "payload",
             ],
-            "heading" | "text" => &["kind", "text"],
+            "heading" => &["kind", "text", "level"],
+            "text" => &["kind", "text"],
             "status" => &["kind", "text", "status"],
-            "button" => &["kind", "key", "label", "action", "disabled", "payload"],
+            "button" => &[
+                "kind",
+                "key",
+                "label",
+                "action",
+                "disabled",
+                "payload",
+                "accessible_label",
+            ],
             "submit" => &["kind", "key", "label", "disabled"],
             "input" => &[
                 "kind",
@@ -140,7 +177,7 @@ impl Tree {
             "select" => &[
                 "kind", "key", "label", "action", "disabled", "value", "options",
             ],
-            "link" => &["kind", "key", "label", "route", "params", "disabled"],
+            "link" | "anchor" => &["kind", "key", "label", "route", "params", "disabled"],
             _ => return Err(bad(format!("unknown view kind {kind}"))),
         };
         if m.keys()
@@ -154,9 +191,54 @@ impl Tree {
                 if !matches!(status, "" | "ready" | "loading" | "error" | "empty") {
                     return Err(bad("invalid status kind"));
                 }
-                return Ok(json!({"kind":kind,"text":text(attr(m,"text")?)?,"status":status}));
+                let level = if kind == "heading" {
+                    match m.get("level") {
+                        None => 2,
+                        Some(Value::Integer(n)) if (1..=6).contains(n) => *n,
+                        _ => return Err(bad("invalid heading level")),
+                    }
+                } else {
+                    2
+                };
+                return Ok(
+                    json!({"kind":kind,"text":text(attr(m,"text")?)?,"status":status,"level":level}),
+                );
             }
-            "column" | "row" | "section" => {
+            "image" | "audio" | "video" => {
+                let mime = text(attr(m, "mime")?)?;
+                let data = text(attr(m, "data")?)?;
+                let valid = match kind {
+                    "image" => matches!(
+                        mime,
+                        "image/png" | "image/jpeg" | "image/webp" | "image/gif"
+                    ),
+                    "audio" => matches!(mime, "audio/mpeg" | "audio/ogg" | "audio/wav"),
+                    _ => matches!(mime, "video/mp4" | "video/webm"),
+                };
+                if !valid
+                    || data.is_empty()
+                    || data.len() > 160_000
+                    || data.len() % 4 != 0
+                    || !data
+                        .bytes()
+                        .all(|x| x.is_ascii_alphanumeric() || matches!(x, b'+' | b'/' | b'='))
+                    || data.trim_end_matches('=').contains('=')
+                    || data.len() - data.trim_end_matches('=').len() > 2
+                {
+                    return Err(bad("invalid bounded embedded media"));
+                }
+                let title = if kind == "image" {
+                    text(attr(m, "alt")?)?
+                } else {
+                    label(m)?
+                };
+                if title.trim().is_empty() {
+                    return Err(bad("media requires a meaningful label"));
+                }
+                return Ok(json!({"kind":kind,"mime":mime,"data":data,"label":title}));
+            }
+            "column" | "row" | "section" | "list" | "item" | "table" | "table_head"
+            | "table_body" | "table_row" | "table_header" | "table_cell" => {
                 let component_key = optional_text(m, "key")?;
                 if !component_key.is_empty()
                     && (!id(component_key) || !self.keys.insert(component_key.into()))
@@ -165,6 +247,7 @@ impl Tree {
                 }
                 let mut children = Vec::new();
                 for child in list(attr(m, "children")?)? {
+                    valid_child(kind, child)?;
                     children.push(self.render(child, depth + 1, in_form, inherited_disabled)?);
                 }
                 return Ok(
@@ -180,10 +263,18 @@ impl Tree {
         if !id(key) || !self.keys.insert(key.into()) {
             return Err(bad("invalid or duplicate control key"));
         }
-        let title = label(m)?;
-        let disabled = inherited_disabled || optional_bool(m, "disabled")?;
+        let title = if kind == "timer" { "" } else { label(m)? };
+        let open = kind == "dialog" && optional_bool(m, "open")?;
+        if kind == "dialog" && open {
+            if in_form || self.open_dialogs > 0 {
+                return Err(bad("only one open dialog outside forms is allowed"));
+            }
+            self.open_dialogs += 1;
+        }
+        let disabled =
+            inherited_disabled || optional_bool(m, "disabled")? || (kind == "dialog" && !open);
         let readonly = kind == "input" && optional_bool(m, "readonly")?;
-        let action = if kind == "link" {
+        let action = if matches!(kind, "link" | "anchor") {
             "route"
         } else if kind == "submit" {
             "submit"
@@ -236,16 +327,45 @@ impl Tree {
                 out["value"] = json!(selected);
                 out["options"] = json!(display);
             }
-            "link" => {
+            "button" => {
+                out["accessible_label"] = json!(optional_text(m, "accessible_label")?);
+            }
+            "timer" => {
+                self.timers += 1;
+                if self.timers > 8 {
+                    return Err(bad("timer count limit"));
+                }
+                let interval = match attr(m, "interval_ms")? {
+                    Value::Integer(n) if (100..=60_000).contains(n) => *n,
+                    _ => return Err(bad("timer interval outside 100–60000 ms")),
+                };
+                out["interval_ms"] = json!(interval);
+                out["repeat"] = json!(optional_bool(m, "repeat")?);
+            }
+            "dialog" => {
+                let mut children = Vec::new();
+                if open {
+                    for child in list(attr(m, "children")?)? {
+                        valid_child(kind, child)?;
+                        children.push(self.render(child, depth + 1, false, disabled)?);
+                    }
+                }
+                out["open"] = json!(open);
+                out["children"] = json!(children);
+            }
+            "link" | "anchor" => {
                 payload = Value::text(text(attr(m, "route")?)?);
                 if let Some(p) = m.get("params") {
                     validate_params(p)?;
                     params = p.clone();
                 }
+                out["route"] = json!(text(&payload)?);
+                out["params"] = to_json(&params);
             }
             "form" => {
                 let mut children = Vec::new();
                 for child in list(attr(m, "children")?)? {
+                    valid_child(kind, child)?;
                     children.push(self.render(child, depth + 1, true, disabled)?);
                 }
                 out["children"] = json!(children);
@@ -443,12 +563,15 @@ impl App {
         )?
         .return_value;
         let mut tree = Tree::default();
+        valid_child("root", &tree_value)?;
         let view = tree.render(&tree_value, 0, false, false)?;
         if view.to_string().len() > MAX_VIEW {
             return Err(bad("rendered view size limit"));
         }
         for c in tree.controls.values() {
-            if c.kind == "link" && !self.routes.contains(text(&c.payload)?) {
+            if matches!(c.kind.as_str(), "link" | "anchor")
+                && !self.routes.contains(text(&c.payload)?)
+            {
                 return Err(bad("link references unknown route"));
             }
         }
@@ -519,7 +642,7 @@ impl App {
                 c.payload
             }
         };
-        if c.kind == "link"
+        if matches!(c.kind.as_str(), "link" | "anchor")
             && !mapping(&c.params)?.is_empty()
             && !mapping(&self.state)?.contains_key("route_params")
         {

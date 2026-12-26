@@ -18,7 +18,7 @@ Show factorial(6)
 
 ## Start here: try Alpha with your AI
 
-**Alpha v0.9 is a developer preview.** Anyone can try it for free from this
+**Alpha v0.10 is a developer preview.** Anyone can try it for free from this
 public repository. You do not need an Alpha account or an AI API key. You do
 need Git and Rust/Cargo 1.80 or newer to run the compiler; your AI needs access
 to the repository and a terminal if it is going to test its own code.
@@ -226,6 +226,14 @@ cargo run --locked -- ai validate core examples/inventory.alpha
 exact contracts with compiler-generated compact examples, structured diagnostics
 and safe revision-checked patch output. The 122-address catalog is offline and
 model-independent; the token-saving target still needs a measured comparison.
+
+## Responsive UI and semantic design (v0.10)
+
+Alpha view nodes accept checked style maps, responsive grid/flex layouts and
+reusable styles. Semantic lists/tables/media, native navigation, dialogs, timer
+events, contrast checks and reduced-motion animations are available. See
+[Phase 3 responsive design](docs/phase3-responsive-ui.md) and the
+[styled Alpha game](examples/apps/tictactoe-styled.alpha).
 
 ## Interactive web apps (v0.9)
 

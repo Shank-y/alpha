@@ -50,3 +50,51 @@ fn style_rejects_arbitrary_css() {
         assert!(with_view(&v).is_err(), "{style}");
     }
 }
+
+#[test]
+fn bounded_semantics_and_timer_events() {
+    let src = include_str!("../examples/apps/gallery.alpha");
+    let mut a = App::new(core::compile(src).unwrap()).unwrap();
+    assert!(!a.response()["view"]["children"][7]["open"]
+        .as_bool()
+        .unwrap());
+    a.dispatch("open", serde_json::Value::Null).unwrap();
+    assert!(a.response()["view"]["children"][7]["open"]
+        .as_bool()
+        .unwrap());
+    a.dispatch("detail", serde_json::Value::Null).unwrap();
+    a.dispatch("timing", serde_json::Value::Null).unwrap();
+    a.dispatch("tick", serde_json::Value::Null).unwrap();
+    assert!(a.dispatch("tick", serde_json::Value::Null).is_err());
+    a.dispatch("gallery", serde_json::Value::Null).unwrap();
+    assert_eq!(a.response()["route"], "gallery");
+    assert_eq!(a.response()["params"]["tab"], "media");
+    let state: serde_json::Value = serde_json::from_str(&a.snapshot()).unwrap();
+    assert_eq!(state["ticks"], 1);
+    for view in [
+        r#"{"kind":"image","mime":"image/svg+xml","data":"AAAA","alt":"bad"}"#,
+        r#"{"kind":"image","mime":"image/png","data":"AAAA","alt":""}"#,
+        r#"{"kind":"audio","mime":"audio/wav","data":"http://bad","label":"bad"}"#,
+        r#"{"kind":"list","children":[{"kind":"text","text":"bad"}]}"#,
+        r#"{"kind":"table_row","children":[]}"#,
+        r#"{"kind":"timer","key":"t","action":"go","interval_ms":1}"#,
+        r#"{"kind":"anchor","key":"x","label":"X","route":"unknown"}"#,
+        r##"{"kind":"text","text":"low contrast","style":{"background":"#FFFFFF","color":"#EEEEEE"}}"##,
+    ] {
+        assert!(with_view(view).is_err(), "{view}");
+    }
+}
+#[test]
+fn styled_game_retains_alpha_logic() {
+    let game = include_str!("../examples/apps/tictactoe-styled.alpha");
+    let mut a = App::new(core::compile(game).unwrap()).unwrap();
+    a.dispatch("cell-0", serde_json::Value::Null).unwrap();
+    let snapshot: serde_json::Value = serde_json::from_str(&a.snapshot()).unwrap();
+    assert_eq!(snapshot["board"][0], "X");
+    assert_eq!(snapshot["board"][4], "O");
+    let r = a.response();
+    assert_eq!(
+        r["view"]["children"][4]["style"]["base"]["grid-template-columns"],
+        "repeat(3,minmax(0,1fr))"
+    );
+}

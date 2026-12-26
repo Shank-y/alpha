@@ -55,6 +55,7 @@ fn normalize(v: &Value) -> Result<BTreeMap<String, String>, Diagnostic> {
             "gap" => ("gap", px(value, 0, 128)?),
             "padding" => ("padding", px(value, 0, 256)?),
             "margin" => ("margin", px(value, 0, 256)?),
+            "margin_inline" => ("margin-inline", choice(value, &["auto"])?),
             "width" => ("width", dimension(value)?),
             "height" => ("height", dimension(value)?),
             "min_width" => ("min-width", dimension(value)?),
@@ -147,6 +148,37 @@ fn normalize(v: &Value) -> Result<BTreeMap<String, String>, Diagnostic> {
     }
     Ok(out)
 }
+fn luminance(s: &str) -> Option<f64> {
+    if s.len() != 7 || !s.starts_with('#') {
+        return None;
+    }
+    let rgb = (1..7)
+        .step_by(2)
+        .map(|i| {
+            u8::from_str_radix(&s[i..i + 2], 16).ok().map(|v| {
+                let c = f64::from(v) / 255.0;
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some(0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2])
+}
+fn contrast(style: &BTreeMap<String, String>) -> Result<(), Diagnostic> {
+    let colors = style
+        .get("color")
+        .and_then(|s| luminance(s))
+        .zip(style.get("background-color").and_then(|s| luminance(s)));
+    if let Some((a, b)) = colors {
+        if (a.max(b) + 0.05) / (a.min(b) + 0.05) < 4.5 {
+            return Err(bad("explicit foreground/background contrast below 4.5:1"));
+        }
+    }
+    Ok(())
+}
 pub(super) fn checked(v: &Value) -> Result<Json, Diagnostic> {
     let m = mapping(v)?;
     let base = Value::map(
@@ -155,10 +187,16 @@ pub(super) fn checked(v: &Value) -> Result<Json, Diagnostic> {
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect(),
     );
-    let mut result = json!({"base":normalize(&base)?});
+    let base = normalize(&base)?;
+    contrast(&base)?;
+    let mut result = json!({"base":base});
     for variant in ["compact", "wide"] {
         if let Some(v) = m.get(variant) {
-            result[variant] = json!(normalize(v)?);
+            let normalized = normalize(v)?;
+            let mut combined = base.clone();
+            combined.extend(normalized.clone());
+            contrast(&combined)?;
+            result[variant] = json!(normalized);
         }
     }
     Ok(result)

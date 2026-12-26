@@ -13,6 +13,22 @@
   const css=document.createElement("style");
   document.head.append(css);
   let styleRules=[];
+  const timers=new Map();
+  let requestedTimers=new Map(), openDialog=null, dialogOpener=null;
+  function reconcileTimers(){
+    for(const [key,t] of timers) {
+      const next=requestedTimers.get(key);
+      if(!next || next.interval_ms!==t.interval_ms || next.repeat!==t.repeat){
+        clearTimeout(t.handle);clearInterval(t.handle);timers.delete(key);
+      }
+    }
+    for(const [key,n] of requestedTimers){
+      if(timers.has(key))continue;
+      const tick=()=>{if(timers.has(key))send(key,null)};
+      const handle=n.repeat?setInterval(tick,n.interval_ms):setTimeout(tick,n.interval_ms);
+      timers.set(key,{handle,interval_ms:n.interval_ms,repeat:n.repeat});
+    }
+  }
   function styled(el,n){
     if(!n.style)return el;
     const name="alpha-style-"+styleRules.length;
@@ -47,8 +63,10 @@
   }
   function node(n) {
     const kind=n.kind;
-    if (["column","row","section","form"].includes(kind)) {
-      const el=element(kind==="form"?"form":kind==="section"?"section":"div","alpha-"+kind);
+    const semantic={list:"ul",item:"li",table:"table",table_head:"thead",table_body:"tbody",table_row:"tr",table_header:"th",table_cell:"td"};
+    if (["column","row","section","form"].includes(kind)||Object.hasOwn(semantic,kind)) {
+      const el=element(semantic[kind]||(kind==="form"?"form":kind==="section"?"section":"div"),"alpha-"+kind);
+      if(kind==="table_header")el.scope="col";
       if(n.label) el.setAttribute("aria-label",n.label);
       if(n.key && kind!=="form") el.id="alpha-component-"+n.key;
       if(kind==="form"){
@@ -59,15 +77,48 @@
       return styled(el,n);
     }
     if(["heading","text","status"].includes(kind)){
-      const el=element(kind==="heading"?"h2":"p","alpha-"+kind,n.text);
+      const el=element(kind==="heading"?"h"+(n.level||2):"p","alpha-"+kind,n.text);
       if(kind==="status"){el.setAttribute("role",n.status==="error"?"alert":"status");if(n.status==="loading")el.setAttribute("aria-busy","true");}
       return styled(el,n);
     }
     if(["button","link","submit"].includes(kind)){
       const el=element("button","alpha-"+kind,n.label);
       el.type=kind==="submit"?"submit":"button";
+      if(n.accessible_label)el.setAttribute("aria-label",n.accessible_label);
       el.id="alpha-control-"+n.key; el.disabled=n.disabled;
       if(kind!=="submit") el.addEventListener("click",()=>send(n.key,null));
+      return styled(el,n);
+    }
+    if(kind==="anchor"){
+      const el=element("a","alpha-anchor",n.label);
+      el.id="alpha-control-"+n.key;
+      el.href="#"+hashFor({route:n.route,params:n.params});
+      if(n.disabled){el.setAttribute("aria-disabled","true");el.tabIndex=-1;el.removeAttribute("href");}
+      el.addEventListener("click",e=>{e.preventDefault();if(!n.disabled)send(n.key,null);});
+      return styled(el,n);
+    }
+    if(kind==="timer"){
+      const el=element("span","alpha-timer");el.hidden=true;
+      if(!n.disabled)requestedTimers.set(n.key,n);
+      return el;
+    }
+    if(["image","audio","video"].includes(kind)){
+      const el=element(kind==="image"?"img":kind,"alpha-"+kind);
+      el.src="data:"+n.mime+";base64,"+n.data;
+      if(kind==="image"){el.alt=n.label;el.loading="lazy";}
+      else{el.controls=true;el.preload="metadata";el.setAttribute("aria-label",n.label);}
+      return styled(el,n);
+    }
+    if(kind==="dialog"){
+      const el=element("dialog","alpha-dialog");
+      el.id="alpha-control-"+n.key;el.setAttribute("aria-label",n.label);
+      for(const child of n.children)el.append(node(child));
+      if(n.open){
+        openDialog=el;
+        el.addEventListener("cancel",e=>{e.preventDefault();send(n.key,null);});
+        const close=element("button","alpha-dialog-close","Close");
+        close.type="button";close.addEventListener("click",()=>send(n.key,null));el.append(close);
+      }
       return styled(el,n);
     }
     if(["input","checkbox","select"].includes(kind)){
@@ -96,13 +147,20 @@
     let start=null,end=null;
     try {start=active.selectionStart;end=active.selectionEnd;} catch(_){}
     styleRules=[];
+    requestedTimers=new Map();
+    const wasDialog=!!openDialog;openDialog=null;
     root.replaceChildren(node(view));
+    reconcileTimers();
+    if(openDialog){if(!wasDialog)dialogOpener=id;openDialog.showModal();}
+    else if(wasDialog && dialogOpener){document.getElementById(dialogOpener)?.focus({preventScroll:true});dialogOpener=null;}
     css.textContent=styleRules.join("\n");
     if(id && id.startsWith("alpha-control-")){
       const replacement=document.getElementById(id);
-      if(replacement && !replacement.disabled){
+      if(replacement && !replacement.disabled && replacement.getAttribute("aria-disabled")!=="true" && (!openDialog || openDialog.contains(replacement))){
         replacement.focus({preventScroll:true});
         if(start!==null)try {replacement.setSelectionRange(start,end);}catch(_){}
+      } else if(!openDialog && !wasDialog && replacement){
+        root.querySelector("button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]")?.focus({preventScroll:true});
       }
     }
   }
