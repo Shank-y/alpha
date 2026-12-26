@@ -87,10 +87,9 @@ module local/stock stock.alpha
 test stock-test.alpha
 ```
 
-From this checkout:
+The bundled example already has a committed lock. From this checkout:
 
 ```sh
-cargo run --locked -- project lock examples/project/alpha.project
 cargo run --locked -- project check examples/project/alpha.project
 cargo run --locked -- project test examples/project/alpha.project
 cargo run --locked -- project run examples/project/alpha.project
@@ -100,7 +99,7 @@ cargo run --locked -- model run project.alm
 cargo run --locked -- execute project.alc
 ```
 
-Expected project output 70. Lock creation refuses existing files; after reviewing
+Expected project output 70. For a new project, run `alpha project lock MANIFEST` first. Lock creation refuses existing files; after reviewing
 an intentional change, move the old lock and regenerate. Normal build/run/check
 refuse stale/missing locks. All project tests execute offline using standard
 VM limits and no host. Project-specific source-file diagnostics currently

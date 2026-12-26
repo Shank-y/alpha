@@ -2,6 +2,8 @@
 
 Alpha is a structured, declarative and procedural English-style language. The general-purpose core is separate from the experimental web grammar. It describes programs, not one preconfigured output.
 
+For the v0.8 additions (schemas, defaults, callable references, restricted recovery and local projects), see [Phase 1 foundation](phase1-foundation.md). The v0.6 baseline below remains compatible.
+
 ## 1. Lexical rules and declaration context
 
 - Command words are ASCII case-insensitive and resolved through the original five-bit binary word identity dictionary. Identifiers begin with an ASCII letter or underscore and continue with letters, digits or underscores. Identifiers are uppercased internally. Core reserved words cannot be ordinary identifiers; contextual builtin names remain usable as variables but are reserved as function names; web-domain words such as NAME or COLOR remain usable in core identifier positions. TEXT is contextual: a type, a conversion function or a web component.

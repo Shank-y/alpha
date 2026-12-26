@@ -72,6 +72,18 @@ jobs:
           cargo run --locked -- model catalog --module host --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["host_operations"])==11 and not d["operations"]'
           cargo run --locked --features host -- run examples/host/inventory.alpha --host-policy examples/host/policy.json
           python3 -c 'import json; assert json.load(open("examples/host/report.json"))["packets"]==25'
+      - name: Verify locked project and compiled execution
+        run: |
+          cargo run --locked -- project check examples/project/alpha.project
+          cargo run --locked -- project test examples/project/alpha.project
+          cargo run --locked -- project run examples/project/alpha.project > project-source.txt
+          cargo run --locked -- project model examples/project/alpha.project project.alm
+          cargo run --locked -- project build examples/project/alpha.project project.alc
+          cargo run --locked -- model run project.alm > project-model.txt
+          cargo run --locked -- execute project.alc > project-portable.txt
+          diff project-source.txt project-model.txt
+          diff project-source.txt project-portable.txt
+          grep -Fx '70' project-portable.txt
       - name: Verify offline AI guide and exact discovery
         run: |
           cargo run --locked -- ai guide | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["root"]=="ALPHA" and "compact_example" in d'
