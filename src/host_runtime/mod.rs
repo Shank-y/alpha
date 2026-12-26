@@ -1,5 +1,5 @@
 //! Opt-in host adapter. Alpha code receives aliases, never unbounded paths, URLs, SQL or credentials.
-mod formats;
+pub(crate) mod formats;
 mod sqlite;
 use crate::core::{host::Host, ir::Builtin, value::Value};
 use serde::Deserialize;

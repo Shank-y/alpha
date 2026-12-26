@@ -1,0 +1,9 @@
+Program "Alpha HTTP service"
+Function hello with request as Map returns Map
+    Return {"status":200,"body":{"hello":request.params.name,"query":request.query}}
+Function echo with request as Map returns Map
+    Return {"status":201,"body":request.body}
+Function account with request as Map returns Map
+    Return {"status":200,"body":{"identity":request.identity}}
+Function denied_host with request as Map returns Map
+    Return {"status":200,"body":host_read_text("not_granted")}

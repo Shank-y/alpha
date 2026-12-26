@@ -112,7 +112,7 @@ fn check_json_integers(s: &str) -> Result<()> {
     }
     Ok(())
 }
-pub(super) fn parse_json(s: &str) -> Result<Value> {
+pub(crate) fn parse_json(s: &str) -> Result<Value> {
     if s.len() > MAX_BYTES {
         return Err("JSON exceeds host byte limit".into());
     }
@@ -145,7 +145,7 @@ fn to_json_value(v: &Value, depth: usize) -> Result<Json> {
         ),
     })
 }
-pub(super) fn to_json(v: &Value) -> Result<Value> {
+pub(crate) fn to_json(v: &Value) -> Result<Value> {
     let s =
         serde_json::to_string(&to_json_value(v, 0)?).map_err(|_| "JSON serialization failed")?;
     if s.len() > MAX_BYTES {

@@ -49,3 +49,6 @@ pub mod project;
 pub mod app;
 #[cfg(all(feature = "browser", target_arch = "wasm32"))]
 mod browser_abi;
+
+#[cfg(feature = "server")]
+pub mod server;

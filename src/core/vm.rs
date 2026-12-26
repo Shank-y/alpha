@@ -91,9 +91,16 @@ struct Vm<'a> {
     input_pos: usize,
     remaining: u64,
     limits: Limits,
+    cancelled: Option<&'a std::sync::atomic::AtomicBool>,
 }
 impl Vm<'_> {
     fn charge(&mut self, n: u64) -> Result<(), String> {
+        if self
+            .cancelled
+            .is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed))
+        {
+            return Err("execution cancelled".into());
+        }
         self.remaining = self
             .remaining
             .checked_sub(n)
@@ -983,7 +990,7 @@ pub fn execute_with_host(
     limits: Limits,
     host: &mut dyn Host,
 ) -> Result<Execution, Diagnostic> {
-    execute_entry_impl(program, None, vec![], inputs, limits, host)
+    execute_entry_impl(program, None, vec![], inputs, limits, host, None)
 }
 /// Run a declared public function with typed values under the same VM and limits.
 pub fn execute_function(
@@ -991,6 +998,28 @@ pub fn execute_function(
     name: &str,
     args: Vec<Value>,
     limits: Limits,
+) -> Result<Execution, Diagnostic> {
+    execute_function_with_host(program, name, args, limits, &mut DeniedHost)
+}
+/// Embedders may supply a trusted host to a named public function.
+pub fn execute_function_with_host(
+    program: &ir::Program,
+    name: &str,
+    args: Vec<Value>,
+    limits: Limits,
+    host: &mut dyn Host,
+) -> Result<Execution, Diagnostic> {
+    execute_function_controlled(program, name, args, limits, host, None)
+}
+/// Trusted embedding cancellation flag is checked at instruction and resource charges.
+/// An in-flight external host operation remains subject to its own I/O bound.
+pub fn execute_function_controlled(
+    program: &ir::Program,
+    name: &str,
+    args: Vec<Value>,
+    limits: Limits,
+    host: &mut dyn Host,
+    cancelled: Option<&std::sync::atomic::AtomicBool>,
 ) -> Result<Execution, Diagnostic> {
     let upper = name.to_ascii_uppercase();
     if upper.starts_with("ALPHA_PRIVATE_") {
@@ -1001,7 +1030,7 @@ pub fn execute_function(
         .iter()
         .position(|f| f.name == upper)
         .ok_or_else(|| Diagnostic::new(1, format!("unknown public function {name}")))?;
-    execute_entry_impl(program, Some(id), args, &[], limits, &mut DeniedHost)
+    execute_entry_impl(program, Some(id), args, &[], limits, host, cancelled)
 }
 fn execute_entry_impl(
     program: &ir::Program,
@@ -1010,6 +1039,7 @@ fn execute_entry_impl(
     inputs: &[String],
     limits: Limits,
     host: &mut dyn Host,
+    cancelled: Option<&std::sync::atomic::AtomicBool>,
 ) -> Result<Execution, Diagnostic> {
     if program.version != ir::IR_VERSION {
         return Err(Diagnostic::new(1, "unsupported Core IR version"));
@@ -1029,6 +1059,7 @@ fn execute_entry_impl(
         input_pos: 0,
         remaining: limits.max_steps,
         limits,
+        cancelled,
     };
     for arg in &args {
         vm.validate(arg).map_err(|e| Diagnostic::new(1, e))?;

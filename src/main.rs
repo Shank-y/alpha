@@ -367,6 +367,33 @@ fn run_app(args: &[&str]) -> CliResult {
 fn run_app(_: &[&str]) -> CliResult {
     Err("interactive apps require --features browser".into())
 }
+#[cfg(feature = "server")]
+fn run_server(args: &[&str]) -> CliResult {
+    let load = |format: &str, input: &str| -> CliResult<core::ir::Program> {
+        Ok(match format {
+            "core" => core::compile(&read_source(input)?)?,
+            "model" => {
+                core::model::Document::from_compact(&fs::read_to_string(input)?)?.compile()?
+            }
+            "portable" => core::bytecode::decode(&fs::read(input)?)?,
+            _ => return Err("server format must be core, model or portable".into()),
+        })
+    };
+    match args {
+        ["check",format,input,config]=>{alpha_lang::server::Server::load(load(format,input)?,Path::new(config))?;println!("Valid Alpha server");}
+        ["serve",format,input,config,bind]=>{
+            let server=alpha_lang::server::Server::load(load(format,input)?,Path::new(config))?;
+            let bind=bind.parse()?;
+            tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(server.serve(bind))?;
+        }
+        _=>return Err("use alpha server check FORMAT INPUT CONFIG | server serve FORMAT INPUT CONFIG 127.0.0.1:PORT".into())
+    }
+    Ok(())
+}
+#[cfg(not(feature = "server"))]
+fn run_server(_: &[&str]) -> CliResult {
+    Err("server requires --features server".into())
+}
 fn run() -> CliResult {
     let args: Vec<String> = env::args().skip(1).collect();
     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice(){
@@ -393,6 +420,7 @@ fn run() -> CliResult {
         ["model",options @ ..]=>run_model(options)?,
         ["ai",options @ ..]=>alpha_lang::ai_cli::run(options)?,
         ["app",options @ ..]=>run_app(options)?,
+        ["server",options @ ..]=>run_server(options)?,
         ["build",input,output]=>{
             let program=core::compile(&read_source(input)?)?;
             let bytes=core::bytecode::encode(&program)?;

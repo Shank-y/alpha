@@ -16,7 +16,17 @@ use crate::Diagnostic;
 pub use compiler::compile;
 pub use compiler::compile_ast as compile_program;
 pub use parser::parse;
-pub use vm::{execute, execute_function, execute_with_host, Execution, Limits};
+pub use vm::{
+    execute, execute_function, execute_function_controlled, execute_function_with_host,
+    execute_with_host, Execution, Limits,
+};
+/// Validate a structural contract with the same schema checker as Core.
+pub fn check_schema(value: &value::Value, contract: &value::Value) -> Result<(), String> {
+    match schema::validate(value, contract, || Ok(()))? {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
 pub fn run(source: &str, inputs: &[String], limits: Limits) -> Result<Execution, Diagnostic> {
     execute(&compile(source)?, inputs, limits)
 }
