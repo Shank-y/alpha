@@ -192,6 +192,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
           node tests/browser/phase4.cjs target/phase4-client target/debug/alpha
+          node tests/browser/inventory.cjs target/debug/alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm
       - name: Local preview reload acceptance
         run: |
           node tests/browser/phase6.cjs target/debug/alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm

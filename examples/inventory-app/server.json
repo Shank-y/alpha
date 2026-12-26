@@ -62,6 +62,22 @@
         "record": {}
       },
       "host_policy": "host.json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/products/edit",
+      "handler": "edit_product",
+      "roles": [
+        "admin"
+      ],
+      "body_schema": {
+        "record": {
+          "sku": "TEXT",
+          "name": "TEXT",
+          "reorder": "INTEGER"
+        }
+      },
+      "host_policy": "host.json"
     }
   ],
   "identities": [

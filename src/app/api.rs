@@ -66,3 +66,28 @@ impl ApiPolicy {
         self.endpoints.is_empty()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn session_grants_are_exact_and_opt_in() {
+        let policy: ApiPolicy = serde_json::from_str(
+            r#"{"endpoints":{"login":{"method":"POST","path":"/session","session":"login"},"read":{"method":"GET","path":"/api/stock","session":"authenticated"},"logout":{"method":"DELETE","path":"/session","session":"logout"}}}"#,
+        ).unwrap();
+        assert!(policy.validate().is_ok());
+        assert!(policy.has_session());
+        for invalid in [
+            r#"{"endpoints":{"a":{"method":"GET","path":"/session","session":"login"}}}"#,
+            r#"{"endpoints":{"a":{"method":"POST","path":"/api/stock","session":"login"}}}"#,
+            r#"{"endpoints":{"a":{"method":"POST","path":"/session","session":"authenticated"}}}"#,
+            r#"{"endpoints":{"a":{"method":"GET","path":"/session","session":"logout"}}}"#,
+            r#"{"endpoints":{"a":{"method":"GET","path":"/test","session":"anything"}}}"#,
+        ] {
+            let invalid: ApiPolicy = serde_json::from_str(invalid).unwrap();
+            assert!(invalid.validate().is_err());
+        }
+        assert!(!ApiPolicy::default().has_session());
+    }
+}

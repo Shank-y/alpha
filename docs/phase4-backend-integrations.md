@@ -143,3 +143,17 @@ benchmark is implied.
 
 AI discovery: SERVER, HOST.DB.TRANSACTION, HOST.JOB, HOST.HTTP.PAGE,
 APP.STATE.API, RECIPE.HTTP_SERVER and RECIPE.HTTP_CLIENT.
+
+## Real-world inventory demonstration (separate developer preview)
+
+See [Stockroom](../examples/inventory-app/README.md) for a complete fictional
+full-stack trial. A trusted app API policy can opt in per endpoint with
+`"session":"login"` (exact POST /session), `"session":"authenticated"`
+(exact non-session path), or `"session":"logout"` (exact DELETE /session).
+The login request takes a TEXT credential, the adapter exchanges it using the
+existing Authorization header and retains the opaque returned token in its
+local memory, not in an Alpha response or persistent storage. Only the
+declared authenticated aliases receive that token. Logout clears it even if
+revocation fails. The login control uses masked `input_type:"password"`.
+Never persist access keys; session-enabled bundles reject --storage.
+This is a local developer-preview transport, not production identity or TLS.

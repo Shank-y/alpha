@@ -52,7 +52,7 @@
           if(endpoint.session==="login"){
             sessionToken=null;
             const payload=JSON.parse(n.body);
-            if(typeof payload!=="string"||!/^[!-~]{16,256}$/.test(payload))throw Error("Invalid login credential");
+            if(typeof payload!=="string"||!/^[!-~]{32,256}$/.test(payload))throw Error("Invalid login credential");
             options.headers.Authorization="Bearer "+payload;
           }else if(endpoint.session==="authenticated"||endpoint.session==="logout"){
             if(!sessionToken)throw Error("Session required");
@@ -75,7 +75,7 @@
               sessionToken=login.token;
               body=JSON.stringify({expires_in:login.expires_in});
             }
-            if(endpoint.session==="logout"||status===401)sessionToken=null;
+            if(endpoint.session==="logout"||(endpoint.session&&status===401))sessionToken=null;
           }
         }catch(e){if(endpoint?.session==="logout"||endpoint?.session==="login")sessionToken=null;status=0;body="";error=String(e.message||e).slice(0,256);}
         finally{clearTimeout(timer);}

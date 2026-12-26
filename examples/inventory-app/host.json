@@ -40,6 +40,24 @@
       "path": "inventory.sqlite",
       "mode": "execute",
       "sql": "INSERT INTO products(sku,name,qty,reorder) VALUES(?1,?2,?3,?4) ON CONFLICT(sku) DO NOTHING"
+    },
+    {
+      "alias": "update_product",
+      "path": "inventory.sqlite",
+      "mode": "execute",
+      "sql": "UPDATE products SET name=?2,reorder=?3 WHERE sku=?1"
+    },
+    {
+      "alias": "one_product",
+      "path": "inventory.sqlite",
+      "mode": "query",
+      "sql": "SELECT qty FROM products WHERE sku=?1"
+    },
+    {
+      "alias": "one_reference",
+      "path": "inventory.sqlite",
+      "mode": "query",
+      "sql": "SELECT ref FROM movements WHERE ref=?1"
     }
   ],
   "transactions": [

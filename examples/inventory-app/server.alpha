@@ -28,10 +28,25 @@ Function add_product with request as Map returns Map
         Return reply(409,{"message":"SKU already exists or demo product limit reached."})
     Return reply(201,snapshot())
 
+Function edit_product with request as Map returns Map
+    Let item is request.body
+    If not valid_code(item.sku,20) or length(item.name) is 0 or length(item.name) is above 80 or item.reorder is below 0 or item.reorder is above 1000000
+        Return reply(422,{"message":"Enter a valid SKU, name and reorder level."})
+    If host_db_execute("update_product",[item.sku,item.name,item.reorder]) is not 1
+        Return reply(404,{"message":"Product not found."})
+    Return reply(200,snapshot())
+
 Function movement with request as Map returns Map
     Let item is request.body
     If not valid_code(item.ref,40) or not valid_code(item.sku,20) or item.delta is 0 or item.delta is below -1000000 or item.delta is above 1000000
         Return reply(422,{"message":"Enter a unique reference, SKU and nonzero quantity."})
+    If length(host_db_query("one_reference",[item.ref])) is above 0
+        Return reply(409,{"message":"Movement reference already used."})
+    Let rows is host_db_query("one_product",[item.sku])
+    If length(rows) is 0
+        Return reply(404,{"message":"Product not found."})
+    If rows[0].qty plus item.delta is below 0 or rows[0].qty plus item.delta is above 1000000
+        Return reply(409,{"message":"Stock quantity would exceed allowed bounds."})
     Let result is host_db_transaction("movement",[[item.delta,item.sku],[item.ref,item.sku,item.delta,request.identity.id]])
     Return reply(201,snapshot())
 

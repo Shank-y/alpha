@@ -1,7 +1,7 @@
 Program "Stockroom | Alpha inventory"
 
 Function APP_INIT returns Map
-    Return {"secret":"","role":"","user":"","pending":"","message":"Sign in to the fictional demo.","products":[],"movements":[],"summary":{"products":0,"units":0,"low":0},"tab":"overview","sku":"","name":"","reorder":"10","move_sku":"NB-101","quantity":"1","direction":"in","reference":"","query":""}
+    Return {"secret":"","role":"","user":"","pending":"","message":"Sign in to the fictional demo.","products":[],"movements":[],"summary":{"products":0,"units":0,"low":0},"tab":"overview","sku":"","name":"","reorder":"10","move_sku":"NB-101","quantity":"1","direction":"in","reference":"","query":"","editing":false}
 
 Function number_field with value as Text returns Integer
     Assert length(value) is above 0 and length(value) is at most 7, "Enter a whole quantity."
@@ -30,6 +30,17 @@ Function APP_UPDATE with state as Map,event as Map returns Map
             Set state.pending to "dashboard"
         When "tab"
             Set state.tab to event.value
+        When "edit_start"
+            Set state.editing to true
+            Set state.tab to "products"
+            Set state.sku to event.value.sku
+            Set state.name to event.value.name
+            Set state.reorder to text(event.value.reorder)
+        When "edit_cancel"
+            Set state.editing to false
+            Set state.sku to ""
+            Set state.name to ""
+            Set state.reorder to "10"
         When "sku"
             Set state.sku to event.value
         When "name"
@@ -52,6 +63,8 @@ Function APP_UPDATE with state as Map,event as Map returns Map
                 Set state.message to "Enter SKU, product name and whole reorder quantity."
             Else
                 Set state.pending to "product"
+                If state.editing
+                    Set state.pending to "edit"
         When "move"
             Let parsed is try_invoke(function_ref("number_field"),[state.quantity])
             If not parsed.ok or state.reference is "" or state.move_sku is ""
@@ -74,6 +87,10 @@ Function APP_UPDATE with state as Map,event as Map returns Map
                 Return state
             If event.value.status is below 200 or event.value.status is at least 300
                 Set state.message to "Request rejected. Check details, available stock and unique reference; refresh before retrying."
+                If event.value.body is not nothing
+                    Let hint is get(event.value.body,"message")
+                    If hint is not nothing
+                        Set state.message to "Request rejected: " plus hint
                 Return state
             If operation is "login"
                 Set state.pending to "account"
@@ -89,10 +106,13 @@ Function APP_UPDATE with state as Map,event as Map returns Map
                 If operation is "movement"
                     Set state.reference to ""
                     Set state.message to "Stock movement recorded."
-                If operation is "product"
+                If operation is "product" or operation is "edit"
+                    Set state.editing to false
                     Set state.sku to ""
                     Set state.name to ""
                     Set state.message to "Product added."
+                    If operation is "edit"
+                        Set state.message to "Product updated."
         Otherwise
             Fail "Unknown action"
     Return state
@@ -101,27 +121,37 @@ Function label_text with content as Text returns Map
     Return {"kind":"text","text":content,"style":{"color":"#40546A","font_size":13,"font_weight":600}}
 
 Function title_text with content as Text returns Map
-    Return {"kind":"heading","level":2,"text":content,"style":{"font_size":23,"font_weight":800,"color":"#142B38"}}
+    Return {"kind":"heading","level":2,"text":content,"style":{"font_size":21,"font_weight":800,"color":"#142B38","margin":0,"compact":{"font_size":17}}}
 
 Function card with content as List returns Map
-    Return {"kind":"column","children":content,"style":{"background":"#FFFFFF","color":"#142B38","radius":16,"padding":16,"gap":10,"border_color":"#DAE5E9","border_width":1,"border_style":"solid","shadow":"soft"}}
+    Return {"kind":"column","children":content,"style":{"background":"#FFFFFF","color":"#142B38","radius":16,"padding":14,"gap":7,"compact":{"padding":10,"gap":5},"border_color":"#DAE5E9","border_width":1,"border_style":"solid","shadow":"soft"}}
 
 Function metric with name as Text,value as Integer,detail as Text returns Map
-    Return card([label_text(name),{"kind":"heading","level":2,"text":text(value),"style":{"font_size":32,"font_weight":800,"color":"#0C5349"}},label_text(detail)])
+    Return card([label_text(name),{"kind":"heading","level":2,"text":text(value),"style":{"font_size":30,"font_weight":800,"color":"#0C5349","margin":0,"compact":{"font_size":23}}},{"kind":"text","text":detail,"style":{"font_size":11,"color":"#40546A","margin":0}}])
 
 Function action_button with key_name as Text,caption as Text,action_name as Text,payload as Any,disabled as Boolean returns Map
     Return {"kind":"button","key":key_name,"label":caption,"action":action_name,"payload":payload,"disabled":disabled,"style":{"background":"#0C5349","color":"#FFFFFF","radius":10,"padding":10,"font_weight":700,"border_width":0}}
 
+Function tab_button with current as Text, key_name as Text,caption as Text,busy as Boolean returns Map
+    Let node is action_button(key_name,caption,"tab",key_name,busy)
+    If current is not key_name
+        Set node.style.background to "#DFEDEA"
+        Set node.style.color to "#174B40"
+    Return node
+
 Function field with key_name as Text,caption as Text,value as Text,typ as Text,disabled as Boolean returns Map
     Return {"kind":"input","key":key_name,"label":caption,"action":key_name,"value":value,"input_type":typ,"disabled":disabled,"required":true}
 
-Function product_card with item as Map returns Map
+Function product_card with item as Map, can_edit as Boolean, busy as Boolean returns Map
     Let status is "In stock"
     Let color is "#0C5349"
     If item.qty is at most item.reorder
         Set status to "Reorder"
         Set color to "#934713"
-    Return card([label_text(item.sku),title_text(item.name),{"kind":"row","children":[{"kind":"heading","text":text(item.qty) plus " units","style":{"font_size":24,"font_weight":800,"color":color}},label_text(status)]},label_text("Reorder level: " plus text(item.reorder))])
+    Let parts is [label_text(item.sku),title_text(item.name),{"kind":"row","children":[{"kind":"heading","text":text(item.qty) plus " units","style":{"font_size":22,"font_weight":800,"color":color,"margin":0,"compact":{"font_size":19}}},label_text(status)]},label_text("Reorder level: " plus text(item.reorder))]
+    If can_edit
+        Set parts to append(parts,action_button("edit-" plus item.sku,"Edit","edit_start",item,busy))
+    Return card(parts)
 
 Function request_node with state as Map returns Map
     Let payload is nothing
@@ -129,6 +159,8 @@ Function request_node with state as Map returns Map
         When "login"
             Set payload to state.secret
         When "product"
+            Set payload to {"sku":state.sku,"name":state.name,"reorder":number_field(state.reorder)}
+        When "edit"
             Set payload to {"sku":state.sku,"name":state.name,"reorder":number_field(state.reorder)}
         When "movement"
             Let delta is number_field(state.quantity)
@@ -143,25 +175,32 @@ Function request_node with state as Map returns Map
 
 Function APP_VIEW with state as Map returns Map
     Let busy is state.pending is not ""
-    Let children is [{"kind":"text","text":"ALPHA LABS   /   FICTIONAL DEMO","style":{"color":"#0C5349","font_size":12,"font_weight":800}},{"kind":"heading","level":1,"text":"Stockroom","style":{"font_size":38,"font_weight":800,"color":"#142B38"}},label_text("Know your stock. Move with confidence.")]
+    Let children is [{"kind":"text","text":"ALPHA LABS   /   FICTIONAL DEMO","style":{"color":"#0C5349","font_size":12,"font_weight":800}},{"kind":"heading","level":1,"text":"Stockroom","style":{"font_size":38,"font_weight":800,"color":"#142B38","margin":0,"compact":{"font_size":32}}},label_text("Know your stock. Move with confidence.")]
     If state.role is ""
         Set children to append(children,card([title_text("Welcome back"),label_text("Enter your local demo access key. Manager can edit; observer can view."),{"kind":"form","key":"login_form","label":"Sign in","action":"login","disabled":busy,"children":[field("credential","Access key",state.secret,"password",busy),{"kind":"submit","key":"login_submit","label":"Sign in","disabled":busy,"style":{"background":"#0C5349","color":"#FFFFFF","radius":10,"font_weight":700}}]}]))
     Else
         Set children to append(children,{"kind":"row","children":[label_text("Signed in: " plus state.user plus " · " plus state.role),action_button("refresh","Refresh","refresh",nothing,busy),action_button("logout","Sign out","logout",nothing,busy)]})
-        Set children to append(children,{"kind":"section","label":"Stock summary","children":[metric("Products",state.summary.products,"Unique stock items"),metric("On hand",state.summary.units,"Units in the warehouse"),metric("Low stock",state.summary.low,"Items at reorder level")],"style":{"display":"grid","columns":3,"gap":10,"compact":{"columns":1}}})
-        Set children to append(children,{"kind":"row","children":[action_button("overview","Overview","tab","overview",busy),action_button("products","Products","tab","products",busy),action_button("history","Activity","tab","history",busy),action_button("reports","Reports","tab","reports",busy)]})
+        Set children to append(children,{"kind":"section","label":"Stock summary","children":[metric("Products",state.summary.products,"SKUs"),metric("On hand",state.summary.units,"Units"),metric("Low stock",state.summary.low,"Reorder")],"style":{"display":"grid","columns":3,"gap":10,"compact":{"columns":3,"gap":6}}})
+        Set children to append(children,{"kind":"row","children":[tab_button(state.tab,"overview","Overview",busy),tab_button(state.tab,"products","Products",busy),tab_button(state.tab,"history","Activity",busy),tab_button(state.tab,"reports","Reports",busy)],"style":{"display":"grid","columns":4,"gap":6,"compact":{"columns":2}}})
         If state.tab is "overview" or state.tab is "products"
             Let tiles is []
             For each item in state.products
                 If state.query is "" or contains(item.name,state.query) or contains(item.sku,state.query)
-                    Set tiles to append(tiles,product_card(item))
+                    Set tiles to append(tiles,product_card(item,state.tab is "products" and state.role is "admin",busy))
             Set children to append(children,title_text("Inventory"))
             Set children to append(children,field("query","Search products",state.query,"search",busy))
             If length(tiles) is 0
                 Set children to append(children,label_text("No matching products."))
-            Set children to append(children,{"kind":"column","children":tiles,"style":{"display":"grid","columns":3,"gap":10,"compact":{"columns":1}}})
+            Set children to append(children,{"kind":"column","children":tiles,"style":{"display":"grid","columns":3,"gap":10,"compact":{"columns":2,"gap":8}}})
         If state.tab is "products" and state.role is "admin"
-            Set children to append(children,card([title_text("Add product"),{"kind":"form","key":"product_form","label":"New product","action":"add","disabled":busy,"children":[field("sku","SKU",state.sku,"text",busy),field("name","Product name",state.name,"text",busy),field("reorder","Reorder threshold",state.reorder,"number",busy),{"kind":"submit","key":"add_submit","label":"Add product","disabled":busy}]}]))
+            Let form_title is "Add product"
+            Let submit_title is "Add product"
+            If state.editing
+                Set form_title to "Edit product"
+                Set submit_title to "Save product"
+            Set children to append(children,card([title_text(form_title),{"kind":"form","key":"product_form","label":"New product","action":"add","disabled":busy,"children":[field("sku","SKU",state.sku,"text",busy or state.editing),field("name","Product name",state.name,"text",busy),field("reorder","Reorder threshold",state.reorder,"number",busy),{"kind":"submit","key":"add_submit","label":submit_title,"disabled":busy}]}]))
+            If state.editing
+                Set children to append(children,action_button("cancel-edit","Cancel edit","edit_cancel",nothing,busy))
             Let options is []
             For each item in state.products
                 Set options to append(options,{"label":item.name plus " · " plus item.sku,"value":item.sku})
@@ -177,4 +216,4 @@ Function APP_VIEW with state as Map returns Map
     Set children to append(children,{"kind":"status","text":state.message,"status":"ready","style":{"background":"#E5F3EF","color":"#164B40","padding":12,"radius":10}})
     If busy
         Set children to append(children,request_node(state))
-    Return {"kind":"column","children":children,"style":{"background":"#F2F7F7","color":"#142B38","padding":22,"radius":20,"gap":15,"compact":{"padding":12,"gap":10}}}
+    Return {"kind":"column","children":children,"style":{"background":"#F2F7F7","color":"#142B38","padding":22,"radius":20,"gap":13,"compact":{"padding":10,"gap":8}}}
