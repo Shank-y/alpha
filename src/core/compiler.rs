@@ -239,6 +239,8 @@ impl<'a> Compiler<'a> {
                             Type::Text
                         }
                         Builtin::FileWrite
+                        | Builtin::FileReplace
+                        | Builtin::XlsxWrite
                         | Builtin::DbExecute
                         | Builtin::BinaryRead
                         | Builtin::Bitwise => Type::Integer,
@@ -247,7 +249,10 @@ impl<'a> Compiler<'a> {
                         | Builtin::TensorOp
                         | Builtin::Stats
                         | Builtin::TableOp => Type::Any,
-                        Builtin::TensorCreate => Type::Map,
+                        Builtin::TensorCreate
+                        | Builtin::CsvPage
+                        | Builtin::RegexPage
+                        | Builtin::XlsxRead => Type::Map,
                         Builtin::BarChart => Type::Text,
                         Builtin::BytesEncode | Builtin::BinaryPack => Type::Map,
                         Builtin::BytesDecode | Builtin::RegexReplace => Type::Text,

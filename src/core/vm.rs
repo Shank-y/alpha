@@ -825,6 +825,11 @@ impl Vm<'_> {
             Builtin::HostExtension
             | Builtin::FileRead
             | Builtin::FileWrite
+            | Builtin::FileReplace
+            | Builtin::CsvPage
+            | Builtin::RegexPage
+            | Builtin::XlsxRead
+            | Builtin::XlsxWrite
             | Builtin::CsvParse
             | Builtin::JsonParse
             | Builtin::JsonStringify

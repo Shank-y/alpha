@@ -99,6 +99,11 @@ capabilities! {
     Stats = 74, "STATS", 3, "bounded statistics, regression, rolling means and deterministic sampling";
     TableOp = 75, "TABLE_OP", 3, "checked selection, filtering, grouping and joining of map rows";
     BarChart = 76, "BAR_CHART", 3, "escaped SVG bar chart from bounded labels and nonnegative values";
+    FileReplace = 77, "HOST_REPLACE_TEXT", 3, "compare and atomically replace explicitly granted text file";
+    CsvPage = 78, "HOST_CSV_PAGE", 3, "stream a bounded CSV row page from granted file";
+    RegexPage = 79, "HOST_REGEX_PAGE", 4, "stream bounded Unicode regex matches from granted text file";
+    XlsxRead = 80, "HOST_XLSX_READ", 3, "read a checked range in a granted XLSX workbook";
+    XlsxWrite = 81, "HOST_XLSX_WRITE", 3, "create a granted XLSX workbook without executing formulas";
 
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

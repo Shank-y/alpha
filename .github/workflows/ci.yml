@@ -69,9 +69,17 @@ jobs:
         run: |
           cargo test --locked --features host
           cargo clippy --locked --all-targets --features host -- -D warnings
-          cargo run --locked -- model catalog --module host --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["host_operations"])==18 and not d["operations"]'
+          cargo run --locked -- model catalog --module host --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["host_operations"])==23 and not d["operations"]'
           cargo run --locked --features host -- run examples/host/inventory.alpha --host-policy examples/host/policy.json
           python3 -c 'import json; assert json.load(open("examples/host/report.json"))["packets"]==25'
+      - name: Execute streaming report and write separate Excel/SVG outputs
+        run: |
+          mkdir -p target/alpha-report
+          cp examples/data/sample.csv examples/data/policy.json target/alpha-report/
+          cargo run --locked --features host -- run examples/data/report.alpha --host-policy target/alpha-report/policy.json > target/alpha-report/summary.txt
+          grep -Fx 'Total: 16' target/alpha-report/summary.txt
+          test -s target/alpha-report/stock-report.xlsx
+          test -s target/alpha-report/stock-chart.svg
       - name: Verify locked project and compiled execution
         run: |
           cargo run --locked -- project check examples/project/alpha.project
@@ -123,6 +131,8 @@ jobs:
           node tests/browser/wasm.cjs target/phase2-browser/game.html target/phase2-browser/notebook.html
           node tests/browser/phase2.cjs target/phase2-browser
           node tests/browser/phase3.cjs target/phase2-browser
+          cargo run --locked --features browser -- app build core examples/apps/data-demo.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase2-browser/data-demo.html
+          node tests/browser/phase5.cjs target/phase2-browser/data-demo.html
   server:
     runs-on: ubuntu-24.04
     services:

@@ -4,6 +4,8 @@ mod jobs;
 #[cfg(feature = "remote-db")]
 mod remote;
 mod sqlite;
+mod stream;
+mod workbook;
 use crate::core::{host::Host, ir::Builtin, value::Value};
 use serde::Deserialize;
 use std::{
@@ -42,6 +44,7 @@ struct Policy {
 enum FileMode {
     Read,
     Create,
+    Replace,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -429,6 +432,32 @@ impl Host for HostRuntime {
                 }
                 Ok(Value::Integer(content.len() as i64))
             }
+            FileReplace => stream::replace(
+                &self.file(text(&args[0])?, FileMode::Replace)?,
+                text(&args[1])?,
+                text(&args[2])?,
+            ),
+            CsvPage => stream::csv_page(
+                &self.file(text(&args[0])?, FileMode::Read)?,
+                host_int(&args[1])?,
+                host_int(&args[2])?,
+            ),
+            RegexPage => stream::regex_page(
+                &self.file(text(&args[0])?, FileMode::Read)?,
+                text(&args[1])?,
+                host_int(&args[2])?,
+                host_int(&args[3])?,
+            ),
+            XlsxRead => workbook::read(
+                &self.file(text(&args[0])?, FileMode::Read)?,
+                text(&args[1])?,
+                &args[2],
+            ),
+            XlsxWrite => workbook::write(
+                &self.file(text(&args[0])?, FileMode::Create)?,
+                text(&args[1])?,
+                &args[2],
+            ),
             HttpGet => self.http(text(&args[0])?, Method::Get, None),
             HttpPost => self.http(text(&args[0])?, Method::Post, Some(text(&args[1])?)),
             HttpPage => {
@@ -470,6 +499,13 @@ impl Host for HostRuntime {
             JsonStringify => formats::to_json(&args[0]),
             _ => Err("not a host capability".into()),
         }
+    }
+}
+fn host_int(v: &Value) -> Result<i64> {
+    if let Value::Integer(n) = v {
+        Ok(*n)
+    } else {
+        Err("host expects INTEGER".into())
     }
 }
 fn text(v: &Value) -> Result<&str> {

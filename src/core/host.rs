@@ -13,14 +13,20 @@ pub struct HostSignature {
 impl Builtin {
     pub const fn host_signature(self) -> Option<HostSignature> {
         use Builtin::{
-            CsvParse, CsvStringify, DbExecute, DbQuery, DbTransaction, FileRead, FileWrite,
-            HostExtension, HttpGet, HttpPage, HttpPost, JobCancel, JobClaim, JobComplete,
-            JobEnqueue, JobRetry, JsonParse, JsonStringify,
+            CsvPage, CsvParse, CsvStringify, DbExecute, DbQuery, DbTransaction, FileRead,
+            FileReplace, FileWrite, HostExtension, HttpGet, HttpPage, HttpPost, JobCancel,
+            JobClaim, JobComplete, JobEnqueue, JobRetry, JsonParse, JsonStringify, RegexPage,
+            XlsxRead, XlsxWrite,
         };
         use Type::*;
         let (parameters, returns, permission): (&'static [Type], Type, &'static str) = match self {
             FileRead => (&[Text], Text, "file.read"),
             FileWrite => (&[Text, Text], Integer, "file.create"),
+            FileReplace => (&[Text, Text, Text], Integer, "file.replace"),
+            CsvPage => (&[Text, Integer, Integer], Map, "file.csv_page"),
+            RegexPage => (&[Text, Text, Integer, Integer], Map, "file.regex_page"),
+            XlsxRead => (&[Text, Text, Map], Map, "file.xlsx_read"),
+            XlsxWrite => (&[Text, Text, List], Integer, "file.xlsx_create"),
             CsvParse => (&[Text], List, "format.csv"),
             CsvStringify => (&[List, List], Text, "format.csv"),
             JsonParse => (&[Text], Any, "format.json"),

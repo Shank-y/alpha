@@ -111,3 +111,169 @@ Show flow_slice([1,2,3],1,2)"#)
         "[2, 4]\n[2]\n6\n[2, 3]\n"
     );
 }
+
+#[cfg(feature = "host")]
+#[test]
+fn safe_file_swap_stream_pages_and_spreadsheet_roundtrip() {
+    use alpha_lang::host_runtime::HostRuntime;
+    use serde_json::json;
+    use std::{
+        fs,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "alpha-phase5-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::create_dir(&dir).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let _cleanup = Cleanup(dir.clone());
+    fs::write(dir.join("text.txt"), "old").unwrap();
+    fs::write(dir.join("rows.csv"), "sku,qty\nrice,2\npotato,3\nvita,4\n").unwrap();
+    fs::write(dir.join("log.txt"), "ok\nerror 123\nok\nerror 456\n").unwrap();
+    let policy = dir.join("policy.json");
+    fs::write(
+        &policy,
+        json!({"files":[
+            {"alias":"replace","path":"text.txt","mode":"replace"},
+            {"alias":"rows","path":"rows.csv","mode":"read"},
+            {"alias":"log","path":"log.txt","mode":"read"},
+            {"alias":"xlsx_out","path":"report.xlsx","mode":"create"},
+            {"alias":"xlsx_in","path":"report.xlsx","mode":"read"}
+        ]})
+        .to_string(),
+    )
+    .unwrap();
+    let mut host = HostRuntime::load(&policy).unwrap();
+    let run = |s: &str, h: &mut HostRuntime| {
+        core::execute_with_host(&core::compile(s).unwrap(), &[], Limits::default(), h)
+    };
+    assert_eq!(
+        run(
+            r#"Show host_replace_text("replace","old","updated")"#,
+            &mut host
+        )
+        .unwrap()
+        .output,
+        "7\n"
+    );
+    assert!(run(
+        r#"Show host_replace_text("replace","old","bad")"#,
+        &mut host
+    )
+    .is_err());
+    assert_eq!(fs::read_to_string(dir.join("text.txt")).unwrap(), "updated");
+    assert_eq!(
+        run(
+            r#"Let p is host_csv_page("rows",0,2)
+Show p.next, p.rows[1].sku
+Let q is host_csv_page("rows",p.next,2)
+Show q.rows[0].sku, q.next"#,
+            &mut host
+        )
+        .unwrap()
+        .output,
+        "2 potato\nvita NOTHING\n"
+    );
+    assert_eq!(
+        run(
+            r#"Let p is host_regex_page("log","error [0-9]+",0,2)
+Show p.next, p.rows[0].line, p.rows[0].matches[0]
+Let q is host_regex_page("log","error [0-9]+",p.next,2)
+Show q.rows[0].line, q.rows[0].matches[0]"#,
+            &mut host
+        )
+        .unwrap()
+        .output,
+        "2 2 error 123\n4 error 456\n"
+    );
+    run(r#"Show host_xlsx_write("xlsx_out","Report",[["SKU","Qty","Exact","Literal"],["Rice",2,9007199254740993,"=SUM(1,2)"],["Vita",false,nothing,"hello"]])"#,&mut host).unwrap();
+    let read = run(
+        r#"Let w is host_xlsx_read("xlsx_in","Report",{"row":0,"col":0,"rows":3,"columns":4})
+Assert w.rows[0][0] is "SKU"
+Assert w.rows[1][1] is 2
+Assert w.rows[1][2] is "9007199254740993"
+Assert w.rows[1][3] is "=SUM(1,2)"
+Assert w.rows[2][1] is false
+Assert w.rows[2][2] is nothing
+Show "PASS""#,
+        &mut host,
+    )
+    .unwrap();
+    assert_eq!(read.output, "PASS\n");
+    assert!(run(r#"Show host_xlsx_write("xlsx_out","Report",[])"#, &mut host).is_err());
+    assert!(run(
+        r#"Show host_xlsx_read("xlsx_in","Report",{"row":0,"col":0,"rows":5000,"columns":4})"#,
+        &mut host
+    )
+    .is_err());
+    assert!(run(
+        r#"Show host_xlsx_read("missing","Report",{"row":0,"col":0,"rows":1,"columns":1})"#,
+        &mut host
+    )
+    .is_err());
+    // External source formula is returned as literal, not executed or silently cached.
+    let mut book = rust_xlsxwriter::Workbook::new();
+    book.add_worksheet()
+        .write_formula(0, 0, "=SUM(1,2)")
+        .unwrap();
+    book.save(dir.join("formula.xlsx")).unwrap();
+    fs::write(
+        &policy,
+        json!({"files":[{"alias":"formula","path":"formula.xlsx","mode":"read"}]}).to_string(),
+    )
+    .unwrap();
+    let mut host = HostRuntime::load(&policy).unwrap();
+    assert_eq!(run(r#"Show host_xlsx_read("formula","Sheet1",{"row":0,"col":0,"rows":1,"columns":1}).rows[0][0]"#,&mut host).unwrap().output,"=SUM(1,2)\n");
+}
+
+#[cfg(feature = "host")]
+#[test]
+fn workbook_rejects_huge_sheet_coordinate_before_parsing() {
+    use std::{
+        fs,
+        io::Write,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "alpha-xlsx-limits-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::create_dir(&dir).unwrap();
+    let file = fs::File::create(dir.join("oversize.xlsx")).unwrap();
+    let mut zip = zip::ZipWriter::new(file);
+    zip.start_file(
+        "xl/worksheets/sheet1.xml",
+        zip::write::SimpleFileOptions::default(),
+    )
+    .unwrap();
+    zip.write_all(br#"<worksheet><dimension ref="A1:XFD1048576"/></worksheet>"#)
+        .unwrap();
+    zip.finish().unwrap();
+    let policy = dir.join("policy.json");
+    fs::write(
+        &policy,
+        r#"{"files":[{"alias":"bad","path":"oversize.xlsx","mode":"read"}]}"#,
+    )
+    .unwrap();
+    let mut host = alpha_lang::host_runtime::HostRuntime::load(&policy).unwrap();
+    let source = r#"Show host_xlsx_read("bad","Sheet1",{"row":0,"col":0,"rows":1,"columns":1})"#;
+    let err = core::execute_with_host(
+        &core::compile(source).unwrap(),
+        &[],
+        Limits::default(),
+        &mut host,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("worksheet coordinate limit"));
+    fs::remove_dir_all(dir).unwrap();
+}

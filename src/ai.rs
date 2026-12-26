@@ -464,6 +464,36 @@ fn host_address_example(
             r#"Show host_job_retry("reports","receipt")"#,
             "job retry failure lease",
         ),
+        77 => (
+            "HOST.FILE.REPLACE",
+            "HOST.FILE",
+            r#"Show host_replace_text("report","old","new")"#,
+            "explicit compare atomic replace update file",
+        ),
+        78 => (
+            "HOST.FILE.CSV_PAGE",
+            "HOST.FILE",
+            r#"Show host_csv_page("stock",0,100).rows"#,
+            "CSV stream rows page bounded",
+        ),
+        79 => (
+            "HOST.FILE.REGEX_PAGE",
+            "HOST.FILE",
+            r#"Show host_regex_page("log","error",0,100).rows"#,
+            "regex stream log lines",
+        ),
+        80 => (
+            "HOST.FILE.XLSX_READ",
+            "HOST.FILE",
+            r#"Show host_xlsx_read("stock","Sheet1",{"row":0,"col":0,"rows":10,"columns":3}).rows"#,
+            "Excel XLSX spreadsheet range read",
+        ),
+        81 => (
+            "HOST.FILE.XLSX_WRITE",
+            "HOST.FILE",
+            r#"Show host_xlsx_write("report","Report",[["Qty"],[2]])"#,
+            "Excel XLSX create report write",
+        ),
         61 => (
             "HOST.HTTP.PAGE",
             "HOST.HTTP",
@@ -697,6 +727,11 @@ impl Catalog {
                     58 | 59 => &["alias", "receipt"],
                     60 => &["alias", "id"],
                     61 => &["alias", "cursor", "limit"],
+                    77 => &["alias", "expected", "replacement"],
+                    78 => &["alias", "offset", "count"],
+                    79 => &["alias", "pattern", "offset", "count"],
+                    80 => &["alias", "sheet", "range"],
+                    81 => &["alias", "sheet", "rows"],
                     45 => &["rows", "columns"],
                     54 => &["versioned_alias", "arguments"],
                     _ => return Err("missing host parameter names".into()),
@@ -828,6 +863,8 @@ Function APP_VIEW with state as Map returns Map
             c.add(e)?;
         }
         for (id,name,dialect,desc,example,related,conditions) in [
+            ("RECIPE.DATA_EXPERIMENT","Deterministic data experiment","core","Exact decimal price, callback transforms, statistics/regression and shaped matrix arithmetic.",include_str!("../examples/data/science.alpha"), &["CORE.DATA.DECIMAL_OP","CORE.MATH.STATS","CORE.MATH.TENSOR_OP","LIBRARY.FLOW.MAP"][..], "Run with Alpha Core; no host policy required."),
+            ("RECIPE.STREAM_REPORT","Stream CSV to Excel and SVG","core","Page a granted CSV, aggregate quantities, create separate Excel and chart files.",include_str!("../examples/data/report.alpha"), &["HOST.FILE.CSV_PAGE","HOST.FILE.XLSX_WRITE","CORE.DATA.BAR_CHART"][..], "Run with --features host using explicit example policy; copy sample and policy into a fresh directory to avoid overwriting existing outputs."),
             ("RECIPE.HTTP_SERVER","Fictional Alpha HTTP service","core","Typed server route examples for greeting, JSON echo, identity and stock.",include_str!("../examples/server/demo.alpha"), &["SERVER.HTTP.HANDLER","SERVER.POLICY.ACCESS"][..], "Run alpha server check/serve core examples/server/demo.alpha examples/server/demo.json with --features server."),
             ("RECIPE.HTTP_CLIENT","Permissioned Alpha browser client","core","Alpha UI uses an explicitly allowed same-origin API and receives exact typed state.",include_str!("../examples/server/client.alpha"), &["APP.STATE.API","SERVER.HTTP.HANDLER"][..], "Build with --features browser -- app build ... --api examples/server/client.api.json and serve through a configured server client_html grant."),
             ("RECIPE.STYLED_GAME","Responsive styled tic-tac-toe","core","A one-page Alpha-authored styled game with responsive grid and safe styles.",include_str!("../examples/apps/tictactoe-styled.alpha"), &["APP.DESIGN.STYLE","APP.DESIGN.GRID","APP.VIEW.BUTTON"][..], "Build with alpha app build; no app-specific HTML/CSS/JS."),
