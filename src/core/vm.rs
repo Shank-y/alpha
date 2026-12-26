@@ -983,13 +983,42 @@ pub fn execute_with_host(
     limits: Limits,
     host: &mut dyn Host,
 ) -> Result<Execution, Diagnostic> {
+    execute_entry_impl(program, None, vec![], inputs, limits, host)
+}
+/// Run a declared public function with typed values under the same VM and limits.
+pub fn execute_function(
+    program: &ir::Program,
+    name: &str,
+    args: Vec<Value>,
+    limits: Limits,
+) -> Result<Execution, Diagnostic> {
+    let upper = name.to_ascii_uppercase();
+    if upper.starts_with("ALPHA_PRIVATE_") {
+        return Err(Diagnostic::new(1, "private function is not public"));
+    }
+    let id = program
+        .functions
+        .iter()
+        .position(|f| f.name == upper)
+        .ok_or_else(|| Diagnostic::new(1, format!("unknown public function {name}")))?;
+    execute_entry_impl(program, Some(id), args, &[], limits, &mut DeniedHost)
+}
+fn execute_entry_impl(
+    program: &ir::Program,
+    entry: Option<usize>,
+    args: Vec<Value>,
+    inputs: &[String],
+    limits: Limits,
+    host: &mut dyn Host,
+) -> Result<Execution, Diagnostic> {
     if program.version != ir::IR_VERSION {
         return Err(Diagnostic::new(1, "unsupported Core IR version"));
     }
     if limits.max_call_depth == 0 {
         return Err(Diagnostic::new(1, "call depth limit must be at least one"));
     }
-    let frame = Frame::new(None, &program.main, 0, vec![]).map_err(|e| Diagnostic::new(1, e))?;
+    let function = entry.map_or(&program.main, |id| &program.functions[id]);
+    let frame = Frame::new(entry, function, 0, args.clone()).map_err(|e| Diagnostic::new(1, e))?;
     let mut vm = Vm {
         frames: vec![frame],
         stack: vec![],
@@ -1001,6 +1030,9 @@ pub fn execute_with_host(
         remaining: limits.max_steps,
         limits,
     };
+    for arg in &args {
+        vm.validate(arg).map_err(|e| Diagnostic::new(1, e))?;
+    }
     loop {
         let frame = vm.frames.last_mut().unwrap();
         let f = frame.id.map_or(&program.main, |id| &program.functions[id]);

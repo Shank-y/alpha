@@ -12,6 +12,7 @@ description = "Deterministic structured-English programming language"
 [lib]
 name = "alpha_lang"
 path = "src/lib.rs"
+crate-type = ["rlib", "cdylib"]
 
 [[bin]]
 name = "alpha"
@@ -19,6 +20,7 @@ path = "src/main.rs"
 
 [features]
 default = []
+browser = ["dep:serde_json"]
 host = ["dep:serde", "dep:serde_json", "dep:csv", "dep:ureq", "dep:url", "dep:rusqlite"]
 
 [dependencies]

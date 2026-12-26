@@ -16,7 +16,7 @@ use crate::Diagnostic;
 pub use compiler::compile;
 pub use compiler::compile_ast as compile_program;
 pub use parser::parse;
-pub use vm::{execute, execute_with_host, Execution, Limits};
+pub use vm::{execute, execute_function, execute_with_host, Execution, Limits};
 pub fn run(source: &str, inputs: &[String], limits: Limits) -> Result<Execution, Diagnostic> {
     execute(&compile(source)?, inputs, limits)
 }
