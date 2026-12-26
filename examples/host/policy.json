@@ -1,0 +1,7 @@
+{
+  "formats": true,
+  "files": [
+    {"alias": "stock", "path": "stock.csv", "mode": "read"},
+    {"alias": "report", "path": "report.json", "mode": "create"}
+  ]
+}

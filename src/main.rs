@@ -8,7 +8,7 @@ use alpha_lang::{
 use std::{
     env, fs,
     io::{BufReader, BufWriter, Write},
-    path::Path,
+    path::{Path, PathBuf},
     process::ExitCode,
 };
 
@@ -74,10 +74,10 @@ fn run_model(args: &[&str]) -> CliResult {
         }
         ["run", input, options @ ..] => {
             let program = load(input)?.compile().map_err(model_error)?;
-            let (inputs, limits, show_return) = run_options(options)?;
-            let result = core::execute(&program, &inputs, limits).map_err(model_error)?;
+            let options = run_options(options)?;
+            let result = execute_program(&program, &options).map_err(model_error)?;
             print!("{}", result.output);
-            if show_return {
+            if options.show_return {
                 println!("Return: {}", result.return_value);
             }
         }
@@ -136,7 +136,7 @@ fn catalog(args: &[&str]) -> CliResult {
         return Err("--search and --inspect are mutually exclusive".into());
     }
     if let Some(m) = module {
-        if !matches!(m, "core" | "math" | "text" | "data")
+        if !matches!(m, "core" | "math" | "text" | "data" | "host")
             && !library::MODULES.iter().any(|s| s.name == m)
         {
             return Err(format!("unknown catalog module or category {m}").into());
@@ -149,6 +149,7 @@ fn catalog(args: &[&str]) -> CliResult {
         })
     };
     let mut native = Vec::new();
+    let mut hosts = Vec::new();
     let mut matched = 0;
     for (b, n, description) in CATALOG {
         let category = library::builtin_category(b.id());
@@ -160,6 +161,27 @@ fn catalog(args: &[&str]) -> CliResult {
             continue;
         }
         matched += 1;
+        if let Some(sig) = b.host_signature() {
+            if json {
+                let params = sig
+                    .parameters
+                    .iter()
+                    .map(|t| format!("{:?}", t.to_string()))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                hosts.push(format!("{{\"id\":{},\"name\":{:?},\"arity\":{},\"description\":{:?},\"category\":\"host\",\"parameters\":[{}],\"returns\":{:?},\"permission\":{:?}}}", b.id(), n, b.arity(), description, params, sig.returns.to_string(), sig.permission));
+            } else {
+                println!(
+                    "{}\t{}\t{} args\t{}\tpermission: {}",
+                    b.id(),
+                    n,
+                    b.arity(),
+                    description,
+                    sig.permission
+                );
+            }
+            continue;
+        }
         if json {
             native.push(format!(
                 "{{\"id\":{},\"name\":{:?},\"arity\":{},\"description\":{:?},\"category\":{:?}}}",
@@ -213,17 +235,47 @@ fn catalog(args: &[&str]) -> CliResult {
     }
     if json {
         println!(
-            "{{\"model\":\"A1\",\"patch\":\"P1\",\"operations\":[{}],\"library_operations\":[{}]}}",
+            "{{\"model\":\"A1\",\"patch\":\"P1\",\"operations\":[{}],\"library_operations\":[{}],\"host_operations\":[{}]}}",
             native.join(","),
-            exports.join(",")
+            exports.join(","),
+            hosts.join(",")
         );
     }
     Ok(())
 }
-fn run_options(options: &[&str]) -> CliResult<(Vec<String>, core::Limits, bool)> {
+struct RunOptions {
+    inputs: Vec<String>,
+    limits: core::Limits,
+    show_return: bool,
+    host_policy: Option<PathBuf>,
+}
+fn execute_program(
+    program: &core::ir::Program,
+    options: &RunOptions,
+) -> Result<core::Execution, alpha_lang::Diagnostic> {
+    if let Some(path) = &options.host_policy {
+        #[cfg(feature = "host")]
+        {
+            let mut host = alpha_lang::host_runtime::HostRuntime::load(path)
+                .map_err(|message| alpha_lang::Diagnostic::new(1, message))?;
+            return core::execute_with_host(program, &options.inputs, options.limits, &mut host);
+        }
+        #[cfg(not(feature = "host"))]
+        {
+            let _ = path;
+            return Err(alpha_lang::Diagnostic::new(
+                1,
+                "host adapter unavailable; rebuild with --features host",
+            ));
+        }
+    }
+    core::execute(program, &options.inputs, options.limits)
+}
+fn run_options(options: &[&str]) -> CliResult<RunOptions> {
     let mut inputs = Vec::new();
     let mut limits = core::Limits::default();
     let mut show_return = false;
+    let mut host_policy = None;
     let mut i = 0;
     while i < options.len() {
         match options[i] {
@@ -246,23 +298,44 @@ fn run_options(options: &[&str]) -> CliResult<(Vec<String>, core::Limits, bool)>
                     return Err("--max-steps must be positive".into());
                 }
             }
+            "--host-policy" if host_policy.is_none() => {
+                i += 1;
+                host_policy = Some(PathBuf::from(
+                    options.get(i).ok_or("--host-policy requires a path")?,
+                ));
+            }
+            "--max-host-calls" => {
+                i += 1;
+                limits.max_host_calls = options
+                    .get(i)
+                    .ok_or("--max-host-calls requires an integer from 0 to 32")?
+                    .parse()?;
+                if limits.max_host_calls > 32 {
+                    return Err("--max-host-calls cannot exceed 32".into());
+                }
+            }
             "--show-return" => show_return = true,
             _ => return Err(format!("unknown run option {}", options[i]).into()),
         }
         i += 1;
     }
-    Ok((inputs, limits, show_return))
+    Ok(RunOptions {
+        inputs,
+        limits,
+        show_return,
+        host_policy,
+    })
 }
 fn run() -> CliResult {
     let args: Vec<String> = env::args().skip(1).collect();
     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice(){
         [command @ ("run" | "execute"),input,options @ ..]=>{
-            let (inputs,limits,show_return)=run_options(options)?;
+            let options=run_options(options)?;
             let program=if *command=="execute"{core::bytecode::decode(&fs::read(input)?)?}
                 else{core::compile(&read_source(input)?)?};
-            let result=core::execute(&program,&inputs,limits)?;
+            let result=execute_program(&program,&options)?;
             print!("{}",result.output);
-            if show_return{println!("Return: {}",result.return_value);}
+            if options.show_return{println!("Return: {}",result.return_value);}
         }
         ["model",options @ ..]=>run_model(options)?,
         ["build",input,output]=>{
@@ -311,7 +384,7 @@ fn run() -> CliResult {
             let v=Vocabulary::read(BufReader::new(fs::File::open(file)?))?;
             println!("{}: {}\nVocabulary: {}\nSemantic category: {}",id.decode(),id.bits(),if v.contains(word){"present"}else{"not present"},lookup_word(word).map_or("not executable",Keyword::category));
         }
-        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]",env!("CARGO_PKG_VERSION")),
+        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]",env!("CARGO_PKG_VERSION")),
         ["--version"]=>println!("Alpha {}",env!("CARGO_PKG_VERSION")),
         _=>return Err("invalid arguments; run alpha --help".into()),
     }

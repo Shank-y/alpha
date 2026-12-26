@@ -3,6 +3,7 @@ pub mod ast;
 pub mod bytecode;
 mod collections;
 mod compiler;
+pub mod host;
 pub mod ir;
 mod lexer;
 pub mod library;
@@ -13,7 +14,7 @@ mod vm;
 use crate::Diagnostic;
 pub use compiler::compile;
 pub use parser::parse;
-pub use vm::{execute, Execution, Limits};
+pub use vm::{execute, execute_with_host, Execution, Limits};
 pub fn run(source: &str, inputs: &[String], limits: Limits) -> Result<Execution, Diagnostic> {
     execute(&compile(source)?, inputs, limits)
 }

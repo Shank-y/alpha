@@ -5,8 +5,8 @@
 
 Alpha is an experimental programming language written in Rust. Write a program in
 structured English, edit individual instructions in a compact model, and run either
-version on the same virtual machine. The core runs offline with no third-party Rust
-dependencies or AI service.
+version on the same virtual machine. The default core runs offline with no third-party Rust
+dependencies or AI service. Optional host adapters are explicitly enabled.
 
 ```text
 Program "Factorial"
@@ -131,6 +131,20 @@ cargo run -- run examples/standard-library.alpha
 [Standard library guide](docs/standard-library.md) explains imports, module
 versions, catalog discovery and extending modules.
 
+## Controlled host access (v0.6)
+
+Alpha can use files, JSON/CSV, exact HTTP GET/POST endpoints and SQLite
+statements through a caller-controlled permission policy. The default compiler
+and VM remain offline and deny host operations. Try with fictional data:
+
+```sh
+cargo run --locked --features host -- run examples/host/inventory.alpha --host-policy examples/host/policy.json
+cargo run -- model catalog --module host --json
+```
+
+[Host capability guide](docs/host-capabilities.md) explains the opt-in adapter,
+10 new capability IDs and security boundaries. No real credentials are required.
+
 ## Compile once, run with different input
 
 ```sh
@@ -145,7 +159,7 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 
 ## Language capabilities
 
-| Area | Alpha Core v0.5 |
+| Area | Alpha Core v0.6 |
 |---|---|
 | Declarations | `LET`, `VARIABLE`, `CONSTANT`, typed declarations |
 | Types | INTEGER, NUMBER, TEXT, BOOLEAN, LIST, MAP, NOTHING, ANY |
@@ -156,7 +170,8 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 | Builtins | 35 stable operations for data, math, text, conversion, iteration and input |
 | Standard library | 3 named, source-backed modules with 16 reusable functions and searchable catalog |
 | Compilation | Validated source → typed Core IR → portable binary file → VM |
-| Runtime | Explicit host-provided input, deterministic output, execution/resource limits |
+| Runtime | Explicit host-provided input, deterministic core, execution/resource limits |
+| Host (optional) | 10 typed capabilities gated by an explicit caller policy |
 
 See the [core language specification](docs/core-language.md) and [binary IR specification](docs/core-ir.md).
 
@@ -217,7 +232,7 @@ See [the contribution guide](CONTRIBUTING.md) for test commands by area, a bug r
 
 ## Status
 
-P1–P8 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. Controlled host capabilities, additional type abstractions and external package interoperability are next. Platform targets, UI and benchmarks are deferred.
+P1–P9 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. AI discovery/editing workflows, additional type abstractions and external package interoperability are next. Platform targets, UI and benchmarks are deferred.
 
 See the [roadmap](docs/roadmap.md) for planned work.
 

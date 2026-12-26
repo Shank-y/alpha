@@ -6,3 +6,6 @@
 !dictionary/words.abv
 
 *.alc
+
+# Generated output from the opt-in fictional host example
+/examples/host/report.json

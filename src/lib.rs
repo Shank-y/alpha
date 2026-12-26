@@ -32,3 +32,6 @@ pub fn compile(source: &str) -> Result<String, Diagnostic> {
 }
 
 pub mod core;
+
+#[cfg(feature = "host")]
+pub mod host_runtime;

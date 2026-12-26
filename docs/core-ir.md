@@ -52,13 +52,13 @@ Constant value tags: 0 NOTHING, 1 signed i64, 2 finite IEEE-754 f64, 3 string, 4
 
 Binary tags in order 0–10 are add, subtract, multiply, divide, modulo, equal, not equal, greater, greater-or-equal, less, less-or-equal. Tag 13 is membership (IN). AND, OR and missing-value fallback are never serialized as binary operations; the compiler lowers them to short-circuit branches.
 
-Call kind 0 targets a u32 user-function index; kind 1 targets a u8 builtin. Builtin tags equal the stable catalog ID minus one (0–34 as of v0.4). The authoritative list is in `src/core/ir.rs` and exposed via `alpha model catalog --json`. Tags 0–12 are unchanged from v0.3. The new reader accepts previous v1 files; old readers reject unknown tags/opcodes.
+Call kind 0 targets a u32 user-function index; kind 1 targets a u8 builtin. Builtin tags equal the stable catalog ID minus one (0–44 as of v0.6 (0–34 native, 35–44 host)). The authoritative list is in `src/core/ir.rs` and exposed via `alpha model catalog --json`. Tags 0–12 are unchanged from v0.3. The new reader accepts previous v1 files; old readers reject unknown tags/opcodes.
 
 ## Verification
 
 The decoder rejects unsupported versions, bad tags, oversized files/counts, invalid UTF-8, truncated fields, trailing bytes, non-finite constants, invalid slot/function/jump indexes, invalid arities, repeated declaration opcodes, stores to constant slots, and inconsistent operand-stack height at reachable branches. A function return must consume exactly one frame-local operand. Parameters are preinitialized; other locals are initialized by Declare. The VM independently enforces runtime initialization and declared types.
 
-Format limits: 32 MiB file, 1 MiB per string, 1,000,000 total instructions, 1024 user functions, 64 parameters, 4096 slots per function, 256 operands per Print/MakeList, 256 pairs per MakeMap, 1–64 keys per SetPath, and 16,384 verified operands per frame. Runtime limits are separate and configurable. There are no host operations beyond explicit input and returned output.
+Format limits: 32 MiB file, 1 MiB per string, 1,000,000 total instructions, 1024 user functions, 64 parameters, 4096 slots per function, 256 operands per Print/MakeList, 256 pairs per MakeMap, 1–64 keys per SetPath, and 16,384 verified operands per frame. Runtime limits are separate and configurable. Host operations 36–45 use existing Call tags and require an explicitly supplied host. Default execution denies these calls; the portable file contains no permission grants.
 
 ```sh
 alpha build examples/algorithms.alpha algorithms.alc

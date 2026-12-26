@@ -1,4 +1,4 @@
-# Alpha — AI coding guide (v0.5)
+# Alpha — AI coding guide (v0.6)
 
 Alpha has one source of program meaning and two authoring formats. Use the
 compact model for targeted AI edits; use English for human collaboration.
@@ -74,7 +74,7 @@ headers or function changes. Never reuse deleted IDs.
 - GET (16) plus ?? safely handles absent keys; strict indexing fails if absent.
 - Typed output, invalid references, scope, calls and runtime resource limits are checked.
 - Keep data deterministic and results testable. Do not claim a platform capability that is not implemented.
-- Core has bundled library imports, not arbitrary package imports, filesystem, network, databases, UI or exception catching. Those are later phases.
+- Core has bundled library imports. Host operations 36–45 require explicit caller permission and the host adapter; never invent paths, URLs, credentials or SQL in Alpha code. Consult [host capabilities](docs/host-capabilities.md) and `model catalog --module host --json` for contracts. Arbitrary package imports, native UI and exception catching remain later work.
 - When changing the compiler itself, maintain append-only opcode and capability IDs,
   test English/model/bytecode equivalence, then run `cargo fmt --check`,
   `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings`.

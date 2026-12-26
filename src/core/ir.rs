@@ -58,6 +58,17 @@ capabilities! {
     Power = 33, "POWER", 2, "numeric exponentiation with checked integer powers";
     Quotient = 34, "QUOTIENT", 2, "integer division toward zero";
     Find = 35, "FIND", 2, "first matching list index or text character index, nothing if missing";
+    FileRead = 36, "HOST_READ_TEXT", 1, "read UTF-8 text from a granted file alias";
+    FileWrite = 37, "HOST_WRITE_TEXT", 2, "create a new UTF-8 file at a granted alias; return bytes";
+    CsvParse = 38, "HOST_PARSE_CSV", 1, "parse CSV with unique headers into a list of text maps";
+    JsonParse = 39, "HOST_PARSE_JSON", 1, "parse JSON text into Alpha values";
+    JsonStringify = 40, "HOST_TO_JSON", 1, "serialize Alpha values to JSON text";
+    HttpGet = 41, "HOST_HTTP_GET", 1, "GET a granted exact URL; return status and body";
+    HttpPost = 42, "HOST_HTTP_POST", 2, "POST a granted exact URL with JSON text; return status and body";
+    DbQuery = 43, "HOST_DB_QUERY", 2, "execute a granted read-only SQLite statement with bound parameters";
+    DbExecute = 44, "HOST_DB_EXECUTE", 2, "execute a granted SQLite write statement with bound parameters";
+    CsvStringify = 45, "HOST_TO_CSV", 2, "write a list of map rows using an explicit list of column names";
+
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Callable {

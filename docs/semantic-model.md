@@ -1,4 +1,4 @@
-# Alpha semantic model v1 (experimental, Alpha v0.5)
+# Alpha semantic model v1 (experimental, Alpha v0.6)
 
 Alpha has one high-level program representation with two ways to author it:
 - Human: simple, deterministic English with optional type declarations.
@@ -77,7 +77,7 @@ Call a user function with `(@ FUNCTION arg ...)` or a capability with
 
 Query the executable catalog with `alpha model catalog`. It currently exposes
 35 builtins for input, conversion, collection, text and numeric operations.
-`alpha model catalog --json` provides stable IDs, names, arities and descriptions for native operations, plus a separate list of library exports. `--search QUERY`, `--inspect NAME_OR_ID`, and `--module NAME` restrict the catalog returned.
+`alpha model catalog --json` provides stable IDs, names, arities and descriptions for native operations, plus separate lists of library exports and typed host operations with required permissions. `--search QUERY`, `--inspect NAME_OR_ID`, and `--module NAME` restrict the catalog returned.
 The [AI guide](../AGENTS.md) gives concise working examples. Use the full core grammar for arbitrary new combinations of operations
 and user-defined functions. English `PRODUCT OF ...` and `NUMBERS FROM ... TO ...`
 are ordinary deterministic grammar rules, not special factorial behavior.
@@ -130,3 +130,5 @@ pretend that dictionary words all have executable meanings.
 Compact representation and targeted patches are intended to reduce AI context
 and generated code. Actual token savings depend on the model tokenizer, task and
 catalog context and have not been benchmarked.
+
+Version 0.6 host operations use `$` IDs 36–45. Their input/output contracts are available in `model catalog --module host --json`; runtime needs a separate caller policy and optional adapter. No credentials or grants are embedded in the model.

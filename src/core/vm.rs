@@ -2,6 +2,7 @@
 use super::{
     ast::{Binary, Unary},
     collections as coll,
+    host::{DeniedHost, Host},
     ir::{self, Builtin, Callable, Function, Op},
     value::Value,
 };
@@ -11,6 +12,7 @@ use std::cmp::Ordering;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     pub max_steps: u64,
+    pub max_host_calls: usize,
     pub max_call_depth: usize,
     pub max_stack_values: usize,
     pub max_value_items: usize,
@@ -22,6 +24,7 @@ impl Default for Limits {
     fn default() -> Self {
         Self {
             max_steps: 1_000_000,
+            max_host_calls: 32,
             max_call_depth: 128,
             max_stack_values: 16_384,
             max_value_items: 65_536,
@@ -81,6 +84,8 @@ struct Vm<'a> {
     stack: Vec<Value>,
     output: String,
     inputs: &'a [String],
+    host: &'a mut dyn Host,
+    host_calls: usize,
     input_pos: usize,
     remaining: u64,
     limits: Limits,
@@ -380,6 +385,27 @@ impl Vm<'_> {
     fn builtin(&mut self, b: Builtin, args: Vec<Value>) -> Result<Value, String> {
         if args.len() != b.arity() {
             return Err("invalid IR: builtin arity".into());
+        }
+        if let Some(signature) = b.host_signature() {
+            if self.host_calls >= self.limits.max_host_calls {
+                return Err("host call limit exceeded".into());
+            }
+            for (i, (arg, expected)) in args.iter().zip(signature.parameters).enumerate() {
+                if !expected.accepts(arg) {
+                    return Err(format!(
+                        "host argument {} expects {}, got {}",
+                        i + 1,
+                        expected,
+                        arg.type_name()
+                    ));
+                }
+            }
+            self.host_calls += 1;
+            let result = self.host.call(b, &args)?;
+            if !signature.returns.accepts(&result) {
+                return Err("invalid host result type".into());
+            }
+            return Ok(result);
         }
         match b {
             Builtin::Length => match &args[0] {
@@ -684,6 +710,16 @@ impl Vm<'_> {
                 };
                 Ok(pos.map_or(Value::Nothing, |i| Value::Integer(i as i64)))
             }
+            Builtin::FileRead
+            | Builtin::FileWrite
+            | Builtin::CsvParse
+            | Builtin::JsonParse
+            | Builtin::JsonStringify
+            | Builtin::HttpGet
+            | Builtin::HttpPost
+            | Builtin::DbQuery
+            | Builtin::DbExecute
+            | Builtin::CsvStringify => unreachable!("handled by host dispatch"),
         }
     }
 }
@@ -847,6 +883,15 @@ pub fn execute(
     inputs: &[String],
     limits: Limits,
 ) -> Result<Execution, Diagnostic> {
+    execute_with_host(program, inputs, limits, &mut DeniedHost)
+}
+/// Execution with an explicitly supplied host. The ordinary execute() denies all host capabilities.
+pub fn execute_with_host(
+    program: &ir::Program,
+    inputs: &[String],
+    limits: Limits,
+    host: &mut dyn Host,
+) -> Result<Execution, Diagnostic> {
     if program.version != ir::IR_VERSION {
         return Err(Diagnostic::new(1, "unsupported Core IR version"));
     }
@@ -859,6 +904,8 @@ pub fn execute(
         stack: vec![],
         output: String::new(),
         inputs,
+        host,
+        host_calls: 0,
         input_pos: 0,
         remaining: limits.max_steps,
         limits,

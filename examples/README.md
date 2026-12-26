@@ -75,3 +75,7 @@ math, text and data operations and prints a stock total (`17`), map of counts,
 clamped limit (`20`), and word count (`3`). The same example runs as a compact
 model or portable bytecode. See [the standard library guide](../docs/standard-library.md)
 for filtered catalog commands and all available functions.
+
+## Opt-in host example
+
+`cargo run --locked --features host -- run examples/host/inventory.alpha --host-policy examples/host/policy.json` processes fictional CSV and creates a new JSON report. Read the [host guide](../docs/host-capabilities.md) before granting real services.

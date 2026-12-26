@@ -198,6 +198,13 @@ impl<'a> Compiler<'a> {
                             args.first().map_or(Type::Any, |a| self.known_type(a))
                         }
                         Builtin::Get | Builtin::Find => Type::Any,
+                        Builtin::FileRead | Builtin::JsonStringify | Builtin::CsvStringify => {
+                            Type::Text
+                        }
+                        Builtin::FileWrite | Builtin::DbExecute => Type::Integer,
+                        Builtin::CsvParse | Builtin::DbQuery => Type::List,
+                        Builtin::HttpGet | Builtin::HttpPost => Type::Map,
+                        Builtin::JsonParse => Type::Any,
                     }
                 } else {
                     self.signatures.get(n).map_or(Type::Any, |(_, _, t)| *t)
@@ -313,6 +320,15 @@ impl<'a> Compiler<'a> {
                             args.len()
                         ),
                     ));
+                }
+                if let Some(signature) = Builtin::named(name).and_then(Builtin::host_signature) {
+                    for (i, (a, ty)) in args.iter().zip(signature.parameters).enumerate() {
+                        self.check_annotation(
+                            a,
+                            *ty,
+                            &format!("argument {} of {name} expects", i + 1),
+                        )?;
+                    }
                 }
                 if let Some((_, params, _)) = self.signatures.get(name) {
                     for (a, param) in args.iter().zip(params) {

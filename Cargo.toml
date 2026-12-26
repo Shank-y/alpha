@@ -1,6 +1,6 @@
 [package]
 name = "alpha-lang"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 rust-version = "1.80"
 publish = false
@@ -17,4 +17,14 @@ path = "src/lib.rs"
 name = "alpha"
 path = "src/main.rs"
 
+[features]
+default = []
+host = ["dep:serde", "dep:serde_json", "dep:csv", "dep:ureq", "dep:url", "dep:rusqlite"]
+
 [dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+csv = { version = "1.3", optional = true }
+ureq = { version = "2.12.1", default-features = false, features = ["tls"], optional = true }
+url = { version = "2.5", optional = true }
+rusqlite = { version = "0.32.1", features = ["bundled", "hooks", "limits"], optional = true }

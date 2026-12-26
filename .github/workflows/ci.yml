@@ -65,3 +65,18 @@ jobs:
           grep -Fx '17' stdlib-portable.txt
           cargo run --release --locked -- model catalog --json | python3 -c 'import json, sys; d = json.load(sys.stdin); assert len(d["operations"]) == 35 and len(d["library_operations"]) == 16'
           cargo run --release --locked -- model catalog --inspect DATA_GROUP_COUNT --json | python3 -c 'import json, sys; d = json.load(sys.stdin); assert len(d["library_operations"]) == 1 and not d["operations"]'
+      - name: Test opt-in host adapters and deny-by-default behavior
+        run: |
+          cargo test --locked --features host
+          cargo clippy --locked --all-targets --features host -- -D warnings
+          cargo run --locked -- model catalog --module host --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["host_operations"])==10 and not d["operations"]'
+          cargo run --locked --features host -- run examples/host/inventory.alpha --host-policy examples/host/policy.json
+          python3 -c 'import json; assert json.load(open("examples/host/report.json"))["packets"]==25'
+  windows_host:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Alpha Core and authorized host on Windows
+        run: cargo test --locked --features host
+      - name: Lint host adapter on Windows
+        run: cargo clippy --locked --all-targets --features host -- -D warnings

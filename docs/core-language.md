@@ -1,4 +1,4 @@
-# Alpha Core language specification — v0.5
+# Alpha Core language specification — v0.6
 
 Alpha is a structured, declarative and procedural English-style language. The general-purpose core is separate from the experimental web grammar. It describes programs, not one preconfigured output.
 
@@ -205,7 +205,7 @@ numeric comparison remains exact across integer/decimal types. FIND and
 text indexing use Unicode scalar indices, not display grapheme clusters.
 Collection construction, text expansion and sorting respect runtime limits.
 
-The host supplies INPUT values explicitly and receives output and a returned value. No arbitrary filesystem, process, network, database or browser access is part of Core v0.5. Every source and compiled execution uses the same runtime interface. CLI examples use repeated --input flags; the runtime does not silently prompt or access the internet.
+The host supplies INPUT values explicitly and receives output and a returned value. No arbitrary filesystem, process, network, database or browser access is part of Core v0.6. Ten optional host capabilities require explicit caller authorization and an adapter; see [host capabilities](host-capabilities.md). Every source and compiled execution uses the same runtime interface. CLI examples use repeated --input flags; the runtime does not silently prompt or access the internet.
 
 ## 7. Execution and diagnostics
 

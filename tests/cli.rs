@@ -129,7 +129,8 @@ fn cli_catalog_exposes_stable_operation_ids() {
     assert!(json.starts_with("{\"model\":\"A1\",\"patch\":\"P1\",\"operations\":["));
     assert!(json.contains("{\"id\":1,\"name\":\"LENGTH\",\"arity\":1"));
     assert!(json.contains("{\"id\":35,\"name\":\"FIND\",\"arity\":2"));
-    assert_eq!(json.matches("\"id\":").count(), 35);
+    assert_eq!(json.matches("\"id\":").count(), 45);
+    assert!(json.contains("\"host_operations\":["));
 }
 
 fn from_stdin(args: &[&str], source: &str) -> Output {

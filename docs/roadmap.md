@@ -47,14 +47,19 @@
 - Search, exact inspection and module filters in the machine-readable catalog.
 - Compatibility, edge cases, resource bounds and source/model/bytecode tests.
 
+## v0.6 — P9 controlled host bridge (implemented)
+
+- Default-denied host trait and optional adapter for files, CSV/JSON, HTTP and SQLite.
+- Typed operation IDs 36–45; explicit per-run caller policy and bounded I/O.
+- Fixture-only integration tests across English, compact model and portable IR.
+
 ## Next
 
-- P9: interoperability and controlled host capabilities (files, network, databases).
-- P10: AI operation discovery, structured editing and validation workflows.
+- P10: AI operation discovery, structured editing and validation workflows ([design brief](p10-design.md)).
 - P11: real full-stack application implemented with Alpha.
 - P12: measure end-to-end correctness, development time and actual AI token use.
 
-Richer record schemas, custom types, imports and recoverable exception semantics
+Richer record schemas, custom types, external package imports and recoverable exception semantics
 remain future core/library work. The current core is not a complete application
 or sandbox platform. Do not prioritize UI, deployment infrastructure or premature
 performance benchmarks until representative workloads and correctness exist.
