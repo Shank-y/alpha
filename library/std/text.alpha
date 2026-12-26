@@ -1,0 +1,31 @@
+# Version 1 of std/text. Slicing is by Unicode character index.
+#: True if text is empty or contains only whitespace.
+Function text_is_blank with s as text returns boolean
+    Return length(trim(s)) is 0
+#: Test an exact Unicode text prefix.
+Function text_starts_with with s as text, prefix as text returns boolean
+    If length(prefix) above length(s) return false
+    Return slice(s, 0, length(prefix)) is prefix
+#: Test an exact Unicode text suffix.
+Function text_ends_with with s as text, suffix as text returns boolean
+    If length(suffix) above length(s) return false
+    Return slice(s, length(s) minus length(suffix), length(s)) is suffix
+#: Repeat text count times; count must be nonnegative.
+Function text_repeat with s as text, count as integer returns text
+    Assert count at least 0, "Repeat count must be nonnegative"
+    Let result is ""
+    Repeat count times
+        Set result to result plus s
+    Return result
+#: Count whitespace-delimited Unicode text words.
+Function text_word_count with s as text returns integer
+    Let count is 0
+    Let inside is false
+    For each c in s
+        If length(trim(c)) is 0
+            Set inside to false
+        Otherwise
+            If not inside
+                Add 1 to count
+            Set inside to true
+    Return count

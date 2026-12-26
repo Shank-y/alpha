@@ -1,0 +1,42 @@
+# Version 1 of std/data. Input values are not mutated.
+Import "std/math"
+#: Count occurrences of a value in a list.
+Function data_count with xs as list, needle returns integer
+    Let count is 0
+    For each x in xs
+        If x is needle
+            Add 1 to count
+    Return count
+#: Keep the first occurrence of each distinct list value.
+Function data_unique with xs as list returns list
+    Let result is []
+    For each x in xs
+        If not (x in result)
+            Set result to append(result, x)
+    Return result
+#: Sum one numeric map field across list rows.
+Function data_sum_field with rows as list, field as text returns number
+    Let total is 0
+    For each row in rows
+        Set total to total plus row[field]
+    Return total
+#: Count rows grouped by a text map field.
+Function data_group_count with rows as list, field as text returns map
+    Let result is {}
+    For each row in rows
+        Let group as text is row[field]
+        Set result[group] to (get(result, group) or default 0) plus 1
+    Return result
+#: Filter NOTHING values while retaining zero, false and empty values.
+Function data_remove_nothing with xs as list returns list
+    Let result is []
+    For each x in xs
+        If x is not nothing
+            Set result to append(result, x)
+    Return result
+#: Average one numeric map field across nonempty list rows.
+Function data_average_field with rows as list, field as text returns number
+    Let values is []
+    For each row in rows
+        Set values to append(values, row[field])
+    Return math_average(values)

@@ -105,9 +105,31 @@ cargo run -- model catalog --json
 ```
 
 [AI quick-start and editing instructions](AGENTS.md) are designed for coding
-agents; the machine-readable catalog exposes all **35 capabilities** using
-stable IDs. This is still a deterministic offline core, not a complete
+agents; the machine-readable catalog exposes **35 native operations** using
+stable IDs and **16 reusable library functions**. This is still a deterministic offline core, not a complete
 application framework.
+
+## Use the standard library (v0.5)
+
+```text
+Import "std/math"
+Import "std/data"
+Show math_clamp(25, 0, 20)
+Show data_average_field([{"qty": 2}, {"qty": 5}], "qty")
+```
+
+The output is `20` and `3.5`. Library functions are ordinary Alpha code, linked
+through named modules with no native opcode changes. Find an operation without
+requesting the full catalog:
+
+```sh
+cargo run -- model catalog --search "group count" --json
+cargo run -- model catalog --inspect DATA_GROUP_COUNT --json
+cargo run -- run examples/standard-library.alpha
+```
+
+[Standard library guide](docs/standard-library.md) explains imports, module
+versions, catalog discovery and extending modules.
 
 ## Compile once, run with different input
 
@@ -123,7 +145,7 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 
 ## Language capabilities
 
-| Area | Alpha Core v0.4 |
+| Area | Alpha Core v0.5 |
 |---|---|
 | Declarations | `LET`, `VARIABLE`, `CONSTANT`, typed declarations |
 | Types | INTEGER, NUMBER, TEXT, BOOLEAN, LIST, MAP, NOTHING, ANY |
@@ -132,6 +154,7 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 | Repetition | REPEAT / WHILE / FOR EACH, FOR FROM TO STEP, BREAK, CONTINUE |
 | Functions | Parameters, optional type annotations, return values, recursion |
 | Builtins | 35 stable operations for data, math, text, conversion, iteration and input |
+| Standard library | 3 named, source-backed modules with 16 reusable functions and searchable catalog |
 | Compilation | Validated source → typed Core IR → portable binary file → VM |
 | Runtime | Explicit host-provided input, deterministic output, execution/resource limits |
 
@@ -159,7 +182,7 @@ cargo run --release -- decode 100100010100100
 cargo run --release -- keywords
 ```
 
-The corpus is a lexical resource, not a full definitions database. **138 executable or syntactic keywords** share the same binary-keyed dictionary across the core and web grammars. A contextual word such as TEXT may refer to a data type, conversion function or web component. The compiler does not scan the full dictionary to interpret an instruction.
+The corpus is a lexical resource, not a full definitions database. **139 executable or syntactic keywords** share the same binary-keyed dictionary across the core and web grammars. A contextual word such as TEXT may refer to a data type, conversion function or web component. The compiler does not scan the full dictionary to interpret an instruction.
 
 ## Architecture
 
@@ -194,7 +217,7 @@ See [the contribution guide](CONTRIBUTING.md) for test commands by area, a bug r
 
 ## Status
 
-P1–P7 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. Modules, additional type abstractions, external libraries and host capabilities are next. Platform targets, UI and benchmarks are deferred.
+P1–P8 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. Controlled host capabilities, additional type abstractions and external package interoperability are next. Platform targets, UI and benchmarks are deferred.
 
 See the [roadmap](docs/roadmap.md) for planned work.
 

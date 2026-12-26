@@ -5,6 +5,7 @@ mod collections;
 mod compiler;
 pub mod ir;
 mod lexer;
+pub mod library;
 pub mod model;
 mod parser;
 pub mod value;

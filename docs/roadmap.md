@@ -37,9 +37,18 @@
 - P7.5 AI readiness and verification: agent guide, JSON catalog and a data-driven
   inventory ledger running from English, compact model and portable bytecode.
 
+## v0.5 — P8 modular standard library (implemented)
+
+- Three source-backed version 1 modules: mathematics, text and structured data.
+- Sixteen reusable functions implemented in Alpha itself, with deterministic
+  dependency linking, duplicate/cycle/collision errors and no runtime file access.
+- Both English and compact models preserve explicit imports. Existing native
+  builtin IDs, IR v1 bytecode and prior formats remain unchanged.
+- Search, exact inspection and module filters in the machine-readable catalog.
+- Compatibility, edge cases, resource bounds and source/model/bytecode tests.
+
 ## Next
 
-- P8: modular, extensible standard library and reusable operations.
 - P9: interoperability and controlled host capabilities (files, network, databases).
 - P10: AI operation discovery, structured editing and validation workflows.
 - P11: real full-stack application implemented with Alpha.

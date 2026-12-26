@@ -51,6 +51,7 @@ keywords! {
     Lowercase=>("LOWERCASE","core builtin"), Input=>("INPUT","core builtin"),
     Product=>("PRODUCT","core builtin"), Sequence=>("SEQUENCE","core builtin"),
     Of=>("OF","contextual relation"), Numbers=>("NUMBERS","contextual relation"),
+    Import=>("IMPORT","contextual module"),
     Map=>("MAP","core type"), Assert=>("ASSERT","core action"), Fail=>("FAIL","core action"),
     Choose=>("CHOOSE","core control"), When=>("WHEN","core control"),
     Step=>("STEP","contextual relation"), Default=>("DEFAULT","contextual relation"),

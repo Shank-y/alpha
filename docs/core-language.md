@@ -1,4 +1,4 @@
-# Alpha Core language specification — v0.4
+# Alpha Core language specification — v0.5
 
 Alpha is a structured, declarative and procedural English-style language. The general-purpose core is separate from the experimental web grammar. It describes programs, not one preconfigured output.
 
@@ -9,6 +9,15 @@ Alpha is a structured, declarative and procedural English-style language. The ge
 - A program normally uses one instruction per line; expressions can continue across lines inside matched parentheses, brackets or braces. Trailing commas are accepted in lists, maps and call arguments. An optional `PROGRAM "name"` or `PROGRAM NAME "name"` may appear at the beginning. A supplied name is quoted text or an identifier.
 - Indent nested blocks with spaces. Sibling instructions use the same indentation. Top-level instructions and function declarations begin at column zero. Empty blocks are not accepted. There is no mandatory semicolon or END marker.
 - Unknown actions and ambiguous or incomplete instructions return line-numbered errors. An ordinary English word in the spelling corpus does not acquire computational behavior automatically.
+
+### Standard library imports
+
+`Import "std/math"` declares a bundled source-backed library module and must
+appear after the optional program header, before functions or statements. See
+[the standard library guide](standard-library.md) for signatures, dependency
+resolution, and compatibility. Imported functions use the same call syntax,
+checking and runtime resource bounds as ordinary Alpha functions; there are no
+runtime file or package loads. IMPORT remains a contextual identifier.
 
 ## 2. Values and declarations
 
@@ -196,7 +205,7 @@ numeric comparison remains exact across integer/decimal types. FIND and
 text indexing use Unicode scalar indices, not display grapheme clusters.
 Collection construction, text expansion and sorting respect runtime limits.
 
-The host supplies INPUT values explicitly and receives output and a returned value. No arbitrary filesystem, process, network, database or browser access is part of Core v0.4. Every source and compiled execution uses the same runtime interface. CLI examples use repeated --input flags; the runtime does not silently prompt or access the internet.
+The host supplies INPUT values explicitly and receives output and a returned value. No arbitrary filesystem, process, network, database or browser access is part of Core v0.5. Every source and compiled execution uses the same runtime interface. CLI examples use repeated --input flags; the runtime does not silently prompt or access the internet.
 
 ## 7. Execution and diagnostics
 

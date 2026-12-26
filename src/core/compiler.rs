@@ -580,6 +580,8 @@ pub fn compile(source: &str) -> Result<ir::Program, Diagnostic> {
     compile_ast(&super::parser::parse(source)?)
 }
 pub fn compile_ast(program: &super::ast::Program) -> Result<ir::Program, Diagnostic> {
+    let linked = super::library::link(program)?;
+    let program = linked.as_ref();
     let mut signatures = Signatures::new();
     if program.functions.len() > 1024 {
         return Err(Diagnostic::new(1, "maximum 1024 functions"));

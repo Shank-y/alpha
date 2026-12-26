@@ -50,3 +50,18 @@ jobs:
           diff inventory.txt portable.txt
           grep -Fx 'Total stock: 39' portable.txt
           cargo run --release --locked -- model catalog --json | python3 -c 'import json, sys; data = json.load(sys.stdin); assert len(data["operations"]) >= 35'
+      - name: Link standard library across human, AI and portable formats
+        run: |
+          cargo run --release --locked -- run examples/standard-library.alpha > stdlib-source.txt
+          cargo run --release --locked -- model import examples/standard-library.alpha stdlib.alm
+          cargo run --release --locked -- model render stdlib.alm stdlib.alpha
+          cargo run --release --locked -- model import stdlib.alpha stdlib-roundtrip.alm
+          diff stdlib.alm stdlib-roundtrip.alm
+          cargo run --release --locked -- model run stdlib.alm > stdlib-model.txt
+          cargo run --release --locked -- model build stdlib.alm stdlib.alc
+          cargo run --release --locked -- execute stdlib.alc > stdlib-portable.txt
+          diff stdlib-source.txt stdlib-model.txt
+          diff stdlib-source.txt stdlib-portable.txt
+          grep -Fx '17' stdlib-portable.txt
+          cargo run --release --locked -- model catalog --json | python3 -c 'import json, sys; d = json.load(sys.stdin); assert len(d["operations"]) == 35 and len(d["library_operations"]) == 16'
+          cargo run --release --locked -- model catalog --inspect DATA_GROUP_COUNT --json | python3 -c 'import json, sys; d = json.load(sys.stdin); assert len(d["library_operations"]) == 1 and not d["operations"]'

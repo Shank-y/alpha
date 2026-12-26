@@ -1,4 +1,4 @@
-# Alpha semantic model v1 (experimental, Alpha v0.4)
+# Alpha semantic model v1 (experimental, Alpha v0.5)
 
 Alpha has one high-level program representation with two ways to author it:
 - Human: simple, deterministic English with optional type declarations.
@@ -50,6 +50,7 @@ The compact types are `a` any, `i` integer, `n` number, `t` text, `b` boolean,
 
 | Instruction | Arguments |
 |---|---|
+| j | quoted registered module name (top-level import declaration, before any functions or statements) |
 | d / k | name[:type] value (variable / constant) |
 | s | name value (set) |
 | u | name + or - value (update) |
@@ -76,7 +77,7 @@ Call a user function with `(@ FUNCTION arg ...)` or a capability with
 
 Query the executable catalog with `alpha model catalog`. It currently exposes
 35 builtins for input, conversion, collection, text and numeric operations.
-`alpha model catalog --json` provides stable IDs, names, arities and descriptions.
+`alpha model catalog --json` provides stable IDs, names, arities and descriptions for native operations, plus a separate list of library exports. `--search QUERY`, `--inspect NAME_OR_ID`, and `--module NAME` restrict the catalog returned.
 The [AI guide](../AGENTS.md) gives concise working examples. Use the full core grammar for arbitrary new combinations of operations
 and user-defined functions. English `PRODUCT OF ...` and `NUMBERS FROM ... TO ...`
 are ordinary deterministic grammar rules, not special factorial behavior.
@@ -115,7 +116,7 @@ looked up in the annotated English output. Keep annotations on the first physica
 ## Limits and compatibility
 
 This implementation covers Alpha Core, not the separate Alpha Web domain.
-Existing v0.3 model files and portable files run on v0.4. New map and control
+Existing v0.3/v0.4 model files and portable files remain supported. New `j` import declarations preserve a stable ID and appear before functions/statements; module calls use `@` like ordinary functions. Direct model/English edits can change imports, but P1 leaf patches cannot. New map and control
 keywords (MAP, ASSERT, FAIL, CHOOSE, WHEN) are reserved; existing user-defined
 functions with names of newly added builtins must be renamed. Contextual
 builtin names such as VALUES can still be ordinary variable names.

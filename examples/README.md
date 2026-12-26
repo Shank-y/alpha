@@ -67,3 +67,11 @@ compiled program. For the automated comparison, run
   `cargo run --locked -- compile examples/welcome.alpha target/welcome.html`.
 
 [Back to Alpha](../README.md) · [Language reference](../docs/core-language.md) · [Editing a model](../docs/semantic-model.md)
+
+## Source-backed standard library
+
+Run `cargo run -- run examples/standard-library.alpha`. It imports reusable
+math, text and data operations and prints a stock total (`17`), map of counts,
+clamped limit (`20`), and word count (`3`). The same example runs as a compact
+model or portable bytecode. See [the standard library guide](../docs/standard-library.md)
+for filtered catalog commands and all available functions.

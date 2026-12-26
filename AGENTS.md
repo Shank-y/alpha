@@ -1,4 +1,4 @@
-# Alpha — AI coding guide (v0.4)
+# Alpha — AI coding guide (v0.5)
 
 Alpha has one source of program meaning and two authoring formats. Use the
 compact model for targeted AI edits; use English for human collaboration.
@@ -7,7 +7,9 @@ No retraining or AI API is required. Validate every generated program.
 ## Quick workflow
 
 From the repository root (Rust 1.80+):
-- `cargo run -- model catalog --json` — discover operation IDs, names and arities.
+- `cargo run -- model catalog --search QUERY --json` — discover only relevant operations.
+- `cargo run -- model catalog --inspect NAME_OR_ID --json` — retrieve a single operation.
+- `cargo run -- model catalog --module std/data --json` — list exports from one library module.
 - `cargo run -- model check FILE.alm` — validate model and compile checks.
 - `cargo run -- model run FILE.alm --input VALUE` — execute; repeat input flags as needed.
 - `cargo run -- model view FILE.alm` — readable English, without metadata.
@@ -24,7 +26,8 @@ for syntax, limits and patch rules.
 
 Header: `A1 NEXT "Program name"`. Every statement is `(ID OPCODE args...)`.
 IDs are positive and unique, NEXT is greater than all IDs. Blocks use brackets.
-Keep existing IDs when editing. Names canonicalize to uppercase.
+Keep existing IDs when editing. Function/binding names canonicalize to uppercase.
+Import module names are exact strings: `(ID j "std/math")`, before functions and statements. Library functions use `(@ MATH_CLAMP 25 0 20)`, not `$`. Human form: `Import "std/math"`.
 
 Types: a any, i integer, n number, t text, b boolean, l list, m map, v nothing.
 `X` is an untyped binding; `X:i` is an integer binding.
@@ -71,7 +74,7 @@ headers or function changes. Never reuse deleted IDs.
 - GET (16) plus ?? safely handles absent keys; strict indexing fails if absent.
 - Typed output, invalid references, scope, calls and runtime resource limits are checked.
 - Keep data deterministic and results testable. Do not claim a platform capability that is not implemented.
-- Core does not have filesystem, network, databases, UI, package imports or exception catching. Those are later phases.
+- Core has bundled library imports, not arbitrary package imports, filesystem, network, databases, UI or exception catching. Those are later phases.
 - When changing the compiler itself, maintain append-only opcode and capability IDs,
   test English/model/bytecode equivalence, then run `cargo fmt --check`,
   `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings`.

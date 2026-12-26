@@ -557,6 +557,9 @@ fn validate(p: &mut Program, next: usize) -> Result<()> {
             Ok(())
         }
     };
+    for import in &p.imports {
+        check(import.line)?;
+    }
     for f in &mut p.functions {
         check(f.line)?;
         visit(&mut f.body, &mut |s| check(s.line))?;
@@ -624,6 +627,9 @@ impl Document {
                 Ok(id)
             }
         };
+        for import in &mut program.imports {
+            import.line = alloc(import.line)?;
+        }
         for f in &mut program.functions {
             f.line = alloc(f.line)?;
             visit(&mut f.body, &mut |s| {
@@ -654,6 +660,7 @@ impl Document {
         let next = next.id()?;
         let mut program = Program {
             name: title.clone(),
+            imports: vec![],
             functions: vec![],
             body: vec![],
         };
@@ -665,6 +672,17 @@ impl Document {
             let id = id.id()?;
             if head.atom()? == "f" {
                 program.functions.push(function(id, tail)?)
+            } else if head.atom()? == "j" {
+                let [S::T(module)] = tail else {
+                    return Err(bad());
+                };
+                if !program.functions.is_empty() || !program.body.is_empty() {
+                    return Err(err("module imports must precede functions and statements"));
+                }
+                program.imports.push(Import {
+                    module: module.clone(),
+                    line: id,
+                });
             } else {
                 program.body.push(stmt(id, &xs[1..])?)
             }
@@ -696,6 +714,9 @@ impl Document {
     }
     pub fn compact(&self) -> String {
         let mut out = format!("A1 {} {}\n", self.next, quote(&self.program.name));
+        for import in &self.program.imports {
+            writeln!(out, "({} j {})", import.line, quote(&import.module)).unwrap();
+        }
         for f in &self.program.functions {
             writeln!(
                 out,
@@ -1005,6 +1026,15 @@ fn typed(n: &str, t: Type) -> String {
 }
 fn render(p: &Program, next: usize) -> String {
     let mut out = format!("Program {} # @alpha-next {next}\n", quote(&p.name));
+    for import in &p.imports {
+        writeln!(
+            out,
+            "Import {} # @id {}",
+            quote(&import.module),
+            import.line
+        )
+        .unwrap();
+    }
     for f in &p.functions {
         let mut head = format!("Function {}", f.name);
         if !f.params.is_empty() {

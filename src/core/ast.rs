@@ -112,9 +112,15 @@ pub struct Function {
     pub body: Vec<Stmt>,
     pub line: usize,
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Import {
+    pub module: String,
+    pub line: usize,
+}
 #[derive(Debug, Clone, PartialEq)]
 pub struct Program {
     pub name: String,
+    pub imports: Vec<Import>,
     pub body: Vec<Stmt>,
     pub functions: Vec<Function>,
 }

@@ -67,4 +67,4 @@ alpha ir algorithms.alc
 alpha execute algorithms.alc
 ```
 
-This version serializes only Alpha Core, not the older web IR. A native compiler or additional platform backend can consume this semantic representation in the future without requiring source syntax to be tied to a particular machine. Cross-platform compatibility beyond Rust's target support has not been independently tested in this release.
+Version 0.5 resolves bundled library imports into ordinary user functions before encoding. The serialized IR v1 needs no new opcode or runtime library lookup. This version serializes only Alpha Core, not the older web IR. A native compiler or additional platform backend can consume this semantic representation in the future without requiring source syntax to be tied to a particular machine. Cross-platform compatibility beyond Rust's target support has not been independently tested in this release.

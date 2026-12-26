@@ -766,6 +766,7 @@ pub fn parse(source: &str) -> Result<super::ast::Program, Diagnostic> {
     };
     let mut program = super::ast::Program {
         name: "Untitled".to_owned(),
+        imports: vec![],
         body: vec![],
         functions: vec![],
     };
@@ -781,7 +782,7 @@ pub fn parse(source: &str) -> Result<super::ast::Program, Diagnostic> {
         p.i += 1;
         match key(l.tokens.first()) {
             Some(Program) => {
-                if has_program || started {
+                if has_program || started || !program.imports.is_empty() {
                     return Err(Diagnostic::new(
                         l.number,
                         "PROGRAM must appear once before other declarations",
@@ -803,6 +804,24 @@ pub fn parse(source: &str) -> Result<super::ast::Program, Diagnostic> {
             Some(Function) => {
                 started = true;
                 program.functions.push(p.function(&l)?);
+            }
+            Some(Import) if matches!(l.tokens.get(1), Some(Token::Literal(_))) => {
+                if started {
+                    return Err(Diagnostic::new(
+                        l.number,
+                        "IMPORT must precede functions and statements",
+                    ));
+                }
+                let [_, Token::Literal(module)] = l.tokens.as_slice() else {
+                    return Err(Diagnostic::new(
+                        l.number,
+                        "IMPORT expects exactly one quoted module name",
+                    ));
+                };
+                program.imports.push(super::ast::Import {
+                    module: module.clone(),
+                    line: l.number,
+                });
             }
             _ => {
                 started = true;

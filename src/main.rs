@@ -40,7 +40,7 @@ fn read_source(path: &str) -> std::io::Result<String> {
 }
 
 fn run_model(args: &[&str]) -> CliResult {
-    use core::model::{Document, CATALOG};
+    use core::model::Document;
     let load = |path: &str| -> CliResult<Document> {
         Document::from_compact(&fs::read_to_string(path)?).map_err(model_error)
     };
@@ -88,34 +88,135 @@ fn run_model(args: &[&str]) -> CliResult {
                 core::bytecode::encode(&program).map_err(model_error)?,
             )?;
         }
-        ["catalog"] => {
-            for (b, n, description) in CATALOG {
-                println!("{}\t{}\t{} args\t{}", b.id(), n, b.arity(), description);
-            }
-        }
-        ["catalog", "--json"] => {
-            print!("{{\"model\":\"A1\",\"patch\":\"P1\",\"operations\":[");
-            for (i, (b, n, description)) in CATALOG.iter().enumerate() {
-                if i > 0 {
-                    print!(",");
-                }
-                // Catalog descriptions are controlled printable ASCII (covered by a catalog test).
-                print!(
-                    "{{\"id\":{},\"name\":{:?},\"arity\":{},\"description\":{:?}}}",
-                    b.id(),
-                    n,
-                    b.arity(),
-                    description
-                );
-            }
-            println!("]}}");
-        }
+        ["catalog", options @ ..] => catalog(options)?,
         _ => {
             return Err(
                 "use alpha model import|render|view|check|fingerprint|patch|run|build|catalog"
                     .into(),
             )
         }
+    }
+    Ok(())
+}
+fn catalog(args: &[&str]) -> CliResult {
+    use core::{library, model::CATALOG};
+    let mut json = false;
+    let mut search = None;
+    let mut inspect = None;
+    let mut module = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i] {
+            "--json" if !json => json = true,
+            "--search" if search.is_none() => {
+                i += 1;
+                search = Some(
+                    args.get(i)
+                        .ok_or("--search requires a query")?
+                        .to_ascii_lowercase(),
+                );
+            }
+            "--inspect" if inspect.is_none() => {
+                i += 1;
+                inspect = Some(
+                    *args
+                        .get(i)
+                        .ok_or("--inspect requires a function name or builtin ID")?,
+                );
+            }
+            "--module" if module.is_none() => {
+                i += 1;
+                module = Some(*args.get(i).ok_or("--module requires a name")?);
+            }
+            flag => return Err(format!("unknown or repeated catalog option {flag}").into()),
+        }
+        i += 1;
+    }
+    if search.is_some() && inspect.is_some() {
+        return Err("--search and --inspect are mutually exclusive".into());
+    }
+    if let Some(m) = module {
+        if !matches!(m, "core" | "math" | "text" | "data")
+            && !library::MODULES.iter().any(|s| s.name == m)
+        {
+            return Err(format!("unknown catalog module or category {m}").into());
+        }
+    }
+    let matches = |s: &str| {
+        search.as_ref().map_or(true, |q| {
+            let haystack = s.to_ascii_lowercase();
+            q.split_whitespace().all(|word| haystack.contains(word))
+        })
+    };
+    let mut native = Vec::new();
+    let mut matched = 0;
+    for (b, n, description) in CATALOG {
+        let category = library::builtin_category(b.id());
+        if module.is_some_and(|m| m != category)
+            || inspect
+                .is_some_and(|q| !q.eq_ignore_ascii_case(n) && q.parse::<u8>().ok() != Some(b.id()))
+            || !matches(&format!("{n} {description} {category}"))
+        {
+            continue;
+        }
+        matched += 1;
+        if json {
+            native.push(format!(
+                "{{\"id\":{},\"name\":{:?},\"arity\":{},\"description\":{:?},\"category\":{:?}}}",
+                b.id(),
+                n,
+                b.arity(),
+                description,
+                category
+            ));
+        } else {
+            println!(
+                "{}\t{}\t{} args\t{}\t{}",
+                b.id(),
+                n,
+                b.arity(),
+                description,
+                category
+            );
+        }
+    }
+    let mut exports = Vec::new();
+    for m in library::MODULES {
+        if module
+            .is_some_and(|filter| filter != m.name && m.name.strip_prefix("std/") != Some(filter))
+        {
+            continue;
+        }
+        for f in library::functions(m).map_err(model_error)? {
+            let desc = library::description(m, &f);
+            if inspect.is_some_and(|q| !q.eq_ignore_ascii_case(&f.name))
+                || !matches(&format!("{} {} {}", f.name, desc, m.name))
+            {
+                continue;
+            }
+            matched += 1;
+            let parameters = f
+                .params
+                .iter()
+                .map(|p| format!("{{\"name\":{:?},\"type\":{:?}}}", p.name, p.ty.to_string()))
+                .collect::<Vec<_>>()
+                .join(",");
+            if json {
+                exports.push(format!("{{\"module\":{:?},\"version\":{},\"name\":{:?},\"arity\":{},\"description\":{:?},\"parameters\":[{}],\"returns\":{:?}}}", m.name, m.version, f.name, f.params.len(), desc, parameters, f.returns.to_string()));
+            } else {
+                println!("{}\t{}\t{} args\t{}", m.name, f.name, f.params.len(), desc);
+            }
+        }
+    }
+    if inspect.is_some() && matched == 0 {
+        return Err("catalog operation not found".into());
+    }
+    if json {
+        println!(
+            "{{\"model\":\"A1\",\"patch\":\"P1\",\"operations\":[{}],\"library_operations\":[{}]}}",
+            native.join(","),
+            exports.join(",")
+        );
     }
     Ok(())
 }
@@ -210,7 +311,7 @@ fn run() -> CliResult {
             let v=Vocabulary::read(BufReader::new(fs::File::open(file)?))?;
             println!("{}: {}\nVocabulary: {}\nSemantic category: {}",id.decode(),id.bits(),if v.contains(word){"present"}else{"not present"},lookup_word(word).map_or("not executable",Keyword::category));
         }
-        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json]",env!("CARGO_PKG_VERSION")),
+        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]",env!("CARGO_PKG_VERSION")),
         ["--version"]=>println!("Alpha {}",env!("CARGO_PKG_VERSION")),
         _=>return Err("invalid arguments; run alpha --help".into()),
     }

@@ -1,0 +1,22 @@
+# Version 1 of std/math. Functions are ordinary Alpha code.
+#: Smaller of two numbers.
+Function math_min with a as number, b as number returns number
+    If a below b return a
+    Return b
+#: Larger of two numbers.
+Function math_max with a as number, b as number returns number
+    If a above b return a
+    Return b
+#: Clamp a number to inclusive bounds; reject reversed bounds.
+Function math_clamp with x as number, low as number, high as number returns number
+    Assert low at most high, "Invalid clamp bounds"
+    Return math_max(low, math_min(x, high))
+#: Arithmetic mean of a nonempty numeric list.
+Function math_average with xs as list returns number
+    Assert length(xs) above 0, "Average requires a nonempty list"
+    Return sum(xs) divided by length(xs)
+#: Return -1, 0 or 1 according to numeric sign.
+Function math_sign with x as number returns integer
+    If x below 0 return -1
+    If x above 0 return 1
+    Return 0

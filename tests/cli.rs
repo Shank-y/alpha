@@ -201,3 +201,44 @@ fn reorder_example_agrees_across_source_model_and_bytecode() {
         assert!(!result.stderr.is_empty());
     }
 }
+
+#[test]
+fn library_catalog_filters_without_requiring_the_full_catalog() {
+    let all = cli(&["model", "catalog", "--json"]);
+    assert!(all.status.success());
+    let full = String::from_utf8(all.stdout).unwrap();
+    assert!(full.contains("\"operations\":[{\"id\":1"));
+    assert!(full.contains("\"library_operations\":["));
+    assert!(full.contains("\"name\":\"DATA_GROUP_COUNT\""));
+    let found = cli(&["model", "catalog", "--search", "group count", "--json"]);
+    assert!(found.status.success());
+    let found = String::from_utf8(found.stdout).unwrap();
+    assert!(found.contains("\"name\":\"DATA_GROUP_COUNT\""));
+    assert!(!found.contains("DATA_UNIQUE"));
+    assert!(!found.contains("MATH_AVERAGE"));
+    let math = cli(&["model", "catalog", "--module", "std/math"]);
+    let math = String::from_utf8(math.stdout).unwrap();
+    assert!(math.contains("MATH_AVERAGE"));
+    assert!(!math.contains("TEXT_REPEAT"));
+    let one = cli(&[
+        "model",
+        "catalog",
+        "--inspect",
+        "data_group_count",
+        "--json",
+    ]);
+    assert!(one.status.success());
+    let one = String::from_utf8(one.stdout).unwrap();
+    assert!(one.contains("DATA_GROUP_COUNT"));
+    assert!(!one.contains("DATA_COUNT"));
+    assert!(cli(&["model", "catalog", "--inspect", "3"])
+        .status
+        .success());
+    assert!(!cli(&["model", "catalog", "--inspect", "MISSING"])
+        .status
+        .success());
+    assert!(!cli(&["model", "catalog", "--search"]).status.success());
+    assert!(!cli(&["model", "catalog", "--module", "other"])
+        .status
+        .success());
+}
