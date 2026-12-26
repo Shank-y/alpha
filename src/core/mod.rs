@@ -13,6 +13,7 @@ pub mod library;
 pub mod model;
 mod numeric;
 mod parser;
+mod physics;
 mod schema;
 pub mod value;
 mod vm;

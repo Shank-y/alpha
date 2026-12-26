@@ -13,6 +13,21 @@
   const css=document.createElement("style");
   document.head.append(css);
   let styleRules=[];
+  const frames=new Map();
+  let requestedFrames=new Map(),frameAssets=new Set();
+  function reconcileFrames(){
+    for(const [key,f] of frames){if(!requestedFrames.has(key)||requestedFrames.get(key).interval_ms!==f.interval){cancelAnimationFrame(f.raf);frames.delete(key);}}
+    for(const [key,n] of requestedFrames){
+      if(frames.has(key))continue;
+      const f={interval:n.interval_ms,last:0,raf:0};
+      const tick=time=>{if(frames.get(key)!==f)return;if(!f.last)f.last=time;
+        if(time-f.last>=f.interval){const elapsed=Math.min(1000,Math.floor(time-f.last));f.last=time;send(key,elapsed);}
+        if(frames.get(key)===f)f.raf=requestAnimationFrame(tick);
+      };
+      frames.set(key,f);f.raf=requestAnimationFrame(tick);
+    }
+    alphaDraw.prune(frameAssets);
+  }
   const timers=new Map();
   let requestedTimers=new Map(), openDialog=null, dialogOpener=null;
   const activeRequests=new Map();
@@ -132,6 +147,29 @@
       el.addEventListener("click",e=>{e.preventDefault();if(!n.disabled)send(n.key,null);});
       return styled(el,n);
     }
+    if(["canvas","svg","scene3d","chart"].includes(kind)){
+      const el=kind==="svg"||kind==="chart"?document.createElementNS("http://www.w3.org/2000/svg","svg"):document.createElement("canvas");
+      el.setAttribute("class","alpha-scene");
+      for(const a of Object.values(n.assets||{}))frameAssets.add(alphaDraw.assetURL(a));
+      alphaDraw.scene(el,n);
+      if(kind!=="chart"){
+        el.id="alpha-control-"+n.key;el.tabIndex=n.disabled?-1:0;
+        const keys=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","a","d","w","s","Enter"]);
+        for(const [event,type] of [["keydown","key_down"],["keyup","key_up"]])el.addEventListener(event,e=>{
+          const k=e.key===" "?"Space":e.key.length===1?e.key.toLowerCase():e.key;
+          if(!n.disabled&&keys.has(k)){e.preventDefault();send(n.key,{type,key:k});}
+        });
+        for(const [event,type] of [["pointerdown","pointer_down"],["pointerup","pointer_up"],["pointermove","pointer_move"]])el.addEventListener(event,e=>{
+          if(n.disabled)return;if(type==="pointer_move"&&!e.buttons)return;
+          const bounds=el.getBoundingClientRect();if(!bounds.width||!bounds.height)return;
+          const x=Math.max(0,Math.min(n.width,Math.round((e.clientX-bounds.left)*n.width/bounds.width)));
+          const y=Math.max(0,Math.min(n.height,Math.round((e.clientY-bounds.top)*n.height/bounds.height)));
+          if(type==="pointer_down")el.focus({preventScroll:true});send(n.key,{type,x,y});
+        });
+      }
+      return styled(el,n);
+    }
+    if(kind==="frame"){const el=element("span","alpha-frame");el.hidden=true;if(!n.disabled)requestedFrames.set(n.key,n);return el;}
     if(kind==="request"){
       const el=element("span","alpha-request");el.hidden=true;
       if(!n.disabled)requestedRequests.set(n.key,n);
@@ -189,10 +227,12 @@
     styleRules=[];
     requestedTimers=new Map();
     requestedRequests=new Map();
+    requestedFrames=new Map();frameAssets=new Set();
     const wasDialog=!!openDialog;openDialog=null;
     root.replaceChildren(node(view));
     reconcileTimers();
     reconcileRequests();
+    reconcileFrames();
     if(openDialog){if(!wasDialog)dialogOpener=id;openDialog.showModal();}
     else if(wasDialog && dialogOpener){document.getElementById(dialogOpener)?.focus({preventScroll:true});dialogOpener=null;}
     css.textContent=styleRules.join("\n");
@@ -222,7 +262,7 @@
     return encoder.encode(JSON.stringify({route,params}));
   }
   function commit(app, push){
-    render(app.view);current=app;error.textContent="";
+    render(app.view);current=app;root.dataset.alphaReady="true";error.textContent="";
     if(app.route!==null && location.hash.slice(1)!==hashFor(app)){
       const hash="#"+hashFor(app);
       if(push)history.pushState(null,"",hash);else history.replaceState(null,"",hash);

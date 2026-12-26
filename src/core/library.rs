@@ -144,7 +144,7 @@ pub fn builtin_category(id: u8) -> &'static str {
         36..=45 | 54..=61 | 77..=81 => "host",
         62..=68 => "data",
         69..=71 => "text",
-        72..=74 => "math",
+        72..=74 | 82..=83 => "math",
         75..=76 => "data",
         46..=49 => "data",
         50..=53 => "core",

@@ -104,6 +104,8 @@ capabilities! {
     RegexPage = 79, "HOST_REGEX_PAGE", 4, "stream bounded Unicode regex matches from granted text file";
     XlsxRead = 80, "HOST_XLSX_READ", 3, "read a checked range in a granted XLSX workbook";
     XlsxWrite = 81, "HOST_XLSX_WRITE", 3, "create a granted XLSX workbook without executing formulas";
+    Collide = 82, "COLLIDE", 2, "checked inclusive 2D rectangle and circle overlap";
+    MotionStep = 83, "MOTION_STEP", 2, "integrate bounded 2D position and velocity using explicit seconds";
 
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

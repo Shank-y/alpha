@@ -3,8 +3,12 @@
 pub mod api;
 pub mod audit;
 pub mod bundle;
+pub mod platform;
 #[cfg(feature = "server")]
 pub mod preview;
+pub mod pwa;
+mod scene;
+mod ssr;
 mod style;
 use crate::{
     core::{
@@ -85,6 +89,7 @@ struct Control {
     disabled: bool,
     options: Vec<String>,
     params: Value,
+    dimensions: Option<(i64, i64)>,
 }
 #[derive(Default)]
 struct Tree {
@@ -94,6 +99,7 @@ struct Tree {
     open_dialogs: usize,
     timers: usize,
     requests: usize,
+    frames: usize,
 }
 fn valid_child(parent: &str, child: &Value) -> Result<(), Diagnostic> {
     let child_kind = text(attr(mapping(child)?, "kind")?)?;
@@ -151,6 +157,16 @@ impl Tree {
             ],
             "timer" => &["kind", "key", "action", "interval_ms", "repeat", "payload"],
             "request" => &["kind", "key", "action", "endpoint", "payload", "disabled"],
+            "canvas" | "svg" => &[
+                "kind", "key", "label", "action", "width", "height", "commands", "assets",
+                "disabled",
+            ],
+            "scene3d" => &[
+                "kind", "key", "label", "action", "width", "height", "vertices", "edges", "yaw",
+                "pitch", "scale", "color", "disabled",
+            ],
+            "chart" => &["kind", "label", "labels", "values"],
+            "frame" => &["kind", "key", "action", "interval_ms", "disabled"],
             "form" => &[
                 "kind", "children", "key", "label", "action", "disabled", "payload",
             ],
@@ -192,6 +208,12 @@ impl Tree {
             return Err(bad(format!("unknown property in {kind}")));
         }
         match kind {
+            "chart" => {
+                let mut out = scene::chart(m)?;
+                out["kind"] = json!("chart");
+                out["label"] = json!(label(m)?);
+                return Ok(out);
+            }
             "heading" | "text" | "status" => {
                 let status = optional_text(m, "status")?;
                 if !matches!(status, "" | "ready" | "loading" | "error" | "empty") {
@@ -269,7 +291,7 @@ impl Tree {
         if !id(key) || !self.keys.insert(key.into()) {
             return Err(bad("invalid or duplicate control key"));
         }
-        let title = if matches!(kind, "timer" | "request") {
+        let title = if matches!(kind, "timer" | "request" | "frame") {
             ""
         } else {
             label(m)?
@@ -297,6 +319,7 @@ impl Tree {
         let mut payload = m.get("payload").cloned().unwrap_or(Value::Nothing);
         let mut options = Vec::new();
         let mut params = valmap([]);
+        let mut dimensions = None;
         let mut out = json!({"kind":kind,"key":key,"label":title,"disabled":disabled});
         match kind {
             "input" => {
@@ -339,6 +362,31 @@ impl Tree {
             }
             "button" => {
                 out["accessible_label"] = json!(optional_text(m, "accessible_label")?);
+            }
+            "canvas" | "svg" | "scene3d" => {
+                let dims = scene::dimensions(m)?;
+                dimensions = Some(dims);
+                out["width"] = json!(dims.0);
+                out["height"] = json!(dims.1);
+                let drawing = if kind == "scene3d" {
+                    scene::wireframe(m)?
+                } else {
+                    scene::draw(m)?
+                };
+                for (k, v) in drawing.as_object().unwrap() {
+                    out[k] = v.clone();
+                }
+            }
+            "frame" => {
+                self.frames += 1;
+                if self.frames > 2 {
+                    return Err(bad("frame loop limit"));
+                }
+                let interval = match attr(m, "interval_ms")? {
+                    Value::Integer(n) if (16..=1000).contains(n) => *n,
+                    _ => return Err(bad("frame interval outside 16–1000 ms")),
+                };
+                out["interval_ms"] = json!(interval);
             }
             "request" => {
                 self.requests += 1;
@@ -409,6 +457,7 @@ impl Tree {
                     disabled: disabled || readonly,
                     options,
                     params,
+                    dimensions,
                 },
             )
             .is_some()
@@ -661,6 +710,72 @@ impl App {
                     .ok_or_else(|| bad("checkbox requires BOOLEAN"))?,
             ),
             "submit" => return Err(bad("submit is dispatched by its form")),
+            "frame" => Value::Integer(
+                input
+                    .as_i64()
+                    .filter(|v| (0..=1000).contains(v))
+                    .ok_or_else(|| bad("invalid frame elapsed time"))?,
+            ),
+            "canvas" | "svg" | "scene3d" => {
+                let m = input
+                    .as_object()
+                    .ok_or_else(|| bad("drawing event must be MAP"))?;
+                let ty = m
+                    .get("type")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| bad("drawing event type required"))?;
+                match ty {
+                    "key_down" | "key_up" => {
+                        if m.len() != 2 {
+                            return Err(bad("unexpected keyboard event fields"));
+                        }
+                        let k = m
+                            .get("key")
+                            .and_then(|v| v.as_str())
+                            .filter(|k| {
+                                matches!(
+                                    *k,
+                                    "ArrowUp"
+                                        | "ArrowDown"
+                                        | "ArrowLeft"
+                                        | "ArrowRight"
+                                        | "Space"
+                                        | "a"
+                                        | "d"
+                                        | "w"
+                                        | "s"
+                                        | "Enter"
+                                )
+                            })
+                            .ok_or_else(|| bad("unsupported game key"))?;
+                        valmap([("type", Value::text(ty)), ("key", Value::text(k))])
+                    }
+                    "pointer_down" | "pointer_up" | "pointer_move" => {
+                        if m.len() != 3 {
+                            return Err(bad("unexpected pointer fields"));
+                        }
+                        let (w, h) = c
+                            .dimensions
+                            .ok_or_else(|| bad("scene dimensions missing"))?;
+                        let x = m
+                            .get("x")
+                            .and_then(|v| v.as_i64())
+                            .filter(|n| (0..=w).contains(n))
+                            .ok_or_else(|| bad("pointer x outside scene"))?;
+                        let y = m
+                            .get("y")
+                            .and_then(|v| v.as_i64())
+                            .filter(|n| (0..=h).contains(n))
+                            .ok_or_else(|| bad("pointer y outside scene"))?;
+                        valmap([
+                            ("type", Value::text(ty)),
+                            ("x", Value::Integer(x)),
+                            ("y", Value::Integer(y)),
+                        ])
+                    }
+                    _ => return Err(bad("unknown drawing event")),
+                }
+            }
             "request" => {
                 let m = input
                     .as_object()

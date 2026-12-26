@@ -1,0 +1,50 @@
+Program "Alpha live 2D arena"
+Import "std/math"
+Function APP_INIT returns Map
+    Return {"x":20,"y":20,"motion":{"x":100,"y":80,"vx":65,"vy":40},"score":0,"running":false,"frames":0}
+Function APP_UPDATE with state as Map,event as Map returns Map
+    Choose event.action
+        When "toggle"
+            Set state.running to not state.running
+        When "reset"
+            Return APP_INIT()
+        When "input"
+            If event.value.type is "pointer_down" or event.value.type is "pointer_move"
+                Set state.x to math_clamp(event.value.x - 10,0,300)
+                Set state.y to math_clamp(event.value.y - 10,0,180)
+            Else if event.value.type is "key_down"
+                Choose event.value.key
+                    When "ArrowRight"
+                        Set state.x to math_clamp(state.x plus 12,0,300)
+                    When "ArrowLeft"
+                        Set state.x to math_clamp(state.x minus 12,0,300)
+                    When "ArrowDown"
+                        Set state.y to math_clamp(state.y plus 12,0,180)
+                    When "ArrowUp"
+                        Set state.y to math_clamp(state.y minus 12,0,180)
+                    Otherwise
+                        Set state.x to state.x
+        When "frame"
+            Let m is motion_step(state.motion,event.value / 1000)
+            If m.x is below 10 or m.x is above 310
+                Set m.vx to -m.vx
+                Set m.x to math_clamp(m.x,10,310)
+            If m.y is below 10 or m.y is above 190
+                Set m.vy to -m.vy
+                Set m.y to math_clamp(m.y,10,190)
+            Set state.motion to m
+            Set state.frames to state.frames plus 1
+        Otherwise
+            Fail "Unknown arena action"
+    If collide({"kind":"rect","x":state.x,"y":state.y,"w":20,"h":20},{"kind":"circle","x":state.motion.x,"y":state.motion.y,"r":10})
+        Set state.score to state.score plus 1
+        Set state.motion.x to 160
+        Set state.motion.y to 100
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Let commands is [{"kind":"rect","x":0,"y":0,"w":320,"h":200,"color":"#0F2135"},{"kind":"sprite","asset":"player","x":state.x,"y":state.y,"w":20,"h":20},{"kind":"circle","x":state.motion.x,"y":state.motion.y,"r":10,"color":"#FFC767"},{"kind":"text","x":8,"y":16,"text":"Score " plus text(state.score),"size":12,"color":"#FFFFFF"}]
+    Let scene is {"kind":"canvas","key":"arena","label":"2D arena, use arrow keys or touch","action":"input","width":320,"height":200,"commands":commands,"assets":{"player":{"mime":"image/png","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGPgSYkiCTGMahjVMHw1AAAXK8oB2+83uQAAAABJRU5ErkJggg=="}},"style":{"width":"100%","radius":12}}
+    Let children is [{"kind":"heading","level":1,"text":"Alpha arena"},scene,{"kind":"button","key":"toggle","label":"Start or pause","action":"toggle"},{"kind":"button","key":"reset","label":"Reset","action":"reset"},{"kind":"status","text":"Frames: " plus text(state.frames)},{"kind":"status","text":"Position: " plus text(state.x) plus "," plus text(state.y)},{"kind":"chart","label":"Score chart","labels":["Targets"],"values":[state.score]}]
+    If state.running
+        Set children to append(children,{"kind":"frame","key":"loop","action":"frame","interval_ms":33})
+    Return {"kind":"column","children":children}

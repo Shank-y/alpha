@@ -229,13 +229,13 @@ fn model_handles_direct_maps_and_patch_ids() {
 }
 #[test]
 fn catalog_ids_and_resource_limits() {
-    assert_eq!(CATALOG.len(), 81);
+    assert_eq!(CATALOG.len(), 83);
     assert_eq!(
         CATALOG
             .iter()
             .filter(|(b, _, _)| b.host_signature().is_none())
             .count(),
-        58
+        60
     );
     for (i, (b, n, desc)) in CATALOG.iter().enumerate() {
         assert!(n

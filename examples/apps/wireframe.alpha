@@ -1,0 +1,18 @@
+Program "Alpha rotating wireframe"
+Function APP_INIT returns Map
+    Return {"yaw":0,"running":false}
+Function APP_UPDATE with state as Map,event as Map returns Map
+    If event.action is "toggle"
+        Set state.running to not state.running
+    Else if event.action is "frame"
+        Set state.yaw to (state.yaw plus 3) modulo 360
+    Else if event.action is "input"
+        If event.value.type is "key_down"
+            Set state.yaw to (state.yaw plus 15) modulo 360
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Let cube is {"kind":"scene3d","key":"cube","action":"input","label":"Rotating cube","width":320,"height":240,"vertices":[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],"edges":[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]],"yaw":state.yaw,"pitch":25,"scale":65,"color":"#187C73"}
+    Let children is [{"kind":"heading","level":1,"text":"Alpha 3D wireframe"},cube,{"kind":"button","key":"toggle","label":"Rotate","action":"toggle"},{"kind":"status","text":"Yaw: " plus text(state.yaw)}]
+    If state.running
+        Set children to append(children,{"kind":"frame","key":"frame","action":"frame","interval_ms":33})
+    Return {"kind":"column","children":children}

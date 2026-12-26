@@ -807,6 +807,8 @@ impl Vm<'_> {
                 };
                 Ok(pos.map_or(Value::Nothing, |i| Value::Integer(i as i64)))
             }
+            Builtin::Collide => super::physics::collide(&args[0], &args[1]),
+            Builtin::MotionStep => super::physics::motion(&args[0], &args[1]),
             Builtin::TensorCreate
             | Builtin::TensorOp
             | Builtin::Stats

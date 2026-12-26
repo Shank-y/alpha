@@ -249,6 +249,8 @@ impl<'a> Compiler<'a> {
                         | Builtin::TensorOp
                         | Builtin::Stats
                         | Builtin::TableOp => Type::Any,
+                        Builtin::Collide => Type::Boolean,
+                        Builtin::MotionStep => Type::Map,
                         Builtin::TensorCreate
                         | Builtin::CsvPage
                         | Builtin::RegexPage
