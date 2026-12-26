@@ -1,0 +1,7 @@
+Program "Exact portable arithmetic"
+Function square with n as Integer returns Integer
+    Return n times n
+Let total is 0
+Repeat 1000 times
+    Set total to total plus 1
+Show total,9007199254740993,square(12)

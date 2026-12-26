@@ -416,6 +416,24 @@ fn run() -> CliResult {
             print!("{}",result.output);
             if options.show_return{println!("Return: {}",result.return_value);}
         }
+        ["profile",input,options @ ..]=>{
+            let options=run_options(options)?;
+            if options.host_policy.is_some(){return Err("profiling uses hostless execution".into());}
+            println!("{}",alpha_lang::performance::profile(&core::compile(&read_source(input)?)?,&options.inputs,options.limits)?);
+        }
+        ["parallel",source,function,arguments,workers]=>{
+            println!("{}",alpha_lang::performance::parallel_json(&core::compile(&read_source(source)?)?,function,&read_source(arguments)?,workers.parse()?)?);
+        }
+        ["embedded",source,fixture]=>{
+            let readings:Vec<i64>=serde_json::from_str(&read_source(fixture)?)?;
+            println!("{}",alpha_lang::performance::embedded_sim(&core::compile(&read_source(source)?)?,&readings)?);
+        }
+        ["native-export",source,output]=>{
+            alpha_lang::performance::native_export(&core::compile(&read_source(source)?)?,Path::new(output))?;
+        }
+        ["wasm-export",source,wasm,output]=>{
+            alpha_lang::performance::wasm_export(&core::compile(&read_source(source)?)?,&fs::read(wasm)?,Path::new(output))?;
+        }
         ["preview",source,wasm,bind]=>{
             #[cfg(all(feature="browser",feature="server"))]
             {tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(alpha_lang::app::preview::serve(Path::new(source),Path::new(wasm),bind.parse()?))?;}
@@ -525,7 +543,7 @@ fn run() -> CliResult {
             let v=Vocabulary::read(BufReader::new(fs::File::open(file)?))?;
             println!("{}: {}\nVocabulary: {}\nSemantic category: {}",id.decode(),id.bits(),if v.contains(word){"present"}else{"not present"},lookup_word(word).map_or("not executable",Keyword::category));
         }
-        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha project lock|check|test|run MANIFEST [OPTIONS]\n  alpha project build|model MANIFEST OUTPUT\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]\n  alpha app check FORMAT INPUT | app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY] [--ssr] [--platform POLICY] | app pwa FORMAT INPUT WASM DIR [--storage] | app desktop|mobile FORMAT INPUT WASM DIR POLICY\n  alpha package pack NAME VERSION MANIFEST OUTPUT\n  alpha package inspect|verify|install FILE [SHA256 [DIRECTORY]]\n  alpha format SOURCE OUTPUT\n  alpha ide symbols|lint SOURCE\n  alpha ide complete|definition SOURCE NAME\n  alpha repl\n  alpha benchmark MANIFEST\n  alpha preview SOURCE WASM LOOPBACK_BIND\n  alpha export FORMAT INPUT OUTPUT\n  alpha app audit FORMAT INPUT\n  alpha server check FORMAT INPUT CONFIG\n  alpha server serve FORMAT INPUT CONFIG BIND\n  alpha database migrate|queue-init POLICY ALIAS\n  alpha ai guide | browse [ADDRESS] | search QUERY | inspect ADDRESS | validate FORMAT FILE | patch MODEL PATCH OUTPUT",env!("CARGO_PKG_VERSION")),
+        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha project lock|check|test|run MANIFEST [OPTIONS]\n  alpha project build|model MANIFEST OUTPUT\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]\n  alpha app check FORMAT INPUT | app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY] [--ssr] [--platform POLICY] | app pwa FORMAT INPUT WASM DIR [--storage] | app desktop|mobile FORMAT INPUT WASM DIR POLICY\n  alpha package pack NAME VERSION MANIFEST OUTPUT\n  alpha package inspect|verify|install FILE [SHA256 [DIRECTORY]]\n  alpha format SOURCE OUTPUT\n  alpha ide symbols|lint SOURCE\n  alpha ide complete|definition SOURCE NAME\n  alpha repl\n  alpha benchmark MANIFEST\n  alpha profile SOURCE [--input VALUE]\n  alpha parallel SOURCE FUNCTION JOBS_JSON WORKERS\n  alpha embedded SOURCE TEMPERATURES_JSON\n  alpha wasm-export SOURCE WASM NEW_DIRECTORY\n  alpha native-export SOURCE NEW_DIRECTORY\n  alpha preview SOURCE WASM LOOPBACK_BIND\n  alpha export FORMAT INPUT OUTPUT\n  alpha app audit FORMAT INPUT\n  alpha server check FORMAT INPUT CONFIG\n  alpha server serve FORMAT INPUT CONFIG BIND\n  alpha database migrate|queue-init POLICY ALIAS\n  alpha ai guide | browse [ADDRESS] | search QUERY | inspect ADDRESS | validate FORMAT FILE | patch MODEL PATCH OUTPUT",env!("CARGO_PKG_VERSION")),
         ["--version"]=>println!("Alpha {}",env!("CARGO_PKG_VERSION")),
         _=>return Err("invalid arguments; run alpha --help".into()),
     }

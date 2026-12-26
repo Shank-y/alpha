@@ -171,7 +171,10 @@ fn run(root: &Path, grant: &ProcessGrant, input: &str) -> Result<Value> {
                     result?;
                     input_done = true;
                 }
-                Err(mpsc::RecvTimeoutError::Disconnected | mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    std::thread::sleep(Duration::from_millis(10))
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
             }
             if status.is_none() {
                 status = child.try_wait().map_err(|_| "process status unavailable")?;

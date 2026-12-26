@@ -143,6 +143,16 @@ jobs:
           node --check target/phase2-browser/desktop/main.cjs
           node --check target/phase2-browser/desktop/preload.cjs
           node tests/browser/phase7.cjs target/phase2-browser
+          cargo run --locked --features browser -- wasm-export examples/performance/exact.alpha "$wasm" target/phase8-wasm
+          cargo run --locked --features browser -- run examples/performance/exact.alpha > target/phase8-native.txt
+          node target/phase8-wasm/run.mjs > target/phase8-wasm.txt
+          diff -u target/phase8-native.txt target/phase8-wasm.txt
+          cargo run --locked --features browser -- native-export examples/performance/exact.alpha target/phase8-native
+          target/phase8-native/alpha execute target/phase8-native/program.alp > target/phase8-packaged.txt
+          diff -u target/phase8-native.txt target/phase8-packaged.txt
+          cargo run --locked --features browser -- profile examples/performance/exact.alpha > target/phase8-profile.json
+          cargo run --locked --features browser -- parallel examples/performance/exact.alpha square examples/performance/jobs.json 3 > target/phase8-parallel.json
+          cargo run --locked --features browser -- embedded examples/embedded/temperature.alpha examples/embedded/temperatures.json > target/phase8-embedded.json
   server:
     runs-on: ubuntu-24.04
     services:

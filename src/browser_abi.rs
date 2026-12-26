@@ -38,6 +38,11 @@ pub extern "C" fn alpha_browser_version() -> u32 {
 #[no_mangle]
 pub extern "C" fn alpha_dispatch(op: u32) -> u32 {
     let bytes = INPUT.with(|b| std::mem::take(&mut *b.borrow_mut()));
+    if op == 4 {
+        let (ok, response) = crate::core_abi::execute_packet(&bytes);
+        OUTPUT.with(|out| *out.borrow_mut() = response.to_string().into_bytes());
+        return ok;
+    }
     let result: Result<serde_json::Value, String> = SESSION.with(|session| {
         let mut s = session.borrow_mut();
         if op == 0 {

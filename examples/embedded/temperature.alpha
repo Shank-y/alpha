@@ -1,0 +1,5 @@
+Program "Temperature indicator simulator"
+Repeat 3 times
+    Let temperature is host_extension_call("sensor.temperature@1",[])
+    Let warm is temperature is above 29
+    Show temperature,host_extension_call("indicator.set@1",[warm])

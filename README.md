@@ -381,3 +381,7 @@ and the vocabulary data in `words.abv`, retains its [original terms](dictionary/
 ### Phase 7 platform and games
 
 See [platform and games](docs/phase7-platform-games.md) for checked Canvas/SVG, frame and input events, collision/motion, SSR, offline PWA and desktop/mobile project exports. Mobile device APIs are simulated; this is not a signed native application.
+
+### Phase 8 performance and platform targets
+
+See [performance and embedded foundation](docs/phase8-performance-embedded.md) for measured VM profiling, copy-on-write updates, bounded parallel jobs, explicit process pipelines, native/Wasm Core bundles and C ABI, and constrained simulated devices. This does not claim native machine-code compilation or real MCU support.
