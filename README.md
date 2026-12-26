@@ -18,7 +18,7 @@ Show factorial(6)
 
 ## Start here: try Alpha with your AI
 
-**Alpha v0.7 is a developer preview.** Anyone can try it for free from this
+**Alpha v0.8 is a developer preview.** Anyone can try it for free from this
 public repository. You do not need an Alpha account or an AI API key. You do
 need Git and Rust/Cargo 1.80 or newer to run the compiler; your AI needs access
 to the repository and a terminal if it is going to test its own code.
@@ -173,7 +173,7 @@ cargo run -- model catalog --json
 ```
 
 [AI quick-start and editing instructions](AGENTS.md) are designed for coding
-agents; the machine-readable catalog exposes **35 native operations** using
+agents; the machine-readable catalog exposes **43 native operations** using
 stable IDs and **16 reusable library functions**. This is still a deterministic offline core, not a complete
 application framework.
 
@@ -224,8 +224,16 @@ cargo run --locked -- ai validate core examples/inventory.alpha
 
 [AI discovery guide](docs/ai-discovery.md): a stable address tree, bounded search,
 exact contracts with compiler-generated compact examples, structured diagnostics
-and safe revision-checked patch output. The 113-address catalog is offline and
+and safe revision-checked patch output. The 122-address catalog is offline and
 model-independent; the token-saving target still needs a measured comparison.
+
+## Language foundation and locked projects (v0.8)
+
+Use structural schemas, explicit recovery results, declared user-function
+references, scalar defaults, named invocation and local locked projects.
+Trusted Rust embedders may register exact versioned extension aliases. See
+[Phase 1 foundation](docs/phase1-foundation.md) for checked examples, scope
+and compatibility. UI runtime work is not implemented here.
 
 ## Compile once, run with different input
 
@@ -241,7 +249,7 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 
 ## Language capabilities
 
-| Area | Alpha Core v0.7 |
+| Area | Alpha Core v0.8 |
 |---|---|
 | Declarations | `LET`, `VARIABLE`, `CONSTANT`, typed declarations |
 | Types | INTEGER, NUMBER, TEXT, BOOLEAN, LIST, MAP, NOTHING, ANY |
@@ -249,11 +257,11 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 | Logic | IF / ELSE IF / OTHERWISE, CHOOSE / WHEN, short-circuit AND / OR / NOT, ASSERT / FAIL |
 | Repetition | REPEAT / WHILE / FOR EACH, FOR FROM TO STEP, BREAK, CONTINUE |
 | Functions | Parameters, optional type annotations, return values, recursion |
-| Builtins | 35 stable operations for data, math, text, conversion, iteration and input |
+| Builtins | 43 stable operations for data, math, text, conversion, iteration and input |
 | Standard library | 3 named, source-backed modules with 16 reusable functions and searchable catalog |
 | Compilation | Validated source → typed Core IR → portable binary file → VM |
 | Runtime | Explicit host-provided input, deterministic core, execution/resource limits |
-| Host (optional) | 10 typed capabilities gated by an explicit caller policy |
+| Host (optional) | 11 typed capabilities gated by an explicit caller policy |
 
 See the [core language specification](docs/core-language.md) and [binary IR specification](docs/core-ir.md).
 
@@ -314,7 +322,7 @@ See [the contribution guide](CONTRIBUTING.md) for test commands by area, a bug r
 
 ## Status
 
-P1–P10 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. A representative full-stack application and comparative benchmark are next; external package interoperability and richer types remain future work. Platform targets, UI and benchmarks are deferred.
+P1–P10 of the original general-purpose foundation are implemented; v0.8 adds the next roadmap's bounded Phase 1 features. The language remains intentionally structured and deterministic, rather than unrestricted English. A representative full-stack application and comparative benchmark are next; external package interoperability and richer types remain future work. Platform targets, UI and benchmarks are deferred.
 
 See the [roadmap](docs/roadmap.md) for planned work.
 

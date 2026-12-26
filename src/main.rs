@@ -337,6 +337,18 @@ fn run() -> CliResult {
             print!("{}",result.output);
             if options.show_return{println!("Return: {}",result.return_value);}
         }
+        ["project",action,manifest,rest @ ..]=>{
+            let project=alpha_lang::project::Project::open(Path::new(manifest))?;
+            match (*action,rest) {
+                ("lock",[])=>{project.create_lock()?;println!("Created project lock");}
+                ("check",[])=>{project.check()?;println!("Valid locked Alpha project");}
+                ("test",[])=>{let tests=project.test()?;for (path,_) in &tests {println!("PASS {path}");}println!("{} project tests passed",tests.len());}
+                ("build",[output])=>{fs::write(output,core::bytecode::encode(&project.compile()?)?)?;}
+                ("model",[output])=>{fs::write(output,project.document()?.compact())?;}
+                ("run",options)=>{let opts=run_options(options)?;let result=execute_program(&project.compile()?,&opts)?;print!("{}",result.output);if opts.show_return{println!("Return: {}",result.return_value);}}
+                _=>return Err("use alpha project lock|check|test|build|model|run MANIFEST [OUTPUT|OPTIONS]".into()),
+            }
+        },
         ["model",options @ ..]=>run_model(options)?,
         ["ai",options @ ..]=>alpha_lang::ai_cli::run(options)?,
         ["build",input,output]=>{
@@ -385,7 +397,7 @@ fn run() -> CliResult {
             let v=Vocabulary::read(BufReader::new(fs::File::open(file)?))?;
             println!("{}: {}\nVocabulary: {}\nSemantic category: {}",id.decode(),id.bits(),if v.contains(word){"present"}else{"not present"},lookup_word(word).map_or("not executable",Keyword::category));
         }
-        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]\n  alpha ai guide | browse [ADDRESS] | search QUERY | inspect ADDRESS | validate FORMAT FILE | patch MODEL PATCH OUTPUT",env!("CARGO_PKG_VERSION")),
+        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha project lock|check|test|run MANIFEST [OPTIONS]\n  alpha project build|model MANIFEST OUTPUT\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]\n  alpha ai guide | browse [ADDRESS] | search QUERY | inspect ADDRESS | validate FORMAT FILE | patch MODEL PATCH OUTPUT",env!("CARGO_PKG_VERSION")),
         ["--version"]=>println!("Alpha {}",env!("CARGO_PKG_VERSION")),
         _=>return Err("invalid arguments; run alpha --help".into()),
     }

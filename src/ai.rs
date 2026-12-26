@@ -334,6 +334,14 @@ fn native_contract(id: u8) -> Option<Contract> {
                 "Zero-based match; text needle TEXT; missing NOTHING.",
                 "find locate position index",
             ),
+            46 => (&["value: ANY", "schema: TEXT|MAP"], "MAP", "Show check_schema(4, \"INTEGER\").ok", "Result has ok, value and error; malformed schema and limits are fatal; record fields exact.", "schema record union enum typed list map validation"),
+            47 => (&["value: ANY", "schema: TEXT|MAP"], "ANY", "Show require_schema(4, \"INTEGER\")", "Returns original value if valid, otherwise fails. Revalidate after edits.", "require contract record type"),
+            48 => (&["value: ANY"], "MAP", "Show result_ok(4).ok", "Successful explicit result; value may be NOTHING.", "result success"),
+            49 => (&["message: TEXT"], "MAP", "Show result_error(\"not found\").ok", "Recoverable result, not an exception; branch on ok.", "error result recover failure"),
+            50 => (&["name: TEXT"], "TEXT", "Function double with n\n    Return n times 2\nShow function_ref(\"double\")", "Declared user function only; reference is its canonical name, not a host grant.", "callback callable function reference"),
+            51 => (&["function: TEXT", "args: LIST"], "ANY", "Function double with n\n    Return n times 2\nShow invoke(function_ref(\"double\"), [3])", "Checks declared target, arguments, runtime type and call limits.", "call callback invoke"),
+            52 => (&["function: TEXT", "args: MAP"], "ANY", "Function subtract_values with a, b\n    Return a minus b\nShow invoke_named(\"subtract_values\", {\"b\": 1, \"a\": 5})", "Exact parameter names, case-insensitive; unknown, duplicate or missing keys rejected.", "named argument function"),
+            53 => (&["function: TEXT", "args: LIST"], "MAP", "Function test_failure\n    Fail \"no\"\nShow try_invoke(\"test_failure\", []).ok", "Only explicit FAIL/assertion is recoverable; limits, type errors and host errors remain fatal; does not undo side effects.", "try error recover result"),
             _ => return None,
         };
     Some(Contract {
@@ -407,6 +415,12 @@ fn host_address_example(
             "HOST.FORMAT",
             "Show host_to_csv([{\"qty\": 2}], [\"qty\"])",
             "serialize CSV spreadsheet report rows",
+        ),
+        54 => (
+            "HOST.EXTENSION.CALL",
+            "HOST",
+            "Show host_extension_call(\"example@1\", [1])",
+            "foreign SDK registered extension alias capability",
         ),
         _ => return None,
     })
@@ -594,6 +608,7 @@ impl Catalog {
                     42 => &["alias", "json_body"],
                     43 | 44 => &["alias", "parameters"],
                     45 => &["rows", "columns"],
+                    54 => &["versioned_alias", "arguments"],
                     _ => return Err("missing host parameter names".into()),
                 };
                 if names.len() != sig.parameters.len() {
@@ -609,7 +624,7 @@ impl Catalog {
                 e.example = example.into();
                 e.keywords = keywords.into();
                 e.permission = Some(sig.permission.into());
-                e.constraints="Requires caller-supplied host and explicit policy; --features host for CLI. Defaults to denied; example is compile-only without an authorized fixture.".into();
+                e.constraints=if b.id()==54 {"Requires a trusted Rust ExtensionHost registration for the exact versioned alias; no CLI or arbitrary loading. Adapter must bound external work; VM validates result."} else {"Requires caller-supplied host and explicit policy; --features host for CLI. Defaults to denied; example is compile-only without an authorized fixture."}.into();
                 e
             } else {
                 let contract = native_contract(b.id()).ok_or("missing core discovery contract")?;
@@ -1096,7 +1111,7 @@ pub fn guide() -> String {
         ("commands", array([
             "ai browse ALPHA", "ai search QUERY [--limit N]", "ai inspect ADDRESS", "ai validate core|model|web|portable FILE", "ai patch MODEL PATCH NEW_MODEL", "model fingerprint MODEL", "model run MODEL", "run SOURCE", "compile WEB_SOURCE HTML"
         ].iter().map(|s|quote(s)).collect())),
-        ("boundaries", quote("No unrestricted English, arbitrary host access or combined Core/Web UI. No measured token savings yet.")),
+        ("boundaries", quote("No unrestricted English, arbitrary host access or combined Core/Web UI. Local projects use explicit manifests; typed schemas and result/try-invoke contracts are searchable. No measured token savings yet.")),
     ])
 }
 fn diagnostic_code(message: &str) -> (&'static str, &'static str) {

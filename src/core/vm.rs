@@ -46,6 +46,7 @@ struct Frame {
     pc: usize,
     base: usize,
     locals: Vec<Option<Value>>,
+    recover: bool,
 }
 impl Frame {
     fn new(
@@ -76,6 +77,7 @@ impl Frame {
             pc: 0,
             base,
             locals,
+            recover: false,
         })
     }
 }
@@ -301,7 +303,15 @@ impl Vm<'_> {
             }
             Op::Fail => {
                 let message = self.pop()?;
-                return Err(coll::text(&message)?.to_owned());
+                let message = coll::text(&message)?.to_owned();
+                if let Some(index) = self.frames.iter().rposition(|frame| frame.recover) {
+                    let base = self.frames[index].base;
+                    self.frames.truncate(index);
+                    self.stack.truncate(base);
+                    self.push(super::schema::result(Value::Nothing, Some(message)))?;
+                } else {
+                    return Err(message);
+                }
             }
             Op::CheckRepeat => {
                 if !matches!(self.peek()?,Value::Integer(n) if *n>=0) {
@@ -325,6 +335,63 @@ impl Vm<'_> {
             Op::Call(call, arity) => {
                 let args = self.take(arity)?;
                 match call {
+                    Callable::Builtin(Builtin::FunctionRef) => {
+                        let name = coll::text(&args[0])?.to_ascii_uppercase();
+                        if name.starts_with("ALPHA_PRIVATE_") {
+                            return Err("private project function is not a public callable".into());
+                        }
+                        if !p.functions.iter().any(|f| f.name == name) {
+                            return Err(format!("unknown user function {name}"));
+                        }
+                        self.push(Value::text(name))?;
+                    }
+                    Callable::Builtin(
+                        b @ (Builtin::Invoke | Builtin::InvokeNamed | Builtin::TryInvoke),
+                    ) => {
+                        let name = coll::text(&args[0])?.to_ascii_uppercase();
+                        if name.starts_with("ALPHA_PRIVATE_") {
+                            return Err("private project function is not a public callable".into());
+                        }
+                        let (id, func) = p
+                            .functions
+                            .iter()
+                            .enumerate()
+                            .find(|(_, f)| f.name == name)
+                            .ok_or_else(|| format!("unknown user function {name}"))?;
+                        self.charge(p.functions.len() as u64)?;
+                        if self.frames.len() >= self.limits.max_call_depth {
+                            return Err("call depth limit exceeded".into());
+                        }
+                        let values = if b == Builtin::InvokeNamed {
+                            let Value::Map(named) = &args[1] else {
+                                return Err("INVOKE_NAMED expects MAP".into());
+                            };
+                            let mut by_name = std::collections::BTreeMap::new();
+                            for (k, v) in named.iter() {
+                                if by_name.insert(k.to_ascii_uppercase(), v.clone()).is_some() {
+                                    return Err("duplicate named argument".into());
+                                }
+                            }
+                            let mut ordered = Vec::with_capacity(func.params);
+                            for slot in &func.slots[..func.params] {
+                                ordered.push(by_name.remove(&slot.name).ok_or_else(|| {
+                                    format!("missing named argument {}", slot.name)
+                                })?);
+                            }
+                            if !by_name.is_empty() {
+                                return Err("unknown named argument".into());
+                            }
+                            ordered
+                        } else {
+                            let Value::List(values) = &args[1] else {
+                                return Err("INVOKE expects LIST".into());
+                            };
+                            values.to_vec()
+                        };
+                        let mut frame = Frame::new(Some(id), func, self.stack.len(), values)?;
+                        frame.recover = b == Builtin::TryInvoke;
+                        self.frames.push(frame);
+                    }
                     Callable::Builtin(b) => {
                         let result = self.builtin(b, args)?;
                         self.push(result)?;
@@ -364,7 +431,11 @@ impl Vm<'_> {
                 if self.frames.is_empty() {
                     return Ok(Some(v));
                 }
-                self.push(v)?;
+                self.push(if frame.recover {
+                    super::schema::result(v, None)
+                } else {
+                    v
+                })?;
             }
         }
         Ok(None)
@@ -408,6 +479,25 @@ impl Vm<'_> {
             return Ok(result);
         }
         match b {
+            Builtin::FunctionRef | Builtin::Invoke | Builtin::InvokeNamed | Builtin::TryInvoke => {
+                Err("invalid IR: invocation requires VM dispatcher".into())
+            }
+            Builtin::CheckSchema | Builtin::RequireSchema => {
+                let mismatch = super::schema::validate(&args[0], &args[1], || self.charge(1))?;
+                if b == Builtin::RequireSchema {
+                    if let Some(error) = mismatch {
+                        return Err(format!("schema mismatch: {error}"));
+                    }
+                    Ok(args[0].clone())
+                } else {
+                    Ok(super::schema::result(args[0].clone(), mismatch))
+                }
+            }
+            Builtin::ResultOk => Ok(super::schema::result(args[0].clone(), None)),
+            Builtin::ResultError => Ok(super::schema::result(
+                Value::Nothing,
+                Some(coll::text(&args[0])?.to_owned()),
+            )),
             Builtin::Length => match &args[0] {
                 Value::List(xs) => Ok(Value::Integer(xs.len() as i64)),
                 Value::Map(xs) => Ok(Value::Integer(xs.len() as i64)),
@@ -710,7 +800,8 @@ impl Vm<'_> {
                 };
                 Ok(pos.map_or(Value::Nothing, |i| Value::Integer(i as i64)))
             }
-            Builtin::FileRead
+            Builtin::HostExtension
+            | Builtin::FileRead
             | Builtin::FileWrite
             | Builtin::CsvParse
             | Builtin::JsonParse

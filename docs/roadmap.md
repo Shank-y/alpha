@@ -61,6 +61,12 @@
   and stable-address compatibility tests. See [AI discovery](ai-discovery.md)
   and [the design brief](p10-design.md). No AI token-saving measurement yet.
 
+## v0.8 — next-roadmap Phase 1 (foundation and safety)
+
+- Bounded structural schema contracts, explicit recoverable results and callbacks, defaults and named invocation.
+- Locked local multi-file projects, offline project tests, exact versioned trusted host extensions.
+- [Scope and compatibility](phase1-foundation.md); no dynamic frontend yet.
+
 ## Next
 - P11: real full-stack application implemented with Alpha.
 - P12: measure end-to-end correctness, development time and actual AI token use.

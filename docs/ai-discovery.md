@@ -1,4 +1,4 @@
-# Alpha AI discovery and validation — v0.7 (P10)
+# Alpha AI discovery and validation — v0.7 (P10), extended in v0.8
 
 Alpha provides an offline, deterministic discovery layer, not a model, a new
 embedding scheme or a prompt-based interpreter. A first-time AI client can read
@@ -57,8 +57,8 @@ ALPHA
    └─ RECIPE.HOST_REPORT        (fictional workflow)
 ```
 
-The current catalog has 22 branch addresses and 91 leaf addresses (35 native
-operations, 16 library functions, ten host operations, 27 grammar contracts and
+The current catalog has 22 branch addresses and 100 leaf addresses (43 native
+operations, 16 library functions, eleven host operations, 27 grammar contracts and
 three runnable/compilable recipes). The original `model catalog` is still
 available. The new address directory is indexed when initialized and exact
 lookup does not require AI to inspect or copy the full catalog. The search
@@ -144,3 +144,7 @@ On this version, the JSON guide (1,068 bytes), `search "group count" --limit 4`
 are serialized output bytes for one example, about 74% fewer bytes, not a
 measurement of AI token consumption, success rate, latency or overall savings.
 An agent may need further lookups or code context; P12 must measure all of that.
+
+## v0.8 additions
+
+See [Phase 1 foundation](phase1-foundation.md) for exact contracts and commands. Nine new addresses preserve previous IDs. The 74% historical discovery-byte observation was measured on v0.7, not v0.8.

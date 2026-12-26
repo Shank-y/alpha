@@ -68,6 +68,15 @@ capabilities! {
     DbQuery = 43, "HOST_DB_QUERY", 2, "execute a granted read-only SQLite statement with bound parameters";
     DbExecute = 44, "HOST_DB_EXECUTE", 2, "execute a granted SQLite write statement with bound parameters";
     CsvStringify = 45, "HOST_TO_CSV", 2, "write a list of map rows using an explicit list of column names";
+    CheckSchema = 46, "CHECK_SCHEMA", 2, "validate a value against a structural schema and return a result";
+    RequireSchema = 47, "REQUIRE_SCHEMA", 2, "return a value after validating its structural schema";
+    ResultOk = 48, "RESULT_OK", 1, "construct a successful result";
+    ResultError = 49, "RESULT_ERROR", 1, "construct a recoverable failure result";
+    FunctionRef = 50, "FUNCTION_REF", 1, "resolve a declared user function name to a callable reference";
+    Invoke = 51, "INVOKE", 2, "invoke a declared user function with a list of arguments";
+    InvokeNamed = 52, "INVOKE_NAMED", 2, "invoke a declared user function with named arguments";
+    TryInvoke = 53, "TRY_INVOKE", 2, "invoke a user function and recover its explicit FAIL as a result";
+    HostExtension = 54, "HOST_EXTENSION_CALL", 2, "call a trusted explicitly registered versioned host extension";
 
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

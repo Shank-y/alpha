@@ -99,10 +99,11 @@ pub enum StmtKind {
     Continue,
     Return(Option<Expr>),
 }
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Param {
     pub name: String,
     pub ty: Type,
+    pub default: Option<Value>,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {

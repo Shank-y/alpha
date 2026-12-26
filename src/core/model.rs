@@ -185,6 +185,7 @@ fn binding(s: &S) -> Result<Param> {
     Ok(Param {
         name: name(n)?,
         ty: ty(t)?,
+        default: None,
     })
 }
 fn bin(s: &str) -> Result<Binary> {
@@ -439,7 +440,28 @@ fn nonempty(s: &S) -> Result<Vec<Stmt>> {
 }
 fn function(id: usize, args: &[S]) -> Result<Function> {
     if let [n, p, t, b] = args {
-        let params = p.list()?.iter().map(binding).collect::<Result<Vec<_>>>()?;
+        let params = p
+            .list()?
+            .iter()
+            .map(|node| {
+                if let S::G(parts) = node {
+                    let [bind, default] = parts.as_slice() else {
+                        return Err(bad());
+                    };
+                    let mut param = binding(bind)?;
+                    let ExprKind::Literal(value) = expr(default, id)?.kind else {
+                        return Err(err("default must be a scalar literal"));
+                    };
+                    if !param.ty.accepts(&value) {
+                        return Err(err("default parameter type mismatch"));
+                    }
+                    param.default = Some(value);
+                    Ok(param)
+                } else {
+                    binding(node)
+                }
+            })
+            .collect::<Result<Vec<_>>>()?;
         if params.len() > 64 {
             return Err(err("too many parameters"));
         }
@@ -649,6 +671,34 @@ impl Document {
         validate(&mut program, next)?;
         Self::checked_size(Self { program, next })
     }
+    /// Flatten a resolved project into a self-contained model. IDs are assigned
+    /// deterministically within the flattened document, not back into source modules.
+    pub fn from_program(mut program: Program) -> Result<Self> {
+        let mut next = 1usize;
+        let mut alloc = || {
+            let id = next;
+            next += 1;
+            id
+        };
+        for import in &mut program.imports {
+            import.line = alloc();
+        }
+        for f in &mut program.functions {
+            f.line = alloc();
+            visit(&mut f.body, &mut |s| {
+                let id = alloc();
+                set_line(s, id);
+                Ok(())
+            })?;
+        }
+        visit(&mut program.body, &mut |s| {
+            let id = alloc();
+            set_line(s, id);
+            Ok(())
+        })?;
+        validate(&mut program, next)?;
+        Self::checked_size(Self { program, next })
+    }
     pub fn from_compact(source: &str) -> Result<Self> {
         let nodes = read(source)?;
         let [S::A(version), next, S::T(title), body @ ..] = nodes.as_slice() else {
@@ -723,7 +773,25 @@ impl Document {
                 "({} f {} [{}] {} {})",
                 f.line,
                 f.name,
-                f.params.iter().map(bind).collect::<Vec<_>>().join(" "),
+                f.params
+                    .iter()
+                    .map(|p| {
+                        let bound = bind(p);
+                        p.default.as_ref().map_or(bound.clone(), |v| {
+                            format!(
+                                "({bound} {})",
+                                ex(
+                                    &Expr {
+                                        kind: ExprKind::Literal(v.clone()),
+                                        line: f.line
+                                    },
+                                    false
+                                )
+                            )
+                        })
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" "),
                 tag(f.returns),
                 compact_block(&f.body)
             )
@@ -956,7 +1024,8 @@ fn compact_stmt(s: &Stmt) -> String {
             if *constant { "k" } else { "d" },
             bind(&Param {
                 name: name.clone(),
-                ty: *ty
+                ty: *ty,
+                default: None
             }),
             e(value)
         ),
@@ -1043,7 +1112,24 @@ fn render(p: &Program, next: usize) -> String {
                 " with {}",
                 f.params
                     .iter()
-                    .map(|p| typed(&p.name, p.ty))
+                    .map(|p| {
+                        let mut param = typed(&p.name, p.ty);
+                        if let Some(v) = &p.default {
+                            write!(
+                                param,
+                                " default {}",
+                                ex(
+                                    &Expr {
+                                        kind: ExprKind::Literal(v.clone()),
+                                        line: f.line
+                                    },
+                                    true
+                                )
+                            )
+                            .unwrap();
+                        }
+                        param
+                    })
                     .collect::<Vec<_>>()
                     .join(", ")
             )

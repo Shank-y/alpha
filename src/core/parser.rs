@@ -737,7 +737,22 @@ impl Parser {
                     if params.len() >= 64 {
                         return Err(c.err("maximum 64 function parameters"));
                     }
-                    params.push(Param { name, ty });
+                    let default = if c.word(Default) {
+                        let e = c.expression(0, 0)?;
+                        let ExprKind::Literal(v) = e.kind else {
+                            return Err(c.err("default parameter must be a scalar literal"));
+                        };
+                        if !ty.accepts(&v) {
+                            return Err(c.err("default parameter type mismatch"));
+                        }
+                        Some(v)
+                    } else {
+                        None
+                    };
+                    if default.is_none() && params.iter().any(|p: &Param| p.default.is_some()) {
+                        return Err(c.err("required parameter cannot follow a default"));
+                    }
+                    params.push(Param { name, ty, default });
                     if !c.take(&Token::Comma) {
                         break;
                     }

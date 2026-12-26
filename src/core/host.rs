@@ -13,8 +13,8 @@ pub struct HostSignature {
 impl Builtin {
     pub const fn host_signature(self) -> Option<HostSignature> {
         use Builtin::{
-            CsvParse, CsvStringify, DbExecute, DbQuery, FileRead, FileWrite, HttpGet, HttpPost,
-            JsonParse, JsonStringify,
+            CsvParse, CsvStringify, DbExecute, DbQuery, FileRead, FileWrite, HostExtension,
+            HttpGet, HttpPost, JsonParse, JsonStringify,
         };
         use Type::*;
         let (parameters, returns, permission): (&'static [Type], Type, &'static str) = match self {
@@ -28,6 +28,7 @@ impl Builtin {
             HttpPost => (&[Text, Text], Map, "http.post"),
             DbQuery => (&[Text, List], List, "db.query"),
             DbExecute => (&[Text, List], Integer, "db.execute"),
+            HostExtension => (&[Text, List], Any, "extension.call"),
             _ => return None,
         };
         Some(HostSignature {
@@ -53,5 +54,89 @@ impl Host for DeniedHost {
         Err(format!(
             "host capability denied: {permission}; explicit host configuration required"
         ))
+    }
+}
+
+/// Versioned extension aliases are explicitly registered by a trusted embedding
+/// application, never loaded from Alpha source or a portable file.
+type ExtensionFn<'a> = Box<dyn FnMut(&[Value]) -> Result<Value, String> + 'a>;
+struct Extension<'a> {
+    parameters: Vec<Type>,
+    returns: Type,
+    call: ExtensionFn<'a>,
+}
+pub struct ExtensionHost<'a> {
+    base: &'a mut dyn Host,
+    entries: std::collections::BTreeMap<String, Extension<'a>>,
+}
+impl<'a> ExtensionHost<'a> {
+    pub fn new(base: &'a mut dyn Host) -> Self {
+        Self {
+            base,
+            entries: Default::default(),
+        }
+    }
+    /// Registration itself is the trusted caller's explicit grant. The version
+    /// is part of the exact alias; no wildcard matching or implicit imports.
+    pub fn register(
+        &mut self,
+        alias: &str,
+        parameters: Vec<Type>,
+        returns: Type,
+        call: impl FnMut(&[Value]) -> Result<Value, String> + 'a,
+    ) -> Result<(), String> {
+        let Some((name, version)) = alias.rsplit_once('@') else {
+            return Err("extension alias requires @version".into());
+        };
+        if name.is_empty()
+            || alias.len() > 128
+            || !name.bytes().all(|b| {
+                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+            })
+            || !version.parse::<u32>().is_ok_and(|v| v > 0)
+            || parameters.len() > 32
+            || self.entries.len() >= 128
+            || self.entries.contains_key(alias)
+        {
+            return Err("invalid or duplicate extension grant".into());
+        }
+        self.entries.insert(
+            alias.to_owned(),
+            Extension {
+                parameters,
+                returns,
+                call: Box::new(call),
+            },
+        );
+        Ok(())
+    }
+}
+impl Host for ExtensionHost<'_> {
+    fn call(&mut self, operation: Builtin, args: &[Value]) -> Result<Value, String> {
+        if operation != Builtin::HostExtension {
+            return self.base.call(operation, args);
+        }
+        let [Value::Text(alias), Value::List(values)] = args else {
+            return Err("extension requires alias and argument LIST".into());
+        };
+        let grant = self
+            .entries
+            .get_mut(alias.as_ref())
+            .ok_or("host extension denied: exact versioned grant required")?;
+        if values.len() != grant.parameters.len()
+            || values
+                .iter()
+                .zip(&grant.parameters)
+                .any(|(v, t)| !t.accepts(v))
+        {
+            return Err("extension argument contract mismatch".into());
+        }
+        let value = (grant.call)(values)?;
+        if !grant.returns.accepts(&value) {
+            return Err("extension return contract mismatch".into());
+        }
+        // The VM enforces the usual value, text, depth and execution budgets
+        // upon return. The trusted adapter must bound its own external work.
+        Ok(value)
     }
 }

@@ -6,6 +6,36 @@ use super::{
 use crate::Diagnostic;
 use std::collections::HashMap;
 type Signatures = HashMap<String, (usize, Vec<Param>, Type)>;
+// Infer the broad existing type from an explicit literal schema; leave
+// dynamic or differently typed union schemas as ANY, and always check the value.
+fn schema_type(e: &Expr) -> Type {
+    match &e.kind {
+        ExprKind::Literal(Value::Text(t)) => match t.to_ascii_uppercase().as_str() {
+            "INTEGER" => Type::Integer,
+            "NUMBER" => Type::Number,
+            "TEXT" => Type::Text,
+            "BOOLEAN" => Type::Boolean,
+            "LIST" => Type::List,
+            "MAP" => Type::Map,
+            "NOTHING" => Type::Nothing,
+            _ => Type::Any,
+        },
+        ExprKind::Map(pairs) => {
+            let key = |name: &str| {
+                pairs.iter().any(|(k,_)|matches!(&k.kind,ExprKind::Literal(Value::Text(t)) if t.as_ref()==name))
+            };
+            if key("list") {
+                Type::List
+            } else if key("map") || key("record") {
+                Type::Map
+            } else {
+                Type::Any
+            }
+        }
+        _ => Type::Any,
+    }
+}
+
 #[derive(Default)]
 struct LoopJumps {
     breaks: Vec<usize>,
@@ -198,13 +228,20 @@ impl<'a> Compiler<'a> {
                             args.first().map_or(Type::Any, |a| self.known_type(a))
                         }
                         Builtin::Get | Builtin::Find => Type::Any,
+                        Builtin::RequireSchema => args.get(1).map_or(Type::Any, schema_type),
+                        Builtin::CheckSchema
+                        | Builtin::ResultOk
+                        | Builtin::ResultError
+                        | Builtin::TryInvoke => Type::Map,
+                        Builtin::FunctionRef => Type::Text,
+                        Builtin::Invoke | Builtin::InvokeNamed => Type::Any,
                         Builtin::FileRead | Builtin::JsonStringify | Builtin::CsvStringify => {
                             Type::Text
                         }
                         Builtin::FileWrite | Builtin::DbExecute => Type::Integer,
                         Builtin::CsvParse | Builtin::DbQuery => Type::List,
                         Builtin::HttpGet | Builtin::HttpPost => Type::Map,
-                        Builtin::JsonParse => Type::Any,
+                        Builtin::JsonParse | Builtin::HostExtension => Type::Any,
                     }
                 } else {
                     self.signatures.get(n).map_or(Type::Any, |(_, _, t)| *t)
@@ -312,11 +349,19 @@ impl<'a> Compiler<'a> {
                 } else {
                     return Err(Diagnostic::new(line, format!("unknown function {name}")));
                 };
-                if args.len() != arity {
+                let required = self.signatures.get(name).map_or(arity, |(_, params, _)| {
+                    params.iter().filter(|p| p.default.is_none()).count()
+                });
+                if args.len() < required || args.len() > arity {
                     return Err(Diagnostic::new(
                         line,
                         format!(
-                            "{name} expects {arity} argument(s), received {}",
+                            "{name} expects {} argument(s), received {}",
+                            if required == arity {
+                                arity.to_string()
+                            } else {
+                                format!("{required} to {arity}")
+                            },
                             args.len()
                         ),
                     ));
@@ -342,7 +387,17 @@ impl<'a> Compiler<'a> {
                 for a in args {
                     self.expression(a)?;
                 }
-                self.emit(Op::Call(call, args.len()), line);
+                if let Some((_, params, _)) = self.signatures.get(name) {
+                    for p in params.iter().skip(args.len()) {
+                        self.emit(
+                            Op::Push(p.default.clone().ok_or_else(|| {
+                                Diagnostic::new(line, "missing required parameter")
+                            })?),
+                            line,
+                        );
+                    }
+                }
+                self.emit(Op::Call(call, arity), line);
             }
         }
         Ok(())
@@ -603,6 +658,23 @@ pub fn compile_ast(program: &super::ast::Program) -> Result<ir::Program, Diagnos
         return Err(Diagnostic::new(1, "maximum 1024 functions"));
     }
     for (i, f) in program.functions.iter().enumerate() {
+        let mut seen_default = false;
+        for p in &f.params {
+            if let Some(v) = &p.default {
+                if !p.ty.accepts(v) || matches!(v, Value::List(_) | Value::Map(_)) {
+                    return Err(Diagnostic::new(
+                        f.line,
+                        "default parameter must be a compatible scalar literal",
+                    ));
+                }
+                seen_default = true;
+            } else if seen_default {
+                return Err(Diagnostic::new(
+                    f.line,
+                    "required parameter cannot follow a default",
+                ));
+            }
+        }
         if Builtin::named(&f.name).is_some()
             || signatures
                 .insert(f.name.clone(), (i, f.params.clone(), f.returns))

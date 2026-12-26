@@ -1,0 +1,4 @@
+Program "Foundation stock project"
+Import "local/stock"
+Let order is require_schema({"sku":"rice","qty":7}, {"record":{"sku":"TEXT","qty":"INTEGER"}})
+Show stock_total(order.qty)

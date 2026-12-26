@@ -1,4 +1,4 @@
-# Alpha — AI coding guide (v0.7)
+# Alpha — AI coding guide (v0.8)
 
 Alpha has one source of program meaning and two authoring formats. Use the
 compact model for targeted AI edits; use English for human collaboration.
@@ -78,7 +78,11 @@ headers or function changes. Never reuse deleted IDs.
 - GET (16) plus ?? safely handles absent keys; strict indexing fails if absent.
 - Typed output, invalid references, scope, calls and runtime resource limits are checked.
 - Keep data deterministic and results testable. Do not claim a platform capability that is not implemented.
-- Core has bundled library imports. Host operations 36–45 require explicit caller permission and the host adapter; never invent paths, URLs, credentials or SQL in Alpha code. Consult [host capabilities](docs/host-capabilities.md) and `model catalog --module host --json` for contracts. Arbitrary package imports, native UI and exception catching remain later work.
+- Core has bundled library imports. Host operations 36–45 require explicit caller permission and the host adapter; never invent paths, URLs, credentials or SQL in Alpha code. Consult [host capabilities](docs/host-capabilities.md) and `model catalog --module host --json` for contracts. Local locked projects and explicit FAIL recovery are supported; arbitrary remote packages, general exception catching and native UI remain later work.
 - When changing the compiler itself, maintain append-only opcode and capability IDs,
   test English/model/bytecode equivalence, then run `cargo fmt --check`,
   `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings`.
+
+## v0.8 foundation
+
+Read [Phase 1 foundation](docs/phase1-foundation.md) for typed schemas, results, callback references, defaults, local project lock/test and exact extension grants. Discover IDs 46–54 through the catalog before use. Dynamic calls require all parameters; only explicit FAIL/assertion is recoverable. A project uses a caller-selected manifest; run alpha project lock/check/test and do not fabricate dependencies. Never treat a function reference or extension name as a grant.

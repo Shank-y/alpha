@@ -41,3 +41,6 @@ pub mod ai;
 
 /// Machine-friendly command implementation for the Alpha CLI.
 pub mod ai_cli;
+
+/// Explicit, locked local project sources and offline project tests.
+pub mod project;

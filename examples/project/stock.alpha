@@ -1,0 +1,4 @@
+Function PRIVATE_amount with qty as Integer, price as Integer
+    Return qty times price
+Function stock_total with qty as Integer, price as Integer default 10 returns Integer
+    Return PRIVATE_amount(qty, price)

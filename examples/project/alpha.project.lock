@@ -1,0 +1,9 @@
+ALPHA_LOCK 1
+compiler 0.8.0
+manifest alpha.project fc76e0ed88239326
+source main.alpha 211e71208f2bef9a
+source stock-test.alpha 63c46deb496678fb
+source stock.alpha 0ec608b1a2415944
+builtin std/math 1 cc73d7143639bf59
+builtin std/text 1 144209dd722136d3
+builtin std/data 1 14ec62bab6a26597
