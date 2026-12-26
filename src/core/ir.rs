@@ -77,6 +77,7 @@ capabilities! {
     InvokeNamed = 52, "INVOKE_NAMED", 2, "invoke a declared user function with named arguments";
     TryInvoke = 53, "TRY_INVOKE", 2, "invoke a user function and recover its explicit FAIL as a result";
     HostExtension = 54, "HOST_EXTENSION_CALL", 2, "call a trusted explicitly registered versioned host extension";
+    DbTransaction = 55, "HOST_DB_TRANSACTION", 2, "run a granted atomic SQLite transaction with per-step parameters";
 
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

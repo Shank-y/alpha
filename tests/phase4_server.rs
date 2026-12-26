@@ -190,3 +190,113 @@ fn cancelled_vm_cannot_start_work() {
     );
     assert!(decision.unwrap_err().to_string().contains("cancelled"));
 }
+
+#[test]
+fn sqlite_migrations_and_atomic_expected_rows() {
+    let tmp = Temp::new();
+    let db = tmp.0.join("stock.sqlite");
+    rusqlite::Connection::open(&db).unwrap();
+    let policy=tmp.write("host.json",&json!({
+        "migrations":[
+          {"alias":"schema-v1","path":"stock.sqlite","statements":["CREATE TABLE stock(sku TEXT PRIMARY KEY,qty INTEGER NOT NULL CHECK(qty>=0))","CREATE TABLE orders(id TEXT PRIMARY KEY,sku TEXT REFERENCES stock(sku),qty INTEGER NOT NULL CHECK(qty>0))"]}
+        ],
+        "database":[
+          {"alias":"seed","path":"stock.sqlite","mode":"execute","sql":"INSERT INTO stock(sku,qty) VALUES (?1,?2)"},
+          {"alias":"stock","path":"stock.sqlite","mode":"query","sql":"SELECT qty FROM stock WHERE sku=?1"}
+        ],
+        "transactions":[
+          {"alias":"sale","path":"stock.sqlite","steps":[
+            {"mode":"execute","sql":"UPDATE stock SET qty=qty-?1 WHERE sku=?2 AND qty>=?1","expected_rows":1},
+            {"mode":"execute","sql":"INSERT INTO orders(id,sku,qty) VALUES(?1,?2,?3)","expected_rows":1}
+          ]}
+        ]
+    }));
+    let mut host = alpha_lang::host_runtime::HostRuntime::load(&policy).unwrap();
+    assert!(host.migrate("schema-v1").unwrap());
+    assert!(!host.migrate("schema-v1").unwrap());
+    assert!(host.migrate("unknown").is_err());
+    let run = |s: &str, host: &mut alpha_lang::host_runtime::HostRuntime| {
+        core::execute_with_host(
+            &core::compile(s).unwrap(),
+            &[],
+            core::Limits::default(),
+            host,
+        )
+    };
+    run("Show host_db_execute(\"seed\",[\"rice\",10])", &mut host).unwrap();
+    run(
+        "Show host_db_transaction(\"sale\",[[3,\"rice\"],[\"one\",\"rice\",3]])",
+        &mut host,
+    )
+    .unwrap();
+    assert_eq!(
+        run("Show host_db_query(\"stock\",[\"rice\"])[0].qty", &mut host)
+            .unwrap()
+            .output,
+        "7\n"
+    );
+    assert!(run(
+        "Show host_db_transaction(\"sale\",[[3,\"rice\"],[\"one\",\"rice\",3]])",
+        &mut host
+    )
+    .is_err());
+    assert!(run(
+        "Show host_db_transaction(\"sale\",[[8,\"rice\"],[\"two\",\"rice\",8]])",
+        &mut host
+    )
+    .is_err());
+    assert!(run("Show host_db_transaction(\"unknown\",[])", &mut host).is_err());
+    assert_eq!(
+        run("Show host_db_query(\"stock\",[\"rice\"])[0].qty", &mut host)
+            .unwrap()
+            .output,
+        "7\n"
+    );
+    // Two simultaneous orders cannot both consume the same seven remaining units.
+    let successes = std::thread::scope(|s| {
+        let a = s.spawn(|| {
+            let mut h = alpha_lang::host_runtime::HostRuntime::load(&policy).unwrap();
+            run(
+                "Show host_db_transaction(\"sale\",[[5,\"rice\"],[\"A\",\"rice\",5]])",
+                &mut h,
+            )
+            .is_ok()
+        });
+        let b = s.spawn(|| {
+            let mut h = alpha_lang::host_runtime::HostRuntime::load(&policy).unwrap();
+            run(
+                "Show host_db_transaction(\"sale\",[[5,\"rice\"],[\"B\",\"rice\",5]])",
+                &mut h,
+            )
+            .is_ok()
+        });
+        usize::from(a.join().unwrap()) + usize::from(b.join().unwrap())
+    });
+    assert_eq!(successes, 1);
+    assert_eq!(
+        run("Show host_db_query(\"stock\",[\"rice\"])[0].qty", &mut host)
+            .unwrap()
+            .output,
+        "2\n"
+    );
+    let changed=tmp.write("changed.json",&json!({"migrations":[{"alias":"schema-v1","path":"stock.sqlite","statements":["CREATE TABLE altered(x INTEGER)"]}]}));
+    assert!(alpha_lang::host_runtime::HostRuntime::load(&changed)
+        .unwrap()
+        .migrate("schema-v1")
+        .is_err());
+    let rollback=tmp.write("rollback.json",&json!({"migrations":[{"alias":"broken","path":"stock.sqlite","statements":["CREATE TABLE transient(x INTEGER)","CREATE TABLE stock(x INTEGER)"]}]}));
+    assert!(alpha_lang::host_runtime::HostRuntime::load(&rollback)
+        .unwrap()
+        .migrate("broken")
+        .is_err());
+    let conn = rusqlite::Connection::open(db).unwrap();
+    assert_eq!(
+        conn.query_row(
+            "SELECT count(*) FROM sqlite_master WHERE name='transient'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+}

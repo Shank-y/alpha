@@ -817,6 +817,7 @@ impl Vm<'_> {
             | Builtin::HttpPost
             | Builtin::DbQuery
             | Builtin::DbExecute
+            | Builtin::DbTransaction
             | Builtin::CsvStringify => unreachable!("handled by host dispatch"),
         }
     }

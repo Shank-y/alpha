@@ -421,6 +421,13 @@ fn run() -> CliResult {
         ["ai",options @ ..]=>alpha_lang::ai_cli::run(options)?,
         ["app",options @ ..]=>run_app(options)?,
         ["server",options @ ..]=>run_server(options)?,
+        ["database","migrate",policy,alias]=>{
+            #[cfg(feature="host")]
+            {let host=alpha_lang::host_runtime::HostRuntime::load(Path::new(policy))?;println!("{}",if host.migrate(alias)?{"Migration applied"}else{"Migration already applied"});}
+            #[cfg(not(feature="host"))]
+            {let _=(policy,alias);return Err("database migrate requires --features host".into());}
+        }
+
         ["build",input,output]=>{
             let program=core::compile(&read_source(input)?)?;
             let bytes=core::bytecode::encode(&program)?;

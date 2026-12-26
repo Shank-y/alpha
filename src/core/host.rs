@@ -13,8 +13,8 @@ pub struct HostSignature {
 impl Builtin {
     pub const fn host_signature(self) -> Option<HostSignature> {
         use Builtin::{
-            CsvParse, CsvStringify, DbExecute, DbQuery, FileRead, FileWrite, HostExtension,
-            HttpGet, HttpPost, JsonParse, JsonStringify,
+            CsvParse, CsvStringify, DbExecute, DbQuery, DbTransaction, FileRead, FileWrite,
+            HostExtension, HttpGet, HttpPost, JsonParse, JsonStringify,
         };
         use Type::*;
         let (parameters, returns, permission): (&'static [Type], Type, &'static str) = match self {
@@ -28,6 +28,7 @@ impl Builtin {
             HttpPost => (&[Text, Text], Map, "http.post"),
             DbQuery => (&[Text, List], List, "db.query"),
             DbExecute => (&[Text, List], Integer, "db.execute"),
+            DbTransaction => (&[Text, List], List, "db.transaction"),
             HostExtension => (&[Text, List], Any, "extension.call"),
             _ => return None,
         };

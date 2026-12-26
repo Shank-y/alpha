@@ -25,6 +25,8 @@ struct Policy {
     files: Vec<FileGrant>,
     http: Vec<HttpGrant>,
     database: Vec<DatabaseGrant>,
+    transactions: Vec<TransactionGrant>,
+    migrations: Vec<MigrationGrant>,
 }
 #[derive(Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -71,6 +73,28 @@ struct DatabaseGrant {
     sql: String,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TransactionGrant {
+    alias: String,
+    path: PathBuf,
+    steps: Vec<TransactionStep>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TransactionStep {
+    sql: String,
+    mode: DbMode,
+    #[serde(default)]
+    expected_rows: Option<u64>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MigrationGrant {
+    alias: String,
+    path: PathBuf,
+    statements: Vec<String>,
+}
 /// Caller-held policy: never load one from an Alpha source/portable file automatically.
 pub struct HostRuntime {
     root: PathBuf,
@@ -86,7 +110,13 @@ impl HostRuntime {
             .to_path_buf();
         let policy: Policy = serde_json::from_str(&read_file(&path)?)
             .map_err(|e| format!("invalid host policy: {e}"))?;
-        if policy.files.len() + policy.http.len() + policy.database.len() > MAX_GRANTS {
+        if policy.files.len()
+            + policy.http.len()
+            + policy.database.len()
+            + policy.transactions.len()
+            + policy.migrations.len()
+            > MAX_GRANTS
+        {
             return Err("too many host grants".into());
         }
         let mut aliases = HashSet::new();
@@ -96,6 +126,8 @@ impl HostRuntime {
             .map(|g| &g.alias)
             .chain(policy.http.iter().map(|g| &g.alias))
             .chain(policy.database.iter().map(|g| &g.alias))
+            .chain(policy.transactions.iter().map(|g| &g.alias))
+            .chain(policy.migrations.iter().map(|g| &g.alias))
         {
             if alias.is_empty()
                 || alias.len() > 64
@@ -113,6 +145,22 @@ impl HostRuntime {
         for d in &policy.database {
             validate_relative(&d.path)?;
             sqlite::validate_statement(d)?;
+        }
+        for t in &policy.transactions {
+            validate_relative(&t.path)?;
+            if t.steps.is_empty() || t.steps.len() > 32 {
+                return Err("invalid transaction step count".into());
+            }
+            for step in &t.steps {
+                sqlite::validate_sql(&step.sql, &step.mode)?;
+                if step.mode == DbMode::Query && step.expected_rows.is_some() {
+                    return Err("expected_rows only allowed for writes".into());
+                }
+            }
+        }
+        for m in &policy.migrations {
+            validate_relative(&m.path)?;
+            sqlite::validate_migration(m)?;
         }
         for h in &policy.http {
             validate_url(h)?;
@@ -181,6 +229,27 @@ impl HostRuntime {
             ("body", Value::text(text)),
         ]))
     }
+    fn transaction(&self, alias: &str, parameters: &Value) -> Result<Value> {
+        let grant = self
+            .policy
+            .transactions
+            .iter()
+            .find(|g| g.alias == alias)
+            .ok_or("database transaction capability denied")?;
+        let path = resolve(&self.root, &grant.path, false)?;
+        sqlite::transaction(&path, grant, parameters)
+    }
+    /// Explicit operator action only; migrations cannot be invoked by Alpha code.
+    pub fn migrate(&self, alias: &str) -> Result<bool> {
+        let grant = self
+            .policy
+            .migrations
+            .iter()
+            .find(|g| g.alias == alias)
+            .ok_or("migration grant not found")?;
+        let path = resolve(&self.root, &grant.path, false)?;
+        sqlite::migrate(&path, grant)
+    }
     fn db(&self, alias: &str, mode: DbMode, params: &Value) -> Result<Value> {
         let grant = self
             .policy
@@ -224,6 +293,7 @@ impl Host for HostRuntime {
             HttpPost => self.http(text(&args[0])?, Method::Post, Some(text(&args[1])?)),
             DbQuery => self.db(text(&args[0])?, DbMode::Query, &args[1]),
             DbExecute => self.db(text(&args[0])?, DbMode::Execute, &args[1]),
+            DbTransaction => self.transaction(text(&args[0])?, &args[1]),
             CsvParse | CsvStringify | JsonParse | JsonStringify if !self.policy.formats => {
                 Err("format capability denied: enable formats in host policy".into())
             }

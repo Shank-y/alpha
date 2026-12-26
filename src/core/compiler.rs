@@ -239,7 +239,7 @@ impl<'a> Compiler<'a> {
                             Type::Text
                         }
                         Builtin::FileWrite | Builtin::DbExecute => Type::Integer,
-                        Builtin::CsvParse | Builtin::DbQuery => Type::List,
+                        Builtin::CsvParse | Builtin::DbQuery | Builtin::DbTransaction => Type::List,
                         Builtin::HttpGet | Builtin::HttpPost => Type::Map,
                         Builtin::JsonParse | Builtin::HostExtension => Type::Any,
                     }

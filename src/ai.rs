@@ -420,6 +420,12 @@ fn host_address_example(
             "Show host_to_csv([{\"qty\": 2}], [\"qty\"])",
             "serialize CSV spreadsheet report rows",
         ),
+        55 => (
+            "HOST.DB.TRANSACTION",
+            "HOST.DB",
+            r#"Show host_db_transaction("sale", [[1],[1]])"#,
+            "transaction atomic rollback bound parameters",
+        ),
         54 => (
             "HOST.EXTENSION.CALL",
             "HOST",
@@ -610,7 +616,7 @@ impl Catalog {
                     38 | 39 => &["text"],
                     40 => &["value"],
                     42 => &["alias", "json_body"],
-                    43 | 44 => &["alias", "parameters"],
+                    43 | 44 | 55 => &["alias", "parameters"],
                     45 => &["rows", "columns"],
                     54 => &["versioned_alias", "arguments"],
                     _ => return Err("missing host parameter names".into()),
