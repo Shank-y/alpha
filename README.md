@@ -1,7 +1,7 @@
 # Alpha
 
 [![Alpha checks](https://github.com/Shank-y/alpha/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Shank-y/alpha/actions/workflows/ci.yml)
-[Quick start](#run-alpha) · [Examples](examples/README.md) · [Language reference](docs/core-language.md) · [Contributing](CONTRIBUTING.md)
+[Start here](#start-here-try-alpha-with-your-ai) · [Quick start](#run-alpha) · [Examples](examples/README.md) · [Language reference](docs/core-language.md) · [Contributing](CONTRIBUTING.md)
 
 Alpha is an experimental programming language written in Rust. Write a program in
 structured English, edit individual instructions in a compact model, and run either
@@ -15,6 +15,74 @@ Function factorial with n
     Return product of numbers from 1 to n
 Show factorial(6)
 ```
+
+## Start here: try Alpha with your AI
+
+**Alpha v0.7 is a developer preview.** Anyone can try it for free from this
+public repository. You do not need an Alpha account or an AI API key. You do
+need Git and Rust/Cargo 1.80 or newer to run the compiler; your AI needs access
+to the repository and a terminal if it is going to test its own code.
+
+### Copy this prompt into your preferred coding AI
+
+> Use Alpha from https://github.com/Shank-y/alpha, not a different language
+> named Alpha. Clone the main branch and read README.md and AGENTS.md.
+> Run the first example to verify the compiler works. Read the machine-readable
+> guide using `cargo run --locked -- ai guide`. Use bounded search and exact
+> inspection to discover the capabilities you need; do not invent syntax.
+> Build the project I describe below using genuine Alpha source. Validate it
+> with Alpha, execute or compile it, test realistic inputs and show me the
+> result. If a feature is unsupported, explain the limitation explicitly
+> rather than silently switching to another programming language. Report
+> what worked, what failed, and what you had to write outside Alpha.
+>
+> My project: [describe what you want to build here]
+
+A chat-only AI can read references and propose code, but cannot guarantee the
+code works without running the compiler. Use a coding environment with
+terminal access or run the commands yourself.
+
+### Choose a first project
+
+| Try | What it exercises |
+|---|---|
+| Calculator or stock-order tool | Core expressions, decisions and functions |
+| Inventory report | Lists, maps, library operations and assertions |
+| Simple website | Separate Alpha Web grammar and HTML/CSS/JS generation |
+| Fictional CSV to SQLite/API report | Optional host adapter with explicit permissions |
+
+Start with an existing example and change it, then build your own. A browser
+can open the compiled website; it does not run arbitrary Core Alpha source
+directly. Interactive games and full-stack apps may require functionality
+outside the current Web grammar; that is a useful limitation to report.
+
+### Where to find the exact rules
+
+- [AI entry guide](AGENTS.md): the language workflow and compact syntax.
+- [AI discovery API](docs/ai-discovery.md): find operations by stable addresses,
+  inspect examples and validate or patch programs.
+- [Core language reference](docs/core-language.md): human-readable syntax and rules.
+- [Examples](examples/README.md): verified sample programs.
+- [Standard library](docs/standard-library.md) and [host access](docs/host-capabilities.md):
+  available operations, imports and permissions.
+- [Semantic model](docs/semantic-model.md): machine-oriented source and precise edits.
+
+### Send useful feedback
+
+Try a small task independently. Record the Alpha commit (`git rev-parse HEAD`),
+AI/model used (if any), original task, source code, validation/run commands,
+expected and actual results, errors and approximate time or tokens if available.
+Tell us whether you found the right operation easily, how often you had to
+retry, which features were missing, and whether you would use Alpha again.
+You can share this with the maintainer or open a GitHub issue; never include
+credentials or private data.
+
+Alpha is intentionally structured rather than unrestricted natural language.
+The current Core and static Web compilers are separate; integrated dynamic UI,
+arbitrary third-party package imports and production-grade app deployment are
+not implemented yet. Host access is optional and denied by default: use only
+fictional/local data and your own explicit permission policy for trials.
+Token savings are a goal, not a proven result.
 
 ## Run Alpha
 
