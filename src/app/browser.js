@@ -37,7 +37,7 @@
       const el=element(kind==="form"?"form":kind==="section"?"section":"div","alpha-"+kind);
       if(n.label) el.setAttribute("aria-label",n.label);
       if(kind==="form"){
-        el.id="alpha-"+n.key;
+        el.id="alpha-control-"+n.key;
         el.addEventListener("submit",e=>{e.preventDefault();if(!n.disabled)send(n.key,null);});
       }
       for(const child of n.children) el.append(node(child));
@@ -51,7 +51,7 @@
     if(["button","link","submit"].includes(kind)){
       const el=element("button","alpha-"+kind,n.label);
       el.type=kind==="submit"?"submit":"button";
-      el.id="alpha-"+n.key; el.disabled=n.disabled;
+      el.id="alpha-control-"+n.key; el.disabled=n.disabled;
       if(kind!=="submit") el.addEventListener("click",()=>send(n.key,null));
       return el;
     }
@@ -59,7 +59,7 @@
       const wrap=element("div","alpha-field");
       const label=element("label","",n.label);
       const el=element(kind==="select"?"select":"input","");
-      el.id="alpha-"+n.key; label.htmlFor=el.id; el.disabled=n.disabled;
+      el.id="alpha-control-"+n.key; label.htmlFor=el.id; el.disabled=n.disabled;
       if(kind==="select"){
         for(const opt of n.options){const o=element("option","",opt.label);o.value=opt.value;el.append(o);}
         el.value=n.value;
@@ -67,7 +67,7 @@
         el.type="checkbox"; el.checked=n.value;
       } else {
         el.type=n.input_type; el.value=n.value; el.required=n.required;
-        if(n.error){const msg=element("p","alpha-field-error",n.error);msg.id=el.id+"-error";el.setAttribute("aria-describedby",msg.id);el.setAttribute("aria-invalid","true");wrap.append(msg);}
+        if(n.error){const msg=element("p","alpha-field-error",n.error);msg.id="alpha-field-error-"+n.key;el.setAttribute("aria-describedby",msg.id);el.setAttribute("aria-invalid","true");wrap.append(msg);}
       }
       wrap.prepend(label,el);
       el.addEventListener(kind==="input"?"input":"change",()=>send(n.key,kind==="checkbox"?el.checked:el.value));
@@ -81,7 +81,7 @@
     let start=null,end=null;
     try {start=active.selectionStart;end=active.selectionEnd;} catch(_){}
     root.replaceChildren(node(view));
-    if(id && id.startsWith("alpha-")){
+    if(id && id.startsWith("alpha-control-")){
       const replacement=document.getElementById(id);
       if(replacement && !replacement.disabled){
         replacement.focus({preventScroll:true});

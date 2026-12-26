@@ -14,7 +14,7 @@ pub struct Node {
     pub description: &'static str,
 }
 const NODES: &[Node] = &[
-    Node { id: "ALPHA", parent: "", title: "Alpha capabilities", description: "Choose core logic, reusable libraries, controlled host operations, static web, or recipes." },
+    Node { id: "ALPHA", parent: "", title: "Alpha capabilities", description: "Choose core logic, reusable libraries, controlled host operations, static web, interactive apps, or recipes." },
     Node { id: "CORE", parent: "ALPHA", title: "Core programs", description: "Structured English or compact models; deterministic business and algorithmic logic." },
     Node { id: "CORE.PROGRAM", parent: "CORE", title: "Declarations and functions", description: "Program structure, variables, functions, input, output, imports." },
     Node { id: "CORE.FLOW", parent: "CORE", title: "Control flow", description: "If, choices, loops, validation and errors." },
@@ -35,6 +35,9 @@ const NODES: &[Node] = &[
     Node { id: "WEB.PAGE.LAYOUT", parent: "WEB.PAGE", title: "Layout and components", description: "Header, footer, section, text, and button components." },
     Node { id: "WEB.PAGE.STYLE", parent: "WEB.PAGE", title: "Styles", description: "Color, alignment, size, dimensions and positioning." },
     Node { id: "WEB.PAGE.NAVIGATION", parent: "WEB.PAGE", title: "Navigation", description: "Button targets within a static site." },
+    Node { id: "APP", parent: "ALPHA", title: "Interactive browser apps", description: "Core functions drive live state, events and typed views in the Rust WebAssembly runtime." },
+    Node { id: "APP.VIEW", parent: "APP", title: "Typed view nodes", description: "Create bounded maps and lists for text, layouts, forms, buttons and links; no raw DOM or script." },
+    Node { id: "APP.STATE", parent: "APP", title: "State and events", description: "APP_INIT, APP_UPDATE, APP_VIEW, optional validation and routes; transactional updates." },
     Node { id: "RECIPE", parent: "ALPHA", title: "Runnable recipes", description: "Fictional, verified complete programs and related operations." },
 ];
 
@@ -704,7 +707,30 @@ impl Catalog {
             e.returns = "statement or declaration".into();
             c.add(e)?;
         }
+        for (id,parent,name,description,params,returns,example,constraints,keywords) in [
+            ("APP.STATE.CONTRACT","APP.STATE","APP_INIT/APP_UPDATE/APP_VIEW","Define an interactive Alpha app.", &["APP_INIT(): MAP","APP_UPDATE(state: MAP,event: MAP): MAP","APP_VIEW(state: MAP): MAP"][..],"MAP",r#"Function APP_INIT returns Map
+    Return {"n":0}
+Function APP_UPDATE with state as Map,event as Map returns Map
+    Set state.n to state.n plus 1
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Return {"kind":"column","children":[{"kind":"heading","text":text(state.n)},{"kind":"button","key":"add","label":"Add","action":"increment"}]}"#,"Use alpha app check core SOURCE and app build with --features browser; optional APP_VALIDATE for storage. Events contain action, kind, key, value.","interactive app events live browser counter click update state"),
+            ("APP.VIEW.BUTTON","APP.VIEW","button","Click a uniquely keyed control; Alpha supplies the optional payload.",&["kind: button","key: TEXT","label: TEXT","action: TEXT","payload: OPTIONAL ANY","disabled: OPTIONAL BOOLEAN"][..],"view MAP",r#"Let button is {"kind":"button","key":"add","label":"Add","action":"increment","payload":1}"#,"Only approved controls dispatch; browser cannot override payload. APP_UPDATE handles action and APP_VIEW renders state.","button click handler action control"),
+            ("APP.VIEW.FORM","APP.VIEW","form","Group input, select, checkbox and submit nodes.",&["kind: form","key: TEXT","label: TEXT","action: TEXT","children: LIST MAP","disabled: OPTIONAL BOOLEAN"][..],"view MAP",r#"Let form is {"kind":"form","key":"note","label":"Note","action":"save","children":[{"kind":"input","key":"title","label":"Title","action":"edit","value":""},{"kind":"submit","key":"save","label":"Save"}]}"#,"No nested forms. Input events provide TEXT; checkbox provides BOOLEAN; select option value must be declared. Submit invokes form action.","forms fields input typing checkbox select validation submit"),
+            ("APP.VIEW.LAYOUT","APP.VIEW","column/row/section","Compose reusable typed view maps using normal Alpha functions.",&["kind: column|row|section","children: LIST MAP","label: OPTIONAL TEXT"][..],"view MAP",r#"Let view is {"kind":"column","children":[{"kind":"heading","text":"Hello"},{"kind":"status","text":"Ready"}]}"#,"Allowed display nodes: heading/text/status with text; no raw HTML. Rich design is Phase 3.","layout row column list conditional rendering component"),
+            ("APP.STATE.ROUTES","APP.STATE","APP_ROUTES","Declare in-page routes and navigation actions.",&["APP_ROUTES(): LIST","state.route: TEXT","route event value: TEXT"][..],"LIST",r#"Function APP_ROUTES returns List
+    Return ["home","notes"]"#,"Link nodes must target declared route; APP_UPDATE handles route events; browser supports history.","route navigation hash back forward page"),
+            ("APP.STATE.STORAGE","APP.STATE","APP_VALIDATE","Opt in to version-isolated local persistence and validate restored state.",&["APP_VALIDATE(state: MAP): BOOLEAN","app build --storage"][..],"BOOLEAN",r#"Function APP_VALIDATE with state as Map returns Boolean
+    Return check_schema(state,{"record":{"n":"INTEGER"}}).ok"#,"No storage without explicit build flag and validator; data is untrusted, never a security boundary. Avoid sensitive data.","storage persistence restore local validation snapshot"),
+        ] {
+            let mut e=Entry::new(id,parent,name,"app","core");
+            e.description=description.into();e.parameters=params.iter().map(|x|x.to_string()).collect();
+            e.returns=returns.into();e.example=example.into();e.constraints=constraints.into();e.keywords=keywords.into();
+            c.add(e)?;
+        }
         for (id,name,dialect,desc,example,related,conditions) in [
+            ("RECIPE.INTERACTIVE_GAME","Interactive tic-tac-toe","core","One-page Alpha app with typed button events and live board state.",include_str!("../examples/apps/tictactoe.alpha"), &["APP.STATE.CONTRACT","APP.VIEW.BUTTON","APP.VIEW.LAYOUT"][..], "Build with alpha app build core SOURCE ALPHA_WASM HTML; generic browser shell only."),
+            ("RECIPE.INTERACTIVE_NOTEBOOK","Interactive notebook","core","Form inputs, validation, repeated view, navigation and opt-in local persistence.",include_str!("../examples/apps/notebook.alpha"), &["APP.STATE.CONTRACT","APP.VIEW.FORM","APP.STATE.ROUTES","APP.STATE.STORAGE"][..], "Build with --features browser and app build ... --storage; not a server or security boundary."),
             ("RECIPE.INVENTORY","Inventory ledger","core","Apply receive/dispatch rules to fictional stock.",include_str!("../examples/inventory.alpha"), &["CORE.PROGRAM.FUNCTION","CORE.DATA.MAP","CORE.FLOW.ASSERT","CORE.DATA.GET","CORE.FLOW.CHOOSE"][..], "Run source/model/bytecode without host policy."),
             ("RECIPE.HOST_REPORT","Fictional CSV report","core","Read a granted CSV, aggregate stock and create a new JSON report.",include_str!("../examples/host/inventory.alpha"), &["HOST.FILE.READ_TEXT","HOST.FORMAT.PARSE_CSV","HOST.FORMAT.TO_JSON","HOST.FILE.WRITE_TEXT","LIBRARY.DATA.SUM_FIELD"][..], "Requires --features host and examples/host/policy.json; creates a new sample report, never overwrites."),
             ("RECIPE.WEB_NAVIGATION","Two-page static website","web","A header, button, and navigation between two pages.","WEBSITE \"Shop\"\nPAGE HOME\nHEADER RED TOP\n    TEXT \"Welcome\" WHITE CENTER\nBUTTON \"Shop\" CLICK OPEN PAGE SHOP\nPAGE SHOP\nTEXT \"Products\"", &["WEB.PAGE.DECLARE","WEB.PAGE.LAYOUT.HEADER","WEB.PAGE.LAYOUT.BUTTON","WEB.PAGE.NAVIGATION.OPEN_PAGE"][..], "Compile with alpha compile; static Web domain, separate from Core."),
@@ -1102,16 +1128,16 @@ pub fn guide() -> String {
         ("compact_rules", quote("A1 NEXT name; statements (ID opcode args); $ ID invokes native/host, @ NAME invokes library/user; j imports. Inspect supplies compiler-generated compact examples.")),
         ("patch_template", quote("P1 CURRENT_FINGERPRINT\n(= 1 p ($ 3 [2 4]))")),
         ("workflow", array([
-            "Choose core or web; the domains are separate.",
+            "Choose Core, static Web, or interactive Core-based app; browse APP for app contracts.",
             "Browse one branch or search concise English words; inspect exact Alpha address.",
             "Write structured English or compact .alm; validate before running.",
             "For edits, read the current fingerprint and apply a leaf patch to a new file.",
             "Never guess a capability or grant. Host execution requires caller policy."
         ].iter().map(|s|quote(s)).collect())),
         ("commands", array([
-            "ai browse ALPHA", "ai search QUERY [--limit N]", "ai inspect ADDRESS", "ai validate core|model|web|portable FILE", "ai patch MODEL PATCH NEW_MODEL", "model fingerprint MODEL", "model run MODEL", "run SOURCE", "compile WEB_SOURCE HTML"
+            "ai browse ALPHA", "ai search QUERY [--limit N]", "ai inspect ADDRESS", "ai validate core|model|web|portable FILE", "ai patch MODEL PATCH NEW_MODEL", "model fingerprint MODEL", "model run MODEL", "run SOURCE", "compile WEB_SOURCE HTML", "app check FORMAT INPUT", "app build FORMAT INPUT WASM OUTPUT [--storage]"
         ].iter().map(|s|quote(s)).collect())),
-        ("boundaries", quote("No unrestricted English, arbitrary host access or combined Core/Web UI. Local projects use explicit manifests; typed schemas and result/try-invoke contracts are searchable. No measured token savings yet.")),
+        ("boundaries", quote("No unrestricted English or arbitrary host access. Interactive apps use Core view contracts and a browser runtime; static Web remains separate. Local projects use explicit manifests; typed schemas and result/try-invoke contracts are searchable. No measured token savings yet.")),
     ])
 }
 fn diagnostic_code(message: &str) -> (&'static str, &'static str) {

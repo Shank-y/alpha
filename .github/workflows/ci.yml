@@ -98,3 +98,24 @@ jobs:
         run: cargo test --locked --features host
       - name: Lint host adapter on Windows
         run: cargo clippy --locked --all-targets --features host -- -D warnings
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test browser contracts and exact Alpha runtime
+        run: |
+          cargo test --locked --features browser
+          cargo clippy --locked --all-targets --features browser -- -D warnings
+      - name: Build browser Wasm
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --locked --release --target wasm32-unknown-unknown --lib --features browser
+          mkdir -p target/phase2-browser
+          cargo run --locked --features browser -- app build core examples/apps/tictactoe.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase2-browser/game.html
+          cargo run --locked --features browser -- app build core examples/apps/notebook.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase2-browser/notebook.html --storage
+      - name: Browser acceptance
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/browser/wasm.cjs target/phase2-browser/game.html target/phase2-browser/notebook.html
+          node tests/browser/phase2.cjs target/phase2-browser

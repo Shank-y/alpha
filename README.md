@@ -18,7 +18,7 @@ Show factorial(6)
 
 ## Start here: try Alpha with your AI
 
-**Alpha v0.8 is a developer preview.** Anyone can try it for free from this
+**Alpha v0.9 is a developer preview.** Anyone can try it for free from this
 public repository. You do not need an Alpha account or an AI API key. You do
 need Git and Rust/Cargo 1.80 or newer to run the compiler; your AI needs access
 to the repository and a terminal if it is going to test its own code.
@@ -227,6 +227,15 @@ exact contracts with compiler-generated compact examples, structured diagnostics
 and safe revision-checked patch output. The 122-address catalog is offline and
 model-independent; the token-saving target still needs a measured comparison.
 
+## Interactive web apps (v0.9)
+
+Run Alpha logic directly in the browser with live buttons, forms, state,
+navigation and optional local storage. The same Rust VM runs in WebAssembly.
+No per-app JavaScript is required. See [Phase 2 interactive web](docs/phase2-interactive-web.md)
+and [the tic-tac-toe example](examples/apps/tictactoe.alpha). For AI discovery,
+run `alpha ai browse APP`; use `alpha app check` and `alpha app build`
+with the browser feature.
+
 ## Language foundation and locked projects (v0.8)
 
 Use structural schemas, explicit recovery results, declared user-function
@@ -322,7 +331,7 @@ See [the contribution guide](CONTRIBUTING.md) for test commands by area, a bug r
 
 ## Status
 
-P1–P10 of the original general-purpose foundation are implemented; v0.8 adds the next roadmap's bounded Phase 1 features. The language remains intentionally structured and deterministic, rather than unrestricted English. A representative full-stack application and comparative benchmark are next; external package interoperability and richer types remain future work. Platform targets, UI and benchmarks are deferred.
+P1–P10 of the original general-purpose foundation are implemented; v0.8 adds the next roadmap's bounded Phase 1 features. The language remains intentionally structured and deterministic, rather than unrestricted English. A representative full-stack application and comparative benchmark are next; external package interoperability and richer types remain future work. Interactive web apps arrive in v0.9; richer styling, further platform targets and benchmarks remain upcoming.
 
 See the [roadmap](docs/roadmap.md) for planned work.
 

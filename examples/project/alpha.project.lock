@@ -1,5 +1,5 @@
 ALPHA_LOCK 1
-compiler 0.8.0
+compiler 0.9.0
 manifest alpha.project fc76e0ed88239326
 source main.alpha 211e71208f2bef9a
 source stock-test.alpha 63c46deb496678fb
