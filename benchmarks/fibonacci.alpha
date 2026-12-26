@@ -1,0 +1,5 @@
+Function fib with n as Integer returns Integer
+    If n is below 2
+        Return n
+    Return fib(n minus 1) plus fib(n minus 2)
+Show fib(15)

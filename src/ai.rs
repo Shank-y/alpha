@@ -44,6 +44,7 @@ const NODES: &[Node] = &[
     Node { id: "SERVER", parent: "ALPHA", title: "Backend applications", description: "Opt-in loopback HTTP and WebSocket server, checked routes, role grants, named DB and job adapters; no production credentials in browser." },
     Node { id: "SERVER.HTTP", parent: "SERVER", title: "HTTP and WebSocket", description: "Server request MAP, response MAP, bounded JSON or configured multipart data." },
     Node { id: "SERVER.POLICY", parent: "SERVER", title: "Trusted configuration", description: "Caller-authored routes, auth/session roles, idempotency, nonsecret config and host policies." },
+    Node { id: "TOOL", parent: "ALPHA", title: "Developer tools", description: "Packages, canonical formatting, symbols, previews, reproducible builds, benchmarks and isolated sessions." },
     Node { id: "RECIPE", parent: "ALPHA", title: "Runnable recipes", description: "Fictional, verified complete programs and related operations." },
 ];
 
@@ -854,6 +855,22 @@ Function APP_VIEW with state as Map returns Map
             ("SERVER.POLICY.ACCESS","SERVER.POLICY","Server route grants","Operator configuration assigns roles, bearer secret env aliases, optional opaque sessions, per-route host policies, and nonsecret values.",&["trusted config file; not Alpha code","identity: MAP id/role or NOTHING","config: approved scalar aliases"][..],"server only",r#"Function account with request as Map returns Map
     Return {"status":200,"body":request.identity}"#,"Secrets stay in server process; no raw auth headers sent to Alpha; optional sessions expire/revoke. Loopback developer preview, not production identity provider.","auth sessions RBAC secrets configuration"),
             ("SERVER.POLICY.DATABASE","SERVER.POLICY","DB migration and remote pool","Operator grants SQLite migrations/transactions and optionally named PostgreSQL pools.",&["database migrate POLICY ALIAS","HOST_DB_TRANSACTION(alias,parameter_lists)","HOST_DB_QUERY / HOST_DB_EXECUTE exact alias"][..],"database results",r#"Show host_db_transaction("sale",[[3,"rice"],["order1","rice",3]])"#,"No arbitrary SQL; SQLite migrations explicit; remote PostgreSQL TLS required except test loopback; per-grant params and results bounded.","database migration transaction postgres pool prepared"),
+            ("TOOL.PACKAGE","TOOL","package","Create and install deterministic local Alpha packages pinned by SHA-256.",&["manifest: LOCKED_PROJECT","name: TEXT","version: MAJOR.MINOR.PATCH","expected_sha256: HEX"][..],"checked package artifact",r#"Show "package example""#,"Commands: package pack NAME VERSION MANIFEST OUTPUT; package verify FILE SHA256; package install FILE SHA256 DIRECTORY. No automatic registry resolution, arbitrary extraction or execution.","package modules publish distribution integrity SHA256"),
+            ("TOOL.IDE","TOOL","ide/format","Use exact declared symbols and canonical semantic formatting.",&["source: CORE_SOURCE","prefix/name: TEXT"][..],"JSON symbols/diagnostics",r#"Function double with x as Integer returns Integer
+    Return x times 2
+Show double(2)"#,"ide symbols|lint SOURCE; ide complete|definition SOURCE NAME; format SOURCE NEW_FILE. No edits to original source; ambiguous definitions are labeled.","format lint autocomplete definition IDE diagnostics"),
+            ("TOOL.PREVIEW","TOOL","preview/app audit","Loopback live preview and initial validated view audit.",&["source: CORE_APP","wasm: matching browser runtime","bind: LOOPBACK"][..],"local preview",r#"Function APP_INIT returns Map
+    Return {}
+Function APP_UPDATE with state as Map,event as Map returns Map
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Return {"kind":"heading","level":1,"text":"Preview"}"#,"preview SOURCE WASM 127.0.0.1:PORT needs server,browser; app audit FORMAT INPUT needs browser. No public publish or external host authority.","preview hot reload accessibility security"),
+            ("TOOL.BENCHMARK","TOOL","benchmark","Repeat deterministic identical tasks with correctness and execution-time measurement.",&["manifest: LOCAL_JSON","reported model usage: OPTIONAL CALLER_DATA"][..],"JSON measured results",r#"Show 2 plus 3"#,"benchmark MANIFEST, fixed source/model/portable correctness; never infer AI usage from source bytes; optional caller-reported counts only.","benchmark token telemetry accuracy performance"),
+            ("TOOL.SESSION","TOOL","Session/REPL","Persistent isolated Rust embedding state and a bounded pure source REPL.",&["program: CORE_IR","init: function returns MAP","update: function MAP,MAP returns MAP"][..],"MAP state",r#"Function SESSION_INIT returns Map
+    Return {"count":0}
+Function SESSION_UPDATE with state as Map,event as Map returns Map
+    Set state.count to state.count plus 1
+    Return state"#,"Rust session::Session uses existing VM, default-denied host, transactional state; repl buffer commands :run, :check, :reset, :quit.","embedding SDK persistent state REPL"),
             ("APP.STATE.STORAGE","APP.STATE","APP_VALIDATE","Opt in to version-isolated local persistence and validate restored state.",&["APP_VALIDATE(state: MAP): BOOLEAN","app build --storage"][..],"BOOLEAN",r#"Function APP_VALIDATE with state as Map returns Boolean
     Return check_schema(state,{"record":{"n":"INTEGER"}}).ok"#,"No storage without explicit build flag and validator; data is untrusted, never a security boundary. Avoid sensitive data.","storage persistence restore local validation snapshot"),
         ] {
@@ -1275,7 +1292,7 @@ pub fn guide() -> String {
             "Never guess a capability or grant. Host execution requires caller policy."
         ].iter().map(|s|quote(s)).collect())),
         ("commands", array([
-            "ai browse ALPHA", "ai search QUERY [--limit N]", "ai inspect ADDRESS", "ai validate core|model|web|portable FILE", "ai patch MODEL PATCH NEW_MODEL", "model fingerprint MODEL", "model run MODEL", "run SOURCE", "compile WEB_SOURCE HTML", "app check FORMAT INPUT", "app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY]", "server check FORMAT INPUT CONFIG", "server serve FORMAT INPUT CONFIG BIND", "database migrate POLICY ALIAS", "database queue-init POLICY ALIAS"
+            "ai browse ALPHA", "ai plan QUERY", "ai search QUERY [--limit N]", "ai inspect ADDRESS", "ai validate core|model|web|portable FILE", "ai patch MODEL PATCH NEW_MODEL", "model fingerprint MODEL", "model run MODEL", "run SOURCE", "compile WEB_SOURCE HTML", "app check FORMAT INPUT", "app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY]", "server check FORMAT INPUT CONFIG", "server serve FORMAT INPUT CONFIG BIND", "database migrate POLICY ALIAS", "database queue-init POLICY ALIAS"
         ].iter().map(|s|quote(s)).collect())),
         ("boundaries", quote("No unrestricted English or arbitrary host access. Interactive apps use Core view contracts and a browser runtime; static Web remains separate. Local projects use explicit manifests; typed schemas and result/try-invoke contracts are searchable. No measured token savings yet.")),
     ])

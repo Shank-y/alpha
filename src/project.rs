@@ -313,6 +313,14 @@ impl Project {
         }
         s
     }
+    /// Return only declared, locked source files and the reviewed manifest/lock.
+    pub fn package_files(&self) -> Result<(String, BTreeMap<String, String>), Diagnostic> {
+        self.check()?;
+        let mut files = self.sources.clone();
+        files.insert(self.manifest_name.clone(), self.manifest.clone());
+        files.insert(self.lock_name(), self.lock_text());
+        Ok((self.manifest_name.clone(), files))
+    }
     fn lock_name(&self) -> String {
         format!("{}.lock", self.manifest_name)
     }

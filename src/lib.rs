@@ -52,3 +52,11 @@ mod browser_abi;
 
 #[cfg(feature = "server")]
 pub mod server;
+
+pub mod package;
+
+pub mod ide;
+pub mod repl;
+pub mod session;
+
+pub mod benchmark;

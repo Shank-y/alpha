@@ -1,0 +1,6 @@
+*.alpha text eol=lf
+*.alm text eol=lf
+*.project text eol=lf
+*.lock text eol=lf
+*.json text eol=lf
+*.patch text eol=lf

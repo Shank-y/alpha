@@ -18,7 +18,7 @@ Show factorial(6)
 
 ## Start here: try Alpha with your AI
 
-**Alpha v0.12 is a developer preview.** Anyone can try it for free from this
+**Alpha v0.13 is a developer preview.** Anyone can try it for free from this
 public repository. You do not need an Alpha account or an AI API key. You do
 need Git and Rust/Cargo 1.80 or newer to run the compiler; your AI needs access
 to the repository and a terminal if it is going to test its own code.
@@ -226,6 +226,15 @@ cargo run --locked -- ai validate core examples/inventory.alpha
 exact contracts with compiler-generated compact examples, structured diagnostics
 and safe revision-checked patch output. The 122-address catalog is offline and
 model-independent; the token-saving target still needs a measured comparison.
+
+## Developer and AI tools (v0.13)
+
+Deterministic SHA-256-pinned project packages, canonical formatting, IDE
+symbol/definition/completion/lint commands, local hot-reload preview,
+initial accessibility/security audit, persistent isolated embedding session,
+pure REPL, fixed benchmark manifests and release-preview archives. AI uses
+exact ai plan/inspect contracts and never guesses capability names. See
+[Phase 6 developer tools](docs/phase6-dev-ai-tools.md).
 
 ## Data, mathematics and automation (v0.12)
 

@@ -86,3 +86,6 @@ headers or function changes. Never reuse deleted IDs.
 ## v0.8 foundation
 
 Read [Phase 1 foundation](docs/phase1-foundation.md) for typed schemas, results, callback references, defaults, local project lock/test and exact extension grants. Discover IDs 46–54 through the catalog before use. Dynamic calls require all parameters; only explicit FAIL/assertion is recoverable. A project uses a caller-selected manifest; run alpha project lock/check/test and do not fabricate dependencies. Never treat a function reference or extension name as a grant.
+
+## Developer preview tools (v0.13)
+Use alpha ai plan QUERY to retrieve a bounded list of exact catalog addresses, then inspect only the required contracts. Use alpha ide complete|definition SOURCE NAME, alpha ide lint SOURCE, and alpha format SOURCE NEW_FILE for checked editing. The local alpha preview SOURCE WASM LOOPBACK_BIND requires server,browser features; alpha app audit FORMAT INPUT checks the initial view, not full accessibility compliance. Package installation requires a trusted SHA-256 pin. Benchmark reports are deterministic task correctness and local runtime measurements; do not claim AI token savings unless actual caller-provided usage reports are available.

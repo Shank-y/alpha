@@ -132,6 +132,20 @@ fn discovery(args: &[&str]) -> Result<String, String> {
         ["browse",id,options @ ..]=>{let(offset,limit)=page_options(options,true)?;c.browse(id,offset,limit)},
         ["search",query,options @ ..]=>{let(_,limit)=page_options(options,false)?;c.search(query,limit)},
         ["inspect",id]=>c.inspect(id),
+        ["plan",query]=>{
+            if query.len()>256{return Err("plan query too long".into());}
+            let mut candidates=Vec::new();let mut ids=std::collections::BTreeSet::new();
+            for q in std::iter::once(*query).chain(query.split_whitespace().take(10)){
+                if q.len()<2{continue;}
+                let result:serde_json::Value=serde_json::from_str(&c.search(q,6)?).map_err(|_|"invalid discovery response")?;
+                if let Some(results)=result["results"].as_array(){for item in results{
+                    if let Some(id)=item["id"].as_str(){if ids.insert(id.to_owned()){candidates.push(item.clone());}}
+                    if candidates.len()>=8{break;}
+                }}
+                if candidates.len()>=8{break;}
+            }
+            Ok(serde_json::json!({"query":query,"candidates":candidates,"next":"Inspect exact addresses; author and validate Core/model/app separately. No invented operations."}).to_string())
+        },
         _=>Err("use ai guide, browse ADDRESS, search QUERY, inspect ADDRESS, validate FORMAT FILE or patch MODEL PATCH OUTPUT".into()),
     }
 }

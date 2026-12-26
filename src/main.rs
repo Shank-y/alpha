@@ -339,6 +339,7 @@ fn run_app(args: &[&str]) -> CliResult {
         })
     };
     match args {
+        ["audit",format,input]=>println!("{}",alpha_lang::app::audit::audit(load(format,input)?)?),
         ["check", format, input] => {
             alpha_lang::app::App::new(load(format, input)?)?;
             println!("Valid interactive Alpha application");
@@ -405,6 +406,40 @@ fn run() -> CliResult {
             print!("{}",result.output);
             if options.show_return{println!("Return: {}",result.return_value);}
         }
+        ["preview",source,wasm,bind]=>{
+            #[cfg(all(feature="browser",feature="server"))]
+            {tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(alpha_lang::app::preview::serve(Path::new(source),Path::new(wasm),bind.parse()?))?;}
+            #[cfg(not(all(feature="browser",feature="server")))]
+            {let _=(source,wasm,bind);return Err("preview requires --features browser,server".into());}
+        }
+        ["export",format,input,output]=>{
+            let bytes=match *format{
+                "core"=>core::bytecode::encode(&core::compile(&read_source(input)?)?)?,
+                "model"=>core::bytecode::encode(&core::model::Document::from_compact(&fs::read_to_string(input)?)?.compile()?)?,
+                "project"=>core::bytecode::encode(&alpha_lang::project::Project::open(Path::new(input))?.compile()?)?,
+                "web"=>compile(&read_source(input)?)?.into_bytes(),
+                _=>return Err("export format must be core, model, project or web".into()),
+            };
+            alpha_lang::package::write_new(Path::new(output),&bytes)?;
+            println!("{}",serde_json::json!({"bytes":bytes.len(),"sha256":alpha_lang::package::sha256(&bytes),"output":output}));
+        }
+        ["format",input,output]=>{let s=alpha_lang::ide::format_source(&read_source(input)?)?;alpha_lang::package::write_new(Path::new(output),s.as_bytes())?;println!("Canonical source saved (original unchanged)");}
+        ["ide","symbols",input]=>println!("{}",serde_json::json!(alpha_lang::ide::symbols(&read_source(input)?)?)),
+        ["ide","complete",input,prefix]=>println!("{}",alpha_lang::ide::complete(&read_source(input)?,prefix)?),
+        ["ide","definition",input,name]=>println!("{}",alpha_lang::ide::definition(&read_source(input)?,name)?),
+        ["ide","lint",input]=>println!("{}",alpha_lang::ide::lint(&read_source(input)?)?),
+        ["benchmark",manifest]=>println!("{}",alpha_lang::benchmark::run(Path::new(manifest))?),
+        ["repl"]=>alpha_lang::repl::run(std::io::stdin().lock(),std::io::stdout().lock())?,
+        ["package",args @ ..]=>{
+            use alpha_lang::package::{self,Package};
+            match args {
+                ["pack",name,version,manifest,output]=>{let bytes=Package::pack(Path::new(manifest),name,version)?;let info=Package::open(&bytes)?.info(&bytes);package::write_new(Path::new(output),&bytes)?;println!("{}",info);}
+                ["inspect",input]=>{let bytes=package::read(Path::new(input))?;println!("{}",Package::open(&bytes)?.info(&bytes));}
+                ["verify",input,pin]=>{let bytes=package::read(Path::new(input))?;println!("{}",Package::verify(&bytes,pin)?.info(&bytes));}
+                ["install",input,pin,directory]=>{let bytes=package::read(Path::new(input))?;let p=Package::verify(&bytes,pin)?;p.install(Path::new(directory))?;println!("Installed pinned package {}",p.name);}
+                _=>return Err("use alpha package pack NAME VERSION MANIFEST OUTPUT | inspect FILE | verify FILE SHA256 | install FILE SHA256 DIRECTORY".into())
+            }
+        },
         ["project",action,manifest,rest @ ..]=>{
             let project=alpha_lang::project::Project::open(Path::new(manifest))?;
             match (*action,rest) {
@@ -480,7 +515,7 @@ fn run() -> CliResult {
             let v=Vocabulary::read(BufReader::new(fs::File::open(file)?))?;
             println!("{}: {}\nVocabulary: {}\nSemantic category: {}",id.decode(),id.bits(),if v.contains(word){"present"}else{"not present"},lookup_word(word).map_or("not executable",Keyword::category));
         }
-        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha project lock|check|test|run MANIFEST [OPTIONS]\n  alpha project build|model MANIFEST OUTPUT\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]\n  alpha app check FORMAT INPUT | app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY]\n  alpha server check FORMAT INPUT CONFIG\n  alpha server serve FORMAT INPUT CONFIG BIND\n  alpha database migrate|queue-init POLICY ALIAS\n  alpha ai guide | browse [ADDRESS] | search QUERY | inspect ADDRESS | validate FORMAT FILE | patch MODEL PATCH OUTPUT",env!("CARGO_PKG_VERSION")),
+        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha project lock|check|test|run MANIFEST [OPTIONS]\n  alpha project build|model MANIFEST OUTPUT\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]\n  alpha app check FORMAT INPUT | app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY]\n  alpha package pack NAME VERSION MANIFEST OUTPUT\n  alpha package inspect|verify|install FILE [SHA256 [DIRECTORY]]\n  alpha format SOURCE OUTPUT\n  alpha ide symbols|lint SOURCE\n  alpha ide complete|definition SOURCE NAME\n  alpha repl\n  alpha benchmark MANIFEST\n  alpha preview SOURCE WASM LOOPBACK_BIND\n  alpha export FORMAT INPUT OUTPUT\n  alpha app audit FORMAT INPUT\n  alpha server check FORMAT INPUT CONFIG\n  alpha server serve FORMAT INPUT CONFIG BIND\n  alpha database migrate|queue-init POLICY ALIAS\n  alpha ai guide | browse [ADDRESS] | search QUERY | inspect ADDRESS | validate FORMAT FILE | patch MODEL PATCH OUTPUT",env!("CARGO_PKG_VERSION")),
         ["--version"]=>println!("Alpha {}",env!("CARGO_PKG_VERSION")),
         _=>return Err("invalid arguments; run alpha --help".into()),
     }
