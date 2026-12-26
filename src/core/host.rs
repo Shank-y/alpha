@@ -15,12 +15,14 @@ impl Builtin {
         use Builtin::{
             CsvPage, CsvParse, CsvStringify, DbExecute, DbQuery, DbTransaction, FileRead,
             FileReplace, FileWrite, HostExtension, HttpGet, HttpPage, HttpPost, JobCancel,
-            JobClaim, JobComplete, JobEnqueue, JobRetry, JsonParse, JsonStringify, RegexPage,
-            XlsxRead, XlsxWrite,
+            JobClaim, JobComplete, JobEnqueue, JobRetry, JsonParse, JsonStringify, ProcessPipeline,
+            ProcessRun, RegexPage, XlsxRead, XlsxWrite,
         };
         use Type::*;
         let (parameters, returns, permission): (&'static [Type], Type, &'static str) = match self {
             FileRead => (&[Text], Text, "file.read"),
+            ProcessRun => (&[Text, Text], Map, "process.run"),
+            ProcessPipeline => (&[List, Text], List, "process.pipeline"),
             FileWrite => (&[Text, Text], Integer, "file.create"),
             FileReplace => (&[Text, Text, Text], Integer, "file.replace"),
             CsvPage => (&[Text, Integer, Integer], Map, "file.csv_page"),

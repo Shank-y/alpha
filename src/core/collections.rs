@@ -58,15 +58,20 @@ pub(super) fn set_path(
         return Ok(replacement);
     };
     match root {
-        Value::List(xs) => {
+        Value::List(mut xs) => {
             let i = position(key)?;
             let old = xs.get(i).ok_or("list index out of bounds")?;
             let new = set_path(old.clone(), tail, replacement, limits)?;
-            let mut copy = xs.to_vec();
-            copy[i] = new;
-            Ok(Value::list(copy))
+            if let Some(unique) = Arc::get_mut(&mut xs) {
+                unique[i] = new;
+                Ok(Value::List(xs))
+            } else {
+                let mut copy = xs.to_vec();
+                copy[i] = new;
+                Ok(Value::list(copy))
+            }
         }
-        Value::Map(xs) => {
+        Value::Map(mut xs) => {
             let k = text(key)?;
             let new = if tail.is_empty() {
                 replacement
@@ -77,9 +82,8 @@ pub(super) fn set_path(
             if !xs.contains_key(k) && xs.len() >= limits.max_value_items {
                 return Err("map size limit exceeded".into());
             }
-            let mut copy = (*xs).clone();
-            copy.insert(Arc::from(k), new);
-            Ok(Value::map(copy))
+            Arc::make_mut(&mut xs).insert(Arc::from(k), new);
+            Ok(Value::Map(xs))
         }
         _ => Err("indexed assignment expects LIST or MAP".into()),
     }

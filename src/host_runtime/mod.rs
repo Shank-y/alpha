@@ -1,6 +1,7 @@
 //! Opt-in host adapter. Alpha code receives aliases, never unbounded paths, URLs, SQL or credentials.
 pub(crate) mod formats;
 mod jobs;
+mod process;
 #[cfg(feature = "remote-db")]
 mod remote;
 mod sqlite;
@@ -33,6 +34,7 @@ struct Policy {
     transactions: Vec<TransactionGrant>,
     migrations: Vec<MigrationGrant>,
     queues: Vec<jobs::QueueGrant>,
+    processes: Vec<process::ProcessGrant>,
     sdk: Vec<SdkGrant>,
     #[cfg(feature = "remote-db")]
     postgres_pools: Vec<remote::PoolGrant>,
@@ -143,6 +145,7 @@ impl HostRuntime {
             + policy.transactions.len()
             + policy.migrations.len()
             + policy.queues.len()
+            + policy.processes.len()
             > MAX_GRANTS
         {
             return Err("too many host grants".into());
@@ -157,6 +160,7 @@ impl HostRuntime {
             .chain(policy.transactions.iter().map(|g| &g.alias))
             .chain(policy.migrations.iter().map(|g| &g.alias))
             .chain(policy.queues.iter().map(|g| &g.alias))
+            .chain(policy.processes.iter().map(|g| &g.alias))
         {
             if alias.is_empty()
                 || alias.len() > 64
@@ -168,6 +172,7 @@ impl HostRuntime {
                 return Err("invalid or duplicate host alias".into());
             }
         }
+        process::validate(&policy.processes, &root)?;
         for f in &policy.files {
             validate_relative(&f.path)?;
         }
@@ -411,6 +416,18 @@ impl Host for HostRuntime {
         }
         use Builtin::*;
         match b {
+            ProcessRun => process::call(
+                &self.policy.processes,
+                &self.root,
+                text(&args[0])?,
+                text(&args[1])?,
+            ),
+            ProcessPipeline => process::pipeline(
+                &self.policy.processes,
+                &self.root,
+                &args[0],
+                text(&args[1])?,
+            ),
             FileRead => Ok(Value::text(read_file(
                 &self.file(text(&args[0])?, FileMode::Read)?,
             )?)),

@@ -106,6 +106,8 @@ capabilities! {
     XlsxWrite = 81, "HOST_XLSX_WRITE", 3, "create a granted XLSX workbook without executing formulas";
     Collide = 82, "COLLIDE", 2, "checked inclusive 2D rectangle and circle overlap";
     MotionStep = 83, "MOTION_STEP", 2, "integrate bounded 2D position and velocity using explicit seconds";
+    ProcessRun = 84, "HOST_PROCESS_RUN", 2, "run a fingerprint-pinned trusted process with fixed arguments and bounded UTF-8 stdin";
+    ProcessPipeline = 85, "HOST_PROCESS_PIPELINE", 2, "run up to four granted processes in sequence with bounded UTF-8 output";
 
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -41,6 +41,18 @@ pub struct Execution {
     pub steps: u64,
     pub inputs_consumed: usize,
 }
+/// Deterministic VM counters; no wall-clock measurement or estimated heap bytes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ExecutionProfile {
+    pub instructions: u64,
+    pub functions: std::collections::BTreeMap<String, u64>,
+    pub peak_stack_values: usize,
+    pub peak_call_depth: usize,
+    pub peak_value_items: usize,
+    pub peak_value_text_bytes: usize,
+    pub scalar_validations: u64,
+    pub host_calls: usize,
+}
 struct Frame {
     id: Option<usize>,
     pc: usize,
@@ -92,6 +104,7 @@ struct Vm<'a> {
     remaining: u64,
     limits: Limits,
     cancelled: Option<&'a std::sync::atomic::AtomicBool>,
+    profile: Option<&'a mut ExecutionProfile>,
 }
 impl Vm<'_> {
     fn charge(&mut self, n: u64) -> Result<(), String> {
@@ -108,6 +121,31 @@ impl Vm<'_> {
         Ok(())
     }
     fn validate(&mut self, value: &Value) -> Result<(), String> {
+        // Fast path: roots without children need no traversal allocation.
+        // Preserve exactly the old logical resource charges and error order.
+        if !matches!(value, Value::List(_) | Value::Map(_)) {
+            if self.limits.max_value_items == 0 {
+                return Err("value item limit exceeded".into());
+            }
+            self.charge(1)?;
+            let bytes = match value {
+                Value::Decimal(n) if !n.is_finite() => return Err("non-finite number".into()),
+                Value::Text(s) => {
+                    if s.len() > self.limits.max_text_bytes {
+                        return Err("text size limit exceeded".into());
+                    }
+                    self.charge((s.len() / 64) as u64)?;
+                    s.len()
+                }
+                _ => 0,
+            };
+            if let Some(p) = self.profile.as_deref_mut() {
+                p.scalar_validations += 1;
+                p.peak_value_items = p.peak_value_items.max(1);
+                p.peak_value_text_bytes = p.peak_value_text_bytes.max(bytes);
+            }
+            return Ok(());
+        }
         // Expand shared subvalues logically, so repeated nesting/aliases cannot evade resource limits.
         let mut pending = vec![(value, 0usize)];
         let mut items = 0usize;
@@ -168,6 +206,10 @@ impl Vm<'_> {
                 _ => {}
             }
         }
+        if let Some(p) = self.profile.as_deref_mut() {
+            p.peak_value_items = p.peak_value_items.max(items);
+            p.peak_value_text_bytes = p.peak_value_text_bytes.max(bytes);
+        }
         Ok(())
     }
     fn push(&mut self, value: Value) -> Result<(), String> {
@@ -176,6 +218,9 @@ impl Vm<'_> {
         }
         self.validate(&value)?;
         self.stack.push(value);
+        if let Some(p) = self.profile.as_deref_mut() {
+            p.peak_stack_values = p.peak_stack_values.max(self.stack.len());
+        }
         Ok(())
     }
     fn base(&self) -> usize {
@@ -825,6 +870,8 @@ impl Vm<'_> {
             | Builtin::RegexFind
             | Builtin::RegexReplace => super::data_ops::execute(b, &args, |n| self.charge(n)),
             Builtin::HostExtension
+            | Builtin::ProcessRun
+            | Builtin::ProcessPipeline
             | Builtin::FileRead
             | Builtin::FileWrite
             | Builtin::FileReplace
@@ -1019,7 +1066,7 @@ pub fn execute_with_host(
     limits: Limits,
     host: &mut dyn Host,
 ) -> Result<Execution, Diagnostic> {
-    execute_entry_impl(program, None, vec![], inputs, limits, host, None)
+    execute_entry_impl(program, None, vec![], inputs, limits, host, None, None)
 }
 /// Run a declared public function with typed values under the same VM and limits.
 pub fn execute_function(
@@ -1059,8 +1106,27 @@ pub fn execute_function_controlled(
         .iter()
         .position(|f| f.name == upper)
         .ok_or_else(|| Diagnostic::new(1, format!("unknown public function {name}")))?;
-    execute_entry_impl(program, Some(id), args, &[], limits, host, cancelled)
+    execute_entry_impl(program, Some(id), args, &[], limits, host, cancelled, None)
 }
+pub fn execute_profiled(
+    program: &ir::Program,
+    inputs: &[String],
+    limits: Limits,
+) -> Result<(Execution, ExecutionProfile), Diagnostic> {
+    let mut profile = ExecutionProfile::default();
+    let result = execute_entry_impl(
+        program,
+        None,
+        vec![],
+        inputs,
+        limits,
+        &mut DeniedHost,
+        None,
+        Some(&mut profile),
+    )?;
+    Ok((result, profile))
+}
+#[allow(clippy::too_many_arguments)]
 fn execute_entry_impl(
     program: &ir::Program,
     entry: Option<usize>,
@@ -1069,6 +1135,7 @@ fn execute_entry_impl(
     limits: Limits,
     host: &mut dyn Host,
     cancelled: Option<&std::sync::atomic::AtomicBool>,
+    profile: Option<&mut ExecutionProfile>,
 ) -> Result<Execution, Diagnostic> {
     if program.version != ir::IR_VERSION {
         return Err(Diagnostic::new(1, "unsupported Core IR version"));
@@ -1089,11 +1156,15 @@ fn execute_entry_impl(
         remaining: limits.max_steps,
         limits,
         cancelled,
+        profile,
     };
     for arg in &args {
         vm.validate(arg).map_err(|e| Diagnostic::new(1, e))?;
     }
     loop {
+        if let Some(p) = vm.profile.as_deref_mut() {
+            p.peak_call_depth = p.peak_call_depth.max(vm.frames.len());
+        }
         let frame = vm.frames.last_mut().unwrap();
         let f = frame.id.map_or(&program.main, |id| &program.functions[id]);
         let ins = f
@@ -1102,10 +1173,17 @@ fn execute_entry_impl(
             .ok_or_else(|| Diagnostic::new(1, "invalid IR: instruction pointer outside function"))?
             .clone();
         frame.pc += 1;
+        if let Some(p) = vm.profile.as_deref_mut() {
+            p.instructions += 1;
+            *p.functions.entry(f.name.clone()).or_default() += 1;
+        }
         if let Some(value) = vm
             .step(program, f, ins.op)
             .map_err(|e| Diagnostic::new(ins.line, format!("runtime error in {}: {e}", f.name)))?
         {
+            if let Some(p) = vm.profile.as_deref_mut() {
+                p.host_calls = vm.host_calls;
+            }
             return Ok(Execution {
                 output: vm.output,
                 return_value: value,

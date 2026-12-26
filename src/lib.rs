@@ -60,3 +60,6 @@ pub mod repl;
 pub mod session;
 
 pub mod benchmark;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod performance;

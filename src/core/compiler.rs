@@ -250,7 +250,8 @@ impl<'a> Compiler<'a> {
                         | Builtin::Stats
                         | Builtin::TableOp => Type::Any,
                         Builtin::Collide => Type::Boolean,
-                        Builtin::MotionStep => Type::Map,
+                        Builtin::MotionStep | Builtin::ProcessRun => Type::Map,
+                        Builtin::ProcessPipeline => Type::List,
                         Builtin::TensorCreate
                         | Builtin::CsvPage
                         | Builtin::RegexPage
