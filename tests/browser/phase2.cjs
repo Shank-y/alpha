@@ -61,8 +61,10 @@ async function main(){
    assert.match(page.url(),/#notes\?tab=work$/);
    assert.match(await page.evaluate(()=>Object.values(localStorage)[0]),/"route_params":\{"tab":"work"\}/);
    // Corrupted storage must fail closed and recover from APP_INIT, not crash.
+   await page.getByRole("button",{name:"Home",exact:true}).click();
+   await page.getByLabel("Note",{exact:true}).waitFor();
    await page.evaluate(()=>{for(const k of Object.keys(localStorage))localStorage.setItem(k,'{"bad":true}');});
-   await page.goto(base+"/notebook.html#home");
+   assert.deepEqual(await page.evaluate(()=>Object.values(localStorage)),['{"bad":true}']);
    await page.reload();
    await page.getByLabel("Note",{exact:true}).waitFor();
    assert.equal(await page.getByRole("status").filter({hasText:/^[0-9]+$/}).innerText(),"9007199254740992");
