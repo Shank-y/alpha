@@ -235,7 +235,7 @@ fn catalog_ids_and_resource_limits() {
             .iter()
             .filter(|(b, _, _)| b.host_signature().is_none())
             .count(),
-        43
+        58
     );
     for (i, (b, n, desc)) in CATALOG.iter().enumerate() {
         assert!(n
