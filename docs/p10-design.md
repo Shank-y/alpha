@@ -41,3 +41,11 @@ model doing comparable tasks in English Alpha, compact Alpha, Python or JS.
 A flat search remains useful when the relevant branch is unclear. P10 should
 make the workflow usable; P12 is the formal comparative measurement. No
 performance or savings claim until measured under matched conditions.
+
+## Implementation status
+
+P10 v0.7 implements this brief with a stable address directory, bounded lexical
+search, checked source/compact examples, structured validation, safe patch output
+and deterministic newcomer-client tests. See [the executable workflow](ai-discovery.md).
+The 10% target remains a benchmark hypothesis, not a result. A real independent
+AI comparison remains for P12.

@@ -1,0 +1,1166 @@
+//! Model-independent, deterministic capability addresses and compact discovery contracts.
+//! No embeddings, AI API, runtime IO or third-party dependencies are required.
+use crate::{
+    core::{ir::CATALOG, library},
+    Diagnostic,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Debug, Clone)]
+pub struct Node {
+    pub id: &'static str,
+    pub parent: &'static str,
+    pub title: &'static str,
+    pub description: &'static str,
+}
+const NODES: &[Node] = &[
+    Node { id: "ALPHA", parent: "", title: "Alpha capabilities", description: "Choose core logic, reusable libraries, controlled host operations, static web, or recipes." },
+    Node { id: "CORE", parent: "ALPHA", title: "Core programs", description: "Structured English or compact models; deterministic business and algorithmic logic." },
+    Node { id: "CORE.PROGRAM", parent: "CORE", title: "Declarations and functions", description: "Program structure, variables, functions, input, output, imports." },
+    Node { id: "CORE.FLOW", parent: "CORE", title: "Control flow", description: "If, choices, loops, validation and errors." },
+    Node { id: "CORE.MATH", parent: "CORE", title: "Mathematics", description: "Numbers, ranges, arithmetic, rounding and aggregation." },
+    Node { id: "CORE.TEXT", parent: "CORE", title: "Text operations", description: "Text conversion, case, splitting, joining and replacement." },
+    Node { id: "CORE.DATA", parent: "CORE", title: "Collections and types", description: "Lists, maps, indexing, lookup, sorting and type inspection." },
+    Node { id: "LIBRARY", parent: "ALPHA", title: "Standard library", description: "Reusable source-backed functions requiring named imports." },
+    Node { id: "LIBRARY.MATH", parent: "LIBRARY", title: "Math library", description: "std/math: min, max, clamp, average and sign." },
+    Node { id: "LIBRARY.TEXT", parent: "LIBRARY", title: "Text library", description: "std/text: whitespace, prefixes, suffixes, repetition and word count." },
+    Node { id: "LIBRARY.DATA", parent: "LIBRARY", title: "Data library", description: "std/data: unique values, counts, totals, grouping and averages." },
+    Node { id: "HOST", parent: "ALPHA", title: "Controlled host operations", description: "Optional Rust feature and explicit caller policy. No arbitrary OS access." },
+    Node { id: "HOST.FILE", parent: "HOST", title: "Files", description: "Read and create UTF-8 files by granted alias." },
+    Node { id: "HOST.FORMAT", parent: "HOST", title: "Structured data formats", description: "Parse and serialize CSV or JSON." },
+    Node { id: "HOST.HTTP", parent: "HOST", title: "HTTP APIs", description: "Exact granted GET and POST endpoints; no redirects." },
+    Node { id: "HOST.DB", parent: "HOST", title: "Databases", description: "Named SQLite query and write statements with bound parameters." },
+    Node { id: "WEB", parent: "ALPHA", title: "Static web domain", description: "Separate grammar compiled to HTML/CSS/JS, not a combined Core UI runtime." },
+    Node { id: "WEB.PAGE", parent: "WEB", title: "Pages", description: "Website title and pages, layout, styles and navigation." },
+    Node { id: "WEB.PAGE.LAYOUT", parent: "WEB.PAGE", title: "Layout and components", description: "Header, footer, section, text, and button components." },
+    Node { id: "WEB.PAGE.STYLE", parent: "WEB.PAGE", title: "Styles", description: "Color, alignment, size, dimensions and positioning." },
+    Node { id: "WEB.PAGE.NAVIGATION", parent: "WEB.PAGE", title: "Navigation", description: "Button targets within a static site." },
+    Node { id: "RECIPE", parent: "ALPHA", title: "Runnable recipes", description: "Fictional, verified complete programs and related operations." },
+];
+
+#[derive(Debug, Clone)]
+pub struct Entry {
+    pub id: String,
+    pub parent: String,
+    pub name: String,
+    pub kind: &'static str,
+    pub dialect: &'static str,
+    pub description: String,
+    pub parameters: Vec<String>,
+    pub returns: String,
+    pub example: String,
+    pub constraints: String,
+    pub keywords: String,
+    pub related: Vec<String>,
+    pub builtin_id: Option<u8>,
+    pub module: Option<String>,
+    pub permission: Option<String>,
+}
+impl Entry {
+    fn new(id: &str, parent: &str, name: &str, kind: &'static str, dialect: &'static str) -> Self {
+        Self {
+            id: id.into(),
+            parent: parent.into(),
+            name: name.into(),
+            kind,
+            dialect,
+            description: String::new(),
+            parameters: vec![],
+            returns: String::new(),
+            example: String::new(),
+            constraints: String::new(),
+            keywords: String::new(),
+            related: vec![],
+            builtin_id: None,
+            module: None,
+            permission: None,
+        }
+    }
+}
+
+/// The contract table describes existing runtime behavior, not arbitrary generated APIs.
+struct Contract {
+    args: &'static [&'static str],
+    returns: &'static str,
+    example: &'static str,
+    constraints: &'static str,
+    keywords: &'static str,
+}
+fn native_contract(id: u8) -> Option<Contract> {
+    let (args, returns, example, constraints, keywords): (&[&str], &str, &str, &str, &str) =
+        match id {
+            1 => (
+                &["collection: TEXT|LIST|MAP"],
+                "INTEGER",
+                "Show length([1, 2])",
+                "Length of text in Unicode characters.",
+                "size count",
+            ),
+            2 => (
+                &["start: INTEGER", "end: INTEGER"],
+                "LIST",
+                "Show range(1, 4)",
+                "End excluded; ascending range.",
+                "sequence numbers",
+            ),
+            3 => (
+                &["values: LIST of NUMBER"],
+                "NUMBER",
+                "Show sum([2, 3])",
+                "Empty list returns 0; checked arithmetic.",
+                "total aggregate add",
+            ),
+            4 => (
+                &["items: LIST", "value: ANY"],
+                "LIST",
+                "Show append([1], 2)",
+                "Returns new list, does not mutate source.",
+                "push add item",
+            ),
+            5 => (
+                &["value: NUMBER"],
+                "NUMBER",
+                "Show abs(-5)",
+                "Checked integer absolute value.",
+                "absolute magnitude",
+            ),
+            6 => (
+                &["value: TEXT"],
+                "TEXT",
+                "Show uppercase(\"rice\")",
+                "Unicode case conversion.",
+                "upper capital",
+            ),
+            7 => (
+                &["value: TEXT"],
+                "TEXT",
+                "Show lowercase(\"RICE\")",
+                "Unicode case conversion.",
+                "lower small",
+            ),
+            8 => (
+                &[],
+                "TEXT",
+                "Show input()",
+                "Consumes one caller-provided --input value, never prompts.",
+                "input argument user",
+            ),
+            9 => (
+                &["value: ANY"],
+                "TEXT",
+                "Show text(12)",
+                "Alpha display text, not JSON serialization.",
+                "string convert",
+            ),
+            10 => (
+                &["value: NUMBER|TEXT"],
+                "NUMBER",
+                "Show number(\"2.5\")",
+                "Invalid numeric strings fail.",
+                "convert decimal float",
+            ),
+            11 => (
+                &["value: NUMBER|TEXT"],
+                "INTEGER",
+                "Show integer(\"12\")",
+                "Nonintegral or out-of-range values fail.",
+                "convert whole integer",
+            ),
+            12 => (
+                &["values: LIST of NUMBER"],
+                "NUMBER",
+                "Show product([2, 3, 4])",
+                "Empty list returns 1.",
+                "multiply factorial",
+            ),
+            13 => (
+                &["start: INTEGER", "end: INTEGER"],
+                "LIST",
+                "Show sequence(1, 3)",
+                "End included; ascending range.",
+                "range numbers inclusive",
+            ),
+            14 => (
+                &["value: MAP"],
+                "LIST",
+                "Show keys({\"rice\": 12})",
+                "Sorted text keys.",
+                "map keys fields",
+            ),
+            15 => (
+                &["value: MAP"],
+                "LIST",
+                "Show values({\"rice\": 12})",
+                "Values in sorted key order.",
+                "map values fields",
+            ),
+            16 => (
+                &["collection: LIST|MAP|TEXT", "key: INTEGER|TEXT"],
+                "ANY|NOTHING",
+                "Show get({\"rice\": 12}, \"rice\") or default 0",
+                "Map key must be TEXT; other index nonnegative. Missing returns NOTHING.",
+                "safe lookup missing default index",
+            ),
+            17 => (
+                &["collection: LIST|MAP|TEXT", "needle: ANY"],
+                "BOOLEAN",
+                "Show contains([1, 2], 2)",
+                "For MAP or TEXT, needle must be TEXT.",
+                "membership search exists",
+            ),
+            18 => (
+                &["collection: LIST|MAP", "key: INTEGER|TEXT"],
+                "LIST|MAP",
+                "Show remove([1, 2], 0)",
+                "List index must exist; copy rather than mutate.",
+                "delete remove element",
+            ),
+            19 => (
+                &["left: MAP", "right: MAP"],
+                "MAP",
+                "Show merge({\"rice\": 1}, {\"rice\": 2})",
+                "Right map wins duplicate keys.",
+                "combine merge objects",
+            ),
+            20 => (
+                &["collection: LIST|TEXT", "start: INTEGER", "end: INTEGER"],
+                "LIST|TEXT",
+                "Show slice(\"alpha\", 0, 2)",
+                "Zero-based start inclusive/end exclusive; valid bounds.",
+                "substring sublist",
+            ),
+            21 => (
+                &["value: TEXT", "separator: TEXT"],
+                "LIST",
+                "Show split(\"rice,potato\", \",\")",
+                "Nonempty separator.",
+                "split parse delimiter",
+            ),
+            22 => (
+                &["items: LIST of TEXT", "separator: TEXT"],
+                "TEXT",
+                "Show join([\"rice\", \"potato\"], \",\")",
+                "All elements must be text.",
+                "combine join",
+            ),
+            23 => (
+                &["value: TEXT"],
+                "TEXT",
+                "Show trim(\" rice \" )",
+                "Trims surrounding whitespace.",
+                "strip whitespace",
+            ),
+            24 => (
+                &["value: TEXT", "search: TEXT", "replacement: TEXT"],
+                "TEXT",
+                "Show replace(\"rice rice\", \"rice\", \"potato\")",
+                "Nonempty search; replace all nonoverlapping matches.",
+                "substitute replace text",
+            ),
+            25 => (
+                &["collection: LIST|TEXT"],
+                "LIST|TEXT",
+                "Show reverse([1, 2])",
+                "Returns reversed copy, Unicode scalars for text.",
+                "reverse order",
+            ),
+            26 => (
+                &["items: LIST"],
+                "LIST",
+                "Show sort([3, 1, 2])",
+                "Homogeneous numeric or text list, ascending.",
+                "sort order rank",
+            ),
+            27 => (
+                &["value: ANY"],
+                "TEXT",
+                "Show typeof(12)",
+                "Returns Alpha type name.",
+                "type inspect",
+            ),
+            28 => (
+                &["start: INTEGER", "end: INTEGER", "step: INTEGER"],
+                "LIST",
+                "Show span(5, 1, -2)",
+                "Inclusive range; nonzero signed step.",
+                "loop step range",
+            ),
+            29 => (
+                &["value: LIST|MAP|TEXT"],
+                "LIST",
+                "Show items(\"rice\")",
+                "Map keys sorted; text produces Unicode characters.",
+                "iterate collection",
+            ),
+            30 => (
+                &["value: NUMBER"],
+                "INTEGER",
+                "Show floor(2.7)",
+                "Round toward negative infinity; i64 bounds.",
+                "round down",
+            ),
+            31 => (
+                &["value: NUMBER"],
+                "INTEGER",
+                "Show ceil(2.1)",
+                "Round toward positive infinity; i64 bounds.",
+                "round up ceiling",
+            ),
+            32 => (
+                &["value: NUMBER"],
+                "INTEGER",
+                "Show round(2.5)",
+                "Nearest integer; ties away from zero.",
+                "round nearest",
+            ),
+            33 => (
+                &["base: NUMBER", "exponent: NUMBER"],
+                "NUMBER",
+                "Show power(2, 3)",
+                "Checked nonnegative integer powers; finite decimal otherwise.",
+                "power exponent",
+            ),
+            34 => (
+                &["dividend: INTEGER", "divisor: INTEGER"],
+                "INTEGER",
+                "Show quotient(7, 2)",
+                "Toward zero; divisor nonzero.",
+                "integer divide division",
+            ),
+            35 => (
+                &["collection: LIST|TEXT", "needle: ANY"],
+                "INTEGER|NOTHING",
+                "Show find([1, 2], 2)",
+                "Zero-based match; text needle TEXT; missing NOTHING.",
+                "find locate position index",
+            ),
+            _ => return None,
+        };
+    Some(Contract {
+        args,
+        returns,
+        example,
+        constraints,
+        keywords,
+    })
+}
+fn host_address_example(
+    id: u8,
+) -> Option<(&'static str, &'static str, &'static str, &'static str)> {
+    Some(match id {
+        36 => (
+            "HOST.FILE.READ_TEXT",
+            "HOST.FILE",
+            "Show host_read_text(\"stock\")",
+            "read file text input path alias",
+        ),
+        37 => (
+            "HOST.FILE.WRITE_TEXT",
+            "HOST.FILE",
+            "Show host_write_text(\"report\", \"25\")",
+            "create new file output write save no overwrite",
+        ),
+        38 => (
+            "HOST.FORMAT.PARSE_CSV",
+            "HOST.FORMAT",
+            "Show host_parse_csv(\"sku,qty\\nrice,2\")",
+            "CSV parse spreadsheet rows",
+        ),
+        39 => (
+            "HOST.FORMAT.PARSE_JSON",
+            "HOST.FORMAT",
+            "Show host_parse_json(\"{\\\"qty\\\":2}\")",
+            "decode parse JSON API body",
+        ),
+        40 => (
+            "HOST.FORMAT.TO_JSON",
+            "HOST.FORMAT",
+            "Show host_to_json({\"qty\": 2})",
+            "encode serialize JSON object",
+        ),
+        41 => (
+            "HOST.HTTP.GET",
+            "HOST.HTTP",
+            "Show host_http_get(\"stock_api\").status",
+            "fetch read HTTP API GET",
+        ),
+        42 => (
+            "HOST.HTTP.POST",
+            "HOST.HTTP",
+            "Show host_http_post(\"submit\", host_to_json({\"qty\": 2})).status",
+            "send write HTTP API POST",
+        ),
+        43 => (
+            "HOST.DB.QUERY",
+            "HOST.DB",
+            "Show host_db_query(\"stock_query\", [\"rice\"])",
+            "database SQLite select read SQL parameters",
+        ),
+        44 => (
+            "HOST.DB.EXECUTE",
+            "HOST.DB",
+            "Show host_db_execute(\"stock_update\", [8, \"rice\"])",
+            "database SQLite update write SQL parameters",
+        ),
+        45 => (
+            "HOST.FORMAT.TO_CSV",
+            "HOST.FORMAT",
+            "Show host_to_csv([{\"qty\": 2}], [\"qty\"])",
+            "serialize CSV spreadsheet report rows",
+        ),
+        _ => return None,
+    })
+}
+fn library_example(name: &str) -> Option<(&'static str, &'static str)> {
+    Some(match name {
+        "MATH_MIN" => ("Show math_min(2, 5)", "smaller minimum"),
+        "MATH_MAX" => ("Show math_max(2, 5)", "larger maximum"),
+        "MATH_CLAMP" => ("Show math_clamp(25, 0, 20)", "limit bound cap"),
+        "MATH_AVERAGE" => ("Show math_average([1, 2, 3])", "mean average"),
+        "MATH_SIGN" => ("Show math_sign(-3)", "sign negative positive"),
+        "TEXT_IS_BLANK" => ("Show text_is_blank(\" \" )", "empty whitespace"),
+        "TEXT_STARTS_WITH" => ("Show text_starts_with(\"rice\", \"ri\")", "prefix begins"),
+        "TEXT_ENDS_WITH" => ("Show text_ends_with(\"rice\", \"ce\")", "suffix ends"),
+        "TEXT_REPEAT" => ("Show text_repeat(\"a\", 3)", "repeat text"),
+        "TEXT_WORD_COUNT" => (
+            "Show text_word_count(\"hello Alpha\")",
+            "count words whitespace",
+        ),
+        "DATA_COUNT" => ("Show data_count([1, 2, 1], 1)", "count occurrences"),
+        "DATA_UNIQUE" => ("Show data_unique([1, 2, 1])", "deduplicate distinct"),
+        "DATA_SUM_FIELD" => (
+            "Show data_sum_field([{\"qty\": 2}], \"qty\")",
+            "sum total aggregate row field",
+        ),
+        "DATA_GROUP_COUNT" => (
+            "Show data_group_count([{\"sku\": \"rice\"}], \"sku\")",
+            "group count product rows category",
+        ),
+        "DATA_REMOVE_NOTHING" => (
+            "Show data_remove_nothing([nothing, 0, 1])",
+            "filter missing null",
+        ),
+        "DATA_AVERAGE_FIELD" => (
+            "Show data_average_field([{\"qty\": 2}, {\"qty\": 4}], \"qty\")",
+            "average mean row field",
+        ),
+        _ => return None,
+    })
+}
+
+// Grammar constructs are distinct from callable capabilities; these examples are
+// checked against the actual Core or Web parser, not a generated grammar guess.
+struct Grammar {
+    id: &'static str,
+    name: &'static str,
+    dialect: &'static str,
+    description: &'static str,
+    example: &'static str,
+    constraints: &'static str,
+    keywords: &'static str,
+}
+const GRAMMAR: &[Grammar] = &[
+    Grammar { id:"CORE.PROGRAM.DECLARE", name:"LET",dialect:"core",description:"Declare and update variables with optional types.",example:"Let stock as integer is 12\nSet stock to stock plus 1\nShow stock",constraints:"One statement per line; declare before assignment; no mandatory semicolon.",keywords:"variable set assignment type integer"},
+    Grammar { id:"CORE.PROGRAM.CONSTANT",name:"CONSTANT",dialect:"core",description:"Declare an immutable binding.",example:"Constant rate is 10\nShow rate",constraints:"Cannot reassign or update indexed values of a constant.",keywords:"constant immutable"},
+    Grammar { id:"CORE.PROGRAM.FUNCTION",name:"FUNCTION",dialect:"core",description:"Declare reusable functions with parameters and optional types.",example:"Function twice with n as integer returns integer\n    Return n times 2\nShow twice(4)",constraints:"Functions are top-level; typed returns must return on every path; pass main variables as parameters.",keywords:"function call return reusable recursion"},
+    Grammar { id:"CORE.PROGRAM.SHOW",name:"SHOW",dialect:"core",description:"Print one or more expression values.",example:"Show 12, \"rice\"",constraints:"Comma-separated expressions; output subject to runtime bounds.",keywords:"print display output"},
+    Grammar { id:"CORE.PROGRAM.IMPORT",name:"IMPORT",dialect:"core",description:"Import a registered source-backed library module.",example:"Import \"std/math\"\nShow math_min(2, 5)",constraints:"Exact registered name; after optional PROGRAM header and before functions/body; not a package or file path.",keywords:"module dependencies import library reuse"},
+    Grammar { id:"CORE.FLOW.IF",name:"IF",dialect:"core",description:"Conditional execution with an optional OTHERWISE branch.",example:"Let qty is 2\nIf qty above 0\n    Show \"ready\"\nOtherwise\n    Show \"empty\"",constraints:"Condition must be BOOLEAN; indent with spaces.",keywords:"condition else branch"},
+    Grammar { id:"CORE.FLOW.CHOOSE",name:"CHOOSE",dialect:"core",description:"Select the first matching WHEN branch.",example:"Let status is \"ready\"\nChoose status\n    When \"ready\"\n        Show 1\n    Otherwise\n        Show 0",constraints:"One selector, ordered cases, optional OTHERWISE; no fallthrough.",keywords:"switch case condition"},
+    Grammar { id:"CORE.FLOW.FOR_EACH",name:"FOR EACH",dialect:"core",description:"Iterate list items, sorted map keys or text characters.",example:"For each sku in [\"rice\", \"potato\"]\n    Show sku",constraints:"Indented loop body; BREAK and CONTINUE only inside loops.",keywords:"loop foreach iterate list collection"},
+    Grammar { id:"CORE.FLOW.FOR_RANGE",name:"FOR FROM TO STEP",dialect:"core",description:"Repeat over an inclusive signed-step integer range.",example:"For n from 5 to 1 step -2\n    Show n",constraints:"Integer start/end/step; step cannot be zero.",keywords:"loop range iterate step"},
+    Grammar { id:"CORE.FLOW.WHILE",name:"WHILE",dialect:"core",description:"Repeat while a Boolean condition is true.",example:"Let count is 0\nWhile count below 3\n    Add 1 to count\nShow count",constraints:"Condition must be BOOLEAN; bounded runtime.",keywords:"loop while repeat"},
+    Grammar { id:"CORE.FLOW.REPEAT",name:"REPEAT",dialect:"core",description:"Repeat an instruction block a fixed number of times.",example:"Repeat 3 times\n    Show \"ready\"",constraints:"Count must be a nonnegative integer.",keywords:"loop repeat count times"},
+    Grammar { id:"CORE.FLOW.ASSERT",name:"ASSERT",dialect:"core",description:"Validate a Boolean and stop with an optional message on failure.",example:"Let qty is 4\nAssert qty above 0, \"Quantity must be positive\"\nShow qty",constraints:"No exception catching; failed assertion terminates.",keywords:"validate condition guard error"},
+    Grammar { id:"CORE.FLOW.FAIL",name:"FAIL",dialect:"core",description:"End execution with an explicit error message.",example:"Fail \"Invalid order\"",constraints:"This example compiles but deliberately fails at runtime; no catch semantics.",keywords:"error fail terminate"},
+    Grammar { id:"CORE.DATA.LIST",name:"LIST",dialect:"core",description:"Create immutable lists and access values by zero-based index.",example:"Let rows is [\"rice\", \"potato\"]\nShow rows[0]",constraints:"Strict indexing fails outside list bounds; GET gives NOTHING for missing index.",keywords:"array list indexing"},
+    Grammar { id:"CORE.DATA.MAP",name:"MAP",dialect:"core",description:"Create maps with unique text keys and indexed or dot access.",example:"Let stock is {\"rice\": 12}\nSet stock.rice to 20\nShow stock[\"rice\"]",constraints:"Keys case-sensitive; map updates replace the binding, not shared aliases.",keywords:"object dictionary map field update nested"},
+    Grammar { id:"WEB.PAGE.DECLARE",name:"PAGE",dialect:"web",description:"Declare a static HTML website title and page identifiers.",example:"WEBSITE \"Carisma demo\"\nPAGE HOME\nTEXT \"Welcome\"",constraints:"Separate Web grammar; compile to static HTML; not a Core function.",keywords:"website page title frontend screen"},
+    Grammar { id:"WEB.PAGE.LAYOUT.HEADER",name:"HEADER",dialect:"web",description:"Add a header; it can contain nested text and buttons.",example:"PAGE HOME\nHEADER RED TOP\n    TEXT \"Welcome\" WHITE CENTER",constraints:"TOP/BOTTOM reorder header/footer; fixed positioning is separate.",keywords:"page header layout red top navigation"},
+    Grammar { id:"WEB.PAGE.LAYOUT.FOOTER",name:"FOOTER",dialect:"web",description:"Add a footer at the bottom of a page.",example:"PAGE HOME\nFOOTER BLACK BOTTOM\n    TEXT \"Contact\" WHITE",constraints:"May contain children; static content only.",keywords:"footer bottom layout"},
+    Grammar { id:"WEB.PAGE.LAYOUT.SECTION",name:"SECTION",dialect:"web",description:"Group components in an HTML section.",example:"PAGE HOME\nSECTION GREEN\n    TEXT \"Products\"",constraints:"Indent children with spaces; no arbitrary HTML or JavaScript.",keywords:"section content container layout"},
+    Grammar { id:"WEB.PAGE.LAYOUT.TEXT",name:"TEXT",dialect:"web",description:"Display a quoted text label.",example:"PAGE HOME\nTEXT \"Hello Alpha\" RED CENTER",constraints:"Leaf component; bare color applies to foreground for TEXT.",keywords:"label paragraph text heading"},
+    Grammar { id:"WEB.PAGE.LAYOUT.BUTTON",name:"BUTTON",dialect:"web",description:"Add a labeled button in a static page.",example:"PAGE HOME\nBUTTON GREEN TEXT \"Shop\"",constraints:"Leaf component; only supported event is CLICK OPEN PAGE.",keywords:"button action label click"},
+    Grammar { id:"WEB.PAGE.STYLE.COLOR",name:"BACKGROUND/COLOR",dialect:"web",description:"Set explicit background or foreground colors.",example:"PAGE HOME\nBACKGROUND WHITE\nHEADER BACKGROUND COLOR RED COLOR WHITE TEXT \"Welcome\"",constraints:"Named colors: RED GREEN BLUE WHITE BLACK YELLOW ORANGE PURPLE GRAY PINK. Avoid duplicate properties.",keywords:"background foreground colors theme red"},
+    Grammar { id:"WEB.PAGE.STYLE.ALIGN",name:"ALIGN",dialect:"web",description:"Set text alignment.",example:"PAGE HOME\nTEXT \"Welcome\" ALIGN CENTER",constraints:"LEFT/CENTER/RIGHT.",keywords:"align center left right"},
+    Grammar { id:"WEB.PAGE.STYLE.SIZE",name:"SIZE",dialect:"web",description:"Set font size category.",example:"PAGE HOME\nTEXT \"Welcome\" SIZE LARGE",constraints:"SMALL/MEDIUM/LARGE.",keywords:"font size text large"},
+    Grammar { id:"WEB.PAGE.STYLE.DIMENSIONS",name:"HEIGHT/WIDTH",dialect:"web",description:"Set pixel width and height on permitted components.",example:"PAGE HOME\nHEADER RED WIDTH 300 PX HEIGHT 60",constraints:"Integer 1–4096; optional PX.",keywords:"width height pixels sizing"},
+    Grammar { id:"WEB.PAGE.STYLE.POSITION",name:"FIXED TOP/BOTTOM",dialect:"web",description:"Pin header/footer to top or bottom.",example:"PAGE HOME\nHEADER RED FIXED TOP HEIGHT 60",constraints:"Fixed overlap compensation is not implemented.",keywords:"position sticky fixed top bottom"},
+    Grammar { id:"WEB.PAGE.NAVIGATION.OPEN_PAGE",name:"CLICK OPEN PAGE",dialect:"web",description:"Link a button to another declared page.",example:"PAGE HOME\nBUTTON \"Shop\" CLICK OPEN PAGE SHOP\nPAGE SHOP\nTEXT \"Products\"",constraints:"BUTTON only; destination must be declared in the same file. No network routes.",keywords:"click navigation link button page"},
+];
+
+// For grammar leaves the parameters describe syntax roles, not positional call arity.
+fn grammar_parameters(id: &str) -> &'static [&'static str] {
+    match id {
+        "CORE.PROGRAM.DECLARE" => &[
+            "name: IDENTIFIER",
+            "type: OPTIONAL CORE_TYPE",
+            "value: EXPRESSION",
+        ],
+        "CORE.PROGRAM.CONSTANT" => &[
+            "name: IDENTIFIER",
+            "type: OPTIONAL CORE_TYPE",
+            "value: EXPRESSION",
+        ],
+        "CORE.PROGRAM.FUNCTION" => &[
+            "name: IDENTIFIER",
+            "parameters: OPTIONAL PARAMETER_LIST",
+            "returns: OPTIONAL CORE_TYPE",
+            "body: BLOCK",
+        ],
+        "CORE.PROGRAM.SHOW" => &["values: EXPRESSION_LIST"],
+        "CORE.PROGRAM.IMPORT" => &["module: REGISTERED_QUOTED_NAME"],
+        "CORE.FLOW.IF" => &[
+            "condition: BOOLEAN_EXPRESSION",
+            "then: BLOCK_OR_INLINE_ACTION",
+            "otherwise: OPTIONAL_BLOCK",
+        ],
+        "CORE.FLOW.CHOOSE" => &[
+            "selector: EXPRESSION",
+            "cases: WHEN_EXPRESSION_BLOCK_PAIRS",
+            "otherwise: OPTIONAL_BLOCK",
+        ],
+        "CORE.FLOW.FOR_EACH" => &[
+            "binding: IDENTIFIER",
+            "collection: LIST|MAP|TEXT",
+            "body: BLOCK",
+        ],
+        "CORE.FLOW.FOR_RANGE" => &[
+            "binding: IDENTIFIER",
+            "start: INTEGER",
+            "end: INTEGER",
+            "step: INTEGER",
+            "body: BLOCK",
+        ],
+        "CORE.FLOW.WHILE" => &["condition: BOOLEAN_EXPRESSION", "body: BLOCK"],
+        "CORE.FLOW.REPEAT" => &["count: INTEGER", "body: BLOCK"],
+        "CORE.FLOW.ASSERT" => &[
+            "condition: BOOLEAN_EXPRESSION",
+            "message: OPTIONAL_TEXT_EXPRESSION",
+        ],
+        "CORE.FLOW.FAIL" => &["message: TEXT_EXPRESSION"],
+        "CORE.DATA.LIST" => &["items: EXPRESSION_LIST", "index: OPTIONAL_INTEGER"],
+        "CORE.DATA.MAP" => &["entries: TEXT_KEY_EXPRESSION_PAIRS", "key: OPTIONAL_TEXT"],
+        "WEB.PAGE.DECLARE" => &[
+            "website_name: OPTIONAL_QUOTED_TEXT",
+            "page_id: IDENTIFIER",
+            "components: STATIC_COMPONENTS",
+        ],
+        "WEB.PAGE.LAYOUT.HEADER" | "WEB.PAGE.LAYOUT.FOOTER" | "WEB.PAGE.LAYOUT.SECTION" => &[
+            "page: ACTIVE_OR_EXPLICIT_PAGE",
+            "properties: WEB_PROPERTIES",
+            "children: OPTIONAL_STATIC_COMPONENTS",
+        ],
+        "WEB.PAGE.LAYOUT.TEXT" | "WEB.PAGE.LAYOUT.BUTTON" => &[
+            "page: ACTIVE_OR_EXPLICIT_PAGE",
+            "label: QUOTED_TEXT",
+            "properties: WEB_PROPERTIES",
+        ],
+        "WEB.PAGE.STYLE.COLOR" => &[
+            "background: OPTIONAL_NAMED_COLOR",
+            "foreground: OPTIONAL_NAMED_COLOR",
+        ],
+        "WEB.PAGE.STYLE.ALIGN" => &["alignment: LEFT|CENTER|RIGHT"],
+        "WEB.PAGE.STYLE.SIZE" => &["size: SMALL|MEDIUM|LARGE"],
+        "WEB.PAGE.STYLE.DIMENSIONS" => {
+            &["width_or_height: WIDTH|HEIGHT", "pixels: INTEGER_1_TO_4096"]
+        }
+        "WEB.PAGE.STYLE.POSITION" => &["position: TOP|BOTTOM", "fixed: OPTIONAL_FIXED"],
+        "WEB.PAGE.NAVIGATION.OPEN_PAGE" => &["scope: BUTTON", "destination: DECLARED_PAGE_ID"],
+        _ => &[],
+    }
+}
+
+pub struct Catalog {
+    nodes: BTreeMap<&'static str, &'static Node>,
+    entries: BTreeMap<String, Entry>,
+}
+impl Catalog {
+    pub fn new() -> Result<Self, String> {
+        let mut c = Self {
+            nodes: NODES.iter().map(|n| (n.id, n)).collect(),
+            entries: BTreeMap::new(),
+        };
+        for (b, name, desc) in CATALOG {
+            let mut e = if let Some(sig) = b.host_signature() {
+                let (id, parent, example, keywords) =
+                    host_address_example(b.id()).ok_or("missing host discovery contract")?;
+                let mut e = Entry::new(id, parent, name, "host", "core");
+                let names: &[&str] = match b.id() {
+                    36 | 41 => &["alias"],
+                    37 => &["alias", "content"],
+                    38 | 39 => &["text"],
+                    40 => &["value"],
+                    42 => &["alias", "json_body"],
+                    43 | 44 => &["alias", "parameters"],
+                    45 => &["rows", "columns"],
+                    _ => return Err("missing host parameter names".into()),
+                };
+                if names.len() != sig.parameters.len() {
+                    return Err("host signature mismatch".into());
+                }
+                e.parameters = sig
+                    .parameters
+                    .iter()
+                    .zip(names)
+                    .map(|(t, n)| format!("{n}: {t}"))
+                    .collect();
+                e.returns = sig.returns.to_string();
+                e.example = example.into();
+                e.keywords = keywords.into();
+                e.permission = Some(sig.permission.into());
+                e.constraints="Requires caller-supplied host and explicit policy; --features host for CLI. Defaults to denied; example is compile-only without an authorized fixture.".into();
+                e
+            } else {
+                let contract = native_contract(b.id()).ok_or("missing core discovery contract")?;
+                if contract.args.len() != b.arity() {
+                    return Err(format!("catalog arity mismatch for {name}"));
+                }
+                let group = match library::builtin_category(b.id()) {
+                    "math" => "CORE.MATH",
+                    "text" => "CORE.TEXT",
+                    "data" => "CORE.DATA",
+                    _ => "CORE.PROGRAM",
+                };
+                let mut e = Entry::new(&format!("{group}.{name}"), group, name, "builtin", "core");
+                e.parameters = contract.args.iter().map(|s| s.to_string()).collect();
+                e.returns = contract.returns.into();
+                e.example = contract.example.into();
+                e.constraints = contract.constraints.into();
+                e.keywords = contract.keywords.into();
+                e
+            };
+            e.description = desc.to_string();
+            e.builtin_id = Some(b.id());
+            c.add(e)?;
+        }
+        for module in library::MODULES {
+            let suffix = module
+                .name
+                .strip_prefix("std/")
+                .ok_or("unknown standard library prefix")?
+                .to_ascii_uppercase();
+            let parent = format!("LIBRARY.{suffix}");
+            for f in library::functions(module).map_err(|d| d.to_string())? {
+                let short = f
+                    .name
+                    .strip_prefix(&format!("{suffix}_"))
+                    .ok_or("library name must have module prefix")?;
+                let (example, keywords) = library_example(&f.name)
+                    .ok_or_else(|| format!("missing example for {}", f.name))?;
+                let mut e = Entry::new(
+                    &format!("{parent}.{short}"),
+                    &parent,
+                    &f.name,
+                    "library",
+                    "core",
+                );
+                e.module = Some(module.name.into());
+                e.description = library::description(module, &f).into();
+                e.parameters = f
+                    .params
+                    .iter()
+                    .map(|p| format!("{}: {}", p.name, p.ty))
+                    .collect();
+                e.returns = f.returns.to_string();
+                e.example = format!("Import {:?}\n{example}", module.name);
+                e.keywords = keywords.into();
+                e.constraints = format!(
+                    "Import {} (version {}); functions are ordinary Alpha code.",
+                    module.name, module.version
+                );
+                c.add(e)?;
+            }
+        }
+        for g in GRAMMAR {
+            let parent = g.id.rsplit_once('.').ok_or("invalid grammar address")?.0;
+            let mut e = Entry::new(g.id, parent, g.name, "grammar", g.dialect);
+            e.description = g.description.into();
+            e.parameters = grammar_parameters(g.id)
+                .iter()
+                .map(|s| s.to_string())
+                .collect();
+            if e.parameters.is_empty() {
+                return Err(format!("missing grammar contract for {}", g.id));
+            }
+            e.example = g.example.into();
+            e.constraints = g.constraints.into();
+            e.keywords = g.keywords.into();
+            e.returns = "statement or declaration".into();
+            c.add(e)?;
+        }
+        for (id,name,dialect,desc,example,related,conditions) in [
+            ("RECIPE.INVENTORY","Inventory ledger","core","Apply receive/dispatch rules to fictional stock.",include_str!("../examples/inventory.alpha"), &["CORE.PROGRAM.FUNCTION","CORE.DATA.MAP","CORE.FLOW.ASSERT","CORE.DATA.GET","CORE.FLOW.CHOOSE"][..], "Run source/model/bytecode without host policy."),
+            ("RECIPE.HOST_REPORT","Fictional CSV report","core","Read a granted CSV, aggregate stock and create a new JSON report.",include_str!("../examples/host/inventory.alpha"), &["HOST.FILE.READ_TEXT","HOST.FORMAT.PARSE_CSV","HOST.FORMAT.TO_JSON","HOST.FILE.WRITE_TEXT","LIBRARY.DATA.SUM_FIELD"][..], "Requires --features host and examples/host/policy.json; creates a new sample report, never overwrites."),
+            ("RECIPE.WEB_NAVIGATION","Two-page static website","web","A header, button, and navigation between two pages.","WEBSITE \"Shop\"\nPAGE HOME\nHEADER RED TOP\n    TEXT \"Welcome\" WHITE CENTER\nBUTTON \"Shop\" CLICK OPEN PAGE SHOP\nPAGE SHOP\nTEXT \"Products\"", &["WEB.PAGE.DECLARE","WEB.PAGE.LAYOUT.HEADER","WEB.PAGE.LAYOUT.BUTTON","WEB.PAGE.NAVIGATION.OPEN_PAGE"][..], "Compile with alpha compile; static Web domain, separate from Core."),
+        ] {
+            let mut e=Entry::new(id,"RECIPE",name,"recipe",dialect);e.description=desc.into();e.example=example.into();e.related=related.iter().map(|s|s.to_string()).collect();e.returns="example program".into();e.constraints=conditions.into();e.keywords="workflow example tutorial".into();c.add(e)?;
+        }
+        for (id, related) in [
+            ("CORE.DATA.GET", &["CORE.DATA.MAP", "CORE.DATA.LIST"][..]),
+            ("CORE.MATH.SUM", &["LIBRARY.DATA.SUM_FIELD"][..]),
+            (
+                "HOST.FILE.READ_TEXT",
+                &[
+                    "HOST.FORMAT.PARSE_CSV",
+                    "HOST.FORMAT.PARSE_JSON",
+                    "RECIPE.HOST_REPORT",
+                ][..],
+            ),
+            (
+                "HOST.FILE.WRITE_TEXT",
+                &[
+                    "HOST.FORMAT.TO_JSON",
+                    "HOST.FORMAT.TO_CSV",
+                    "RECIPE.HOST_REPORT",
+                ][..],
+            ),
+            (
+                "HOST.HTTP.GET",
+                &["HOST.FORMAT.PARSE_JSON", "HOST.HTTP.POST"][..],
+            ),
+            (
+                "HOST.HTTP.POST",
+                &["HOST.FORMAT.TO_JSON", "HOST.HTTP.GET"][..],
+            ),
+            (
+                "HOST.DB.QUERY",
+                &["HOST.DB.EXECUTE", "LIBRARY.DATA.GROUP_COUNT"][..],
+            ),
+            (
+                "LIBRARY.DATA.GROUP_COUNT",
+                &["LIBRARY.DATA.SUM_FIELD", "LIBRARY.DATA.AVERAGE_FIELD"][..],
+            ),
+            (
+                "WEB.PAGE.LAYOUT.HEADER",
+                &[
+                    "WEB.PAGE.STYLE.COLOR",
+                    "WEB.PAGE.STYLE.POSITION",
+                    "WEB.PAGE.NAVIGATION.OPEN_PAGE",
+                ][..],
+            ),
+            (
+                "WEB.PAGE.NAVIGATION.OPEN_PAGE",
+                &["WEB.PAGE.LAYOUT.BUTTON", "RECIPE.WEB_NAVIGATION"][..],
+            ),
+        ] {
+            c.entries
+                .get_mut(id)
+                .ok_or("missing related capability")?
+                .related
+                .extend(related.iter().map(|r| r.to_string()));
+        }
+        if c.nodes.len() != NODES.len() {
+            return Err("duplicate node address".into());
+        }
+        for n in NODES {
+            if !n.parent.is_empty() && !c.nodes.contains_key(n.parent) {
+                return Err(format!("unknown parent {}", n.parent));
+            }
+        }
+        for e in c.entries.values() {
+            if e.related
+                .iter()
+                .any(|r| !c.entries.contains_key(r) && !c.nodes.contains_key(r.as_str()))
+            {
+                return Err(format!("invalid related address in {}", e.id));
+            }
+        }
+        Ok(c)
+    }
+    fn add(&mut self, e: Entry) -> Result<(), String> {
+        if !self.nodes.contains_key(e.parent.as_str())
+            || self.nodes.contains_key(e.id.as_str())
+            || self.entries.contains_key(&e.id)
+        {
+            return Err(format!("invalid or duplicate capability address {}", e.id));
+        }
+        self.entries.insert(e.id.clone(), e);
+        Ok(())
+    }
+    pub fn entries(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.values()
+    }
+    pub fn addresses(&self) -> BTreeSet<String> {
+        self.nodes
+            .keys()
+            .map(|s| s.to_string())
+            .chain(self.entries.keys().cloned())
+            .collect()
+    }
+    pub fn inspect(&self, address: &str) -> Result<String, String> {
+        let id = address.to_ascii_uppercase();
+        if self.nodes.contains_key(id.as_str()) {
+            return self.browse(&id, 0, 20);
+        }
+        if let Some(e) = self.entries.get(&id) {
+            return entry_json(e);
+        }
+        // Native IDs are exact executable addresses, not model token IDs.
+        if let Ok(n) = address.parse::<u8>() {
+            if let Some(e) = self.entries.values().find(|e| e.builtin_id == Some(n)) {
+                return entry_json(e);
+            }
+        }
+        Err(
+            "unknown capability address; use 'alpha ai search QUERY' or 'alpha ai browse ALPHA'"
+                .into(),
+        )
+    }
+    pub fn browse(&self, address: &str, offset: usize, limit: usize) -> Result<String, String> {
+        check_limit(limit)?;
+        let id = address.to_ascii_uppercase();
+        let n = self
+            .nodes
+            .get(id.as_str())
+            .ok_or("unknown branch address; inspect an operation or browse ALPHA")?;
+        let mut children: Vec<_> = self
+            .nodes
+            .values()
+            .filter(|x| x.parent == n.id)
+            .map(|x| (x.id.to_string(), node_summary(x)))
+            .chain(
+                self.entries
+                    .values()
+                    .filter(|x| x.parent == n.id)
+                    .map(|x| (x.id.clone(), entry_summary(x))),
+            )
+            .collect();
+        children.sort_by(|a, b| a.0.cmp(&b.0));
+        let total = children.len();
+        let page = children
+            .into_iter()
+            .skip(offset)
+            .take(limit)
+            .map(|(_, s)| s)
+            .collect::<Vec<_>>();
+        Ok(object(&[
+            ("version", quote("alpha-ai-v1")),
+            ("node", node_summary(n)),
+            ("total", total.to_string()),
+            ("offset", offset.to_string()),
+            (
+                "next_offset",
+                if offset.saturating_add(page.len()) < total {
+                    offset.saturating_add(page.len()).to_string()
+                } else {
+                    "null".into()
+                },
+            ),
+            ("children", array(page)),
+        ]))
+    }
+    pub fn search(&self, query: &str, limit: usize) -> Result<String, String> {
+        check_limit(limit)?;
+        if query.len() > 160 {
+            return Err("search query too long (160 bytes maximum)".into());
+        }
+        let q = normalize(query);
+        let words: Vec<_> = q
+            .split_whitespace()
+            .filter(|w| {
+                !matches!(
+                    *w,
+                    "a" | "an" | "the" | "to" | "for" | "with" | "of" | "and" | "how" | "can" | "i"
+                )
+            })
+            .collect();
+        if words.is_empty() || words.len() > 12 {
+            return Err("provide 1–12 meaningful search words".into());
+        }
+        let mut found = Vec::new();
+        for n in self.nodes.values() {
+            if let Some(s) = score(&q, &words, n.id, n.title, n.description, "") {
+                found.push((s, n.id.to_string(), node_summary(n)));
+            }
+        }
+        for e in self.entries.values() {
+            let detail = format!(
+                "{} {} {} {}",
+                e.description,
+                e.keywords,
+                e.module.as_deref().unwrap_or(""),
+                e.example
+            );
+            if let Some(s) = score(&q, &words, &e.id, &e.name, &detail, &e.keywords) {
+                found.push((s, e.id.clone(), entry_summary(e)));
+            }
+        }
+        found.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let total = found.len();
+        let result = found.into_iter().take(limit).map(|(_, _, s)| s).collect();
+        Ok(object(&[
+            ("version", quote("alpha-ai-v1")),
+            ("query", quote(query)),
+            ("matches", total.to_string()),
+            ("results", array(result)),
+            (
+                "next",
+                quote("Inspect an exact id; if no results, browse ALPHA."),
+            ),
+        ]))
+    }
+}
+fn check_limit(limit: usize) -> Result<(), String> {
+    if !(1..=20).contains(&limit) {
+        Err("limit must be 1–20".into())
+    } else {
+        Ok(())
+    }
+}
+fn normalize(s: &str) -> String {
+    s.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                ' '
+            }
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+fn score(
+    q: &str,
+    words: &[&str],
+    id: &str,
+    name: &str,
+    details: &str,
+    keywords: &str,
+) -> Option<usize> {
+    let a = normalize(id);
+    let n = normalize(name);
+    let k = normalize(keywords);
+    let d = normalize(details);
+    if q == a || q == n {
+        return Some(1000);
+    }
+    let combined = format!("{a} {n} {k} {d}");
+    if !words.iter().all(|w| {
+        combined
+            .split_whitespace()
+            .any(|p| p == *w || p.starts_with(*w))
+    }) {
+        return None;
+    }
+    Some(
+        10 + words
+            .iter()
+            .map(|w| {
+                if n.split_whitespace().any(|p| p == *w) {
+                    20
+                } else if a.split_whitespace().any(|p| p == *w) {
+                    12
+                } else if k.split_whitespace().any(|p| p == *w) {
+                    8
+                } else {
+                    1
+                }
+            })
+            .sum::<usize>(),
+    )
+}
+
+// A small JSON writer keeps default Core dependency-free and correctly escapes text.
+pub fn quote(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c < '\u{20}' => out.push_str(&format!("\\u{:04x}", c as u32)),
+            _ => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+pub fn array(items: Vec<String>) -> String {
+    format!("[{}]", items.join(","))
+}
+pub fn object(fields: &[(&str, String)]) -> String {
+    format!(
+        "{{{}}}",
+        fields
+            .iter()
+            .map(|(k, v)| format!("{}:{v}", quote(k)))
+            .collect::<Vec<_>>()
+            .join(",")
+    )
+}
+fn string_array(xs: &[String]) -> String {
+    array(xs.iter().map(|s| quote(s)).collect())
+}
+fn optional(s: Option<&str>) -> String {
+    s.map_or_else(|| "null".into(), quote)
+}
+fn node_summary(n: &Node) -> String {
+    object(&[
+        ("id", quote(n.id)),
+        (
+            "parent",
+            optional((!n.parent.is_empty()).then_some(n.parent)),
+        ),
+        ("kind", quote("branch")),
+        ("name", quote(n.title)),
+        ("summary", quote(n.description)),
+    ])
+}
+fn entry_summary(e: &Entry) -> String {
+    object(&[
+        ("id", quote(&e.id)),
+        ("kind", quote(e.kind)),
+        ("name", quote(&e.name)),
+        ("summary", quote(&e.description)),
+    ])
+}
+fn entry_json(e: &Entry) -> Result<String, String> {
+    let compact_example = if e.dialect == "core" {
+        Some(
+            crate::core::model::Document::from_source(&e.example)
+                .map_err(|d| format!("invalid example for {}: {d}", e.id))?
+                .compact(),
+        )
+    } else {
+        crate::parse(&e.example).map_err(|d| format!("invalid example for {}: {d}", e.id))?;
+        None
+    };
+    let params = e
+        .parameters
+        .iter()
+        .map(|p| {
+            let (name, ty) = p.split_once(':').unwrap_or((p, "ANY"));
+            object(&[("name", quote(name.trim())), ("type", quote(ty.trim()))])
+        })
+        .collect();
+    Ok(object(&[
+        ("version", quote("alpha-ai-v1")),
+        ("id", quote(&e.id)),
+        ("parent", quote(&e.parent)),
+        ("kind", quote(e.kind)),
+        ("dialect", quote(e.dialect)),
+        ("name", quote(&e.name)),
+        ("summary", quote(&e.description)),
+        ("parameters", array(params)),
+        (
+            "arity",
+            if matches!(e.kind, "builtin" | "host" | "library") {
+                e.parameters.len().to_string()
+            } else {
+                "null".into()
+            },
+        ),
+        ("returns", quote(&e.returns)),
+        (
+            "builtin_id",
+            e.builtin_id
+                .map_or_else(|| "null".into(), |n| n.to_string()),
+        ),
+        (
+            "compact_operator",
+            if e.builtin_id.is_some() {
+                quote("$")
+            } else if e.kind == "library" {
+                quote("@")
+            } else {
+                "null".into()
+            },
+        ),
+        ("required_import", optional(e.module.as_deref())),
+        ("permission", optional(e.permission.as_deref())),
+        ("example", quote(&e.example)),
+        ("compact_example", optional(compact_example.as_deref())),
+        ("constraints", quote(&e.constraints)),
+        ("related", string_array(&e.related)),
+    ]))
+}
+pub fn guide() -> String {
+    object(&[
+        ("version", quote("alpha-ai-v1")),
+        ("root", quote("ALPHA")),
+        ("compact_example", quote("A1 2 \"Example\"\n(1 p ($ 3 [2 3]))")),
+        ("compact_rules", quote("A1 NEXT name; statements (ID opcode args); $ ID invokes native/host, @ NAME invokes library/user; j imports. Inspect supplies compiler-generated compact examples.")),
+        ("patch_template", quote("P1 CURRENT_FINGERPRINT\n(= 1 p ($ 3 [2 4]))")),
+        ("workflow", array([
+            "Choose core or web; the domains are separate.",
+            "Browse one branch or search concise English words; inspect exact Alpha address.",
+            "Write structured English or compact .alm; validate before running.",
+            "For edits, read the current fingerprint and apply a leaf patch to a new file.",
+            "Never guess a capability or grant. Host execution requires caller policy."
+        ].iter().map(|s|quote(s)).collect())),
+        ("commands", array([
+            "ai browse ALPHA", "ai search QUERY [--limit N]", "ai inspect ADDRESS", "ai validate core|model|web|portable FILE", "ai patch MODEL PATCH NEW_MODEL", "model fingerprint MODEL", "model run MODEL", "run SOURCE", "compile WEB_SOURCE HTML"
+        ].iter().map(|s|quote(s)).collect())),
+        ("boundaries", quote("No unrestricted English, arbitrary host access or combined Core/Web UI. No measured token savings yet.")),
+    ])
+}
+fn diagnostic_code(message: &str) -> (&'static str, &'static str) {
+    let m = message.to_ascii_lowercase();
+    if m.contains("unknown function")
+        || m.contains("unknown builtin")
+        || m.contains("unknown or misplaced instruction")
+        || m.contains("unknown capability")
+        || m.contains("unknown command")
+    {
+        ("UNKNOWN_OPERATION","Search the capability tree and inspect an exact address. Do not guess another operation.")
+    } else if m.contains("unknown library module") {
+        (
+            "UNKNOWN_MODULE",
+            "Browse LIBRARY and use its exact required_import.",
+        )
+    } else if m.contains("stale") || m.contains("fingerprint") {
+        (
+            "STALE_PATCH",
+            "Read model fingerprint again and rebuild the patch against the current model.",
+        )
+    } else if m.contains("duplicate") || m.contains("reserved function") {
+        ("NAME_CONFLICT","Use a unique binding or function name; inspect the existing capability before editing.")
+    } else if m.contains("argument") || m.contains("expects") || m.contains("type") {
+        (
+            "CONTRACT_ERROR",
+            "Inspect the exact operation's parameter and return contract, then validate again.",
+        )
+    } else {
+        ("INVALID_PROGRAM","Review the reported location and the relevant inspected example; validate again without executing.")
+    }
+}
+pub fn diagnostic_json(format: &str, d: &Diagnostic) -> String {
+    let (code, hint) = diagnostic_code(&d.message);
+    let id = d
+        .message
+        .strip_prefix("Instruction @")
+        .and_then(|s| s.split(':').next())
+        .and_then(|s| s.parse::<usize>().ok());
+    object(&[
+        ("ok", "false".into()),
+        ("format", quote(format)),
+        (
+            "diagnostic",
+            object(&[
+                ("code", quote(code)),
+                (
+                    "line",
+                    if d.line == 0 || format == "model" || format == "patch" {
+                        "null".into()
+                    } else {
+                        d.line.to_string()
+                    },
+                ),
+                (
+                    "instruction_id",
+                    id.or((format == "model" || format == "patch")
+                        .then_some(d.line)
+                        .filter(|n| *n != 0))
+                        .map_or_else(|| "null".into(), |n| n.to_string()),
+                ),
+                ("message", quote(&d.message)),
+                ("next_action", quote(hint)),
+            ]),
+        ),
+    ])
+}

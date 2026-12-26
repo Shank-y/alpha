@@ -1,8 +1,12 @@
-# Alpha — AI coding guide (v0.6)
+# Alpha — AI coding guide (v0.7)
 
 Alpha has one source of program meaning and two authoring formats. Use the
 compact model for targeted AI edits; use English for human collaboration.
 No retraining or AI API is required. Validate every generated program.
+
+## Discover without loading the full reference
+
+Start with `cargo run --locked -- ai guide`. Use `ai browse ALPHA`, `ai search QUERY --limit 4`, then `ai inspect EXACT_ADDRESS` for a typed contract, required permission/import and compiler-generated compact example. Examples: `LIBRARY.DATA.GROUP_COUNT`, `HOST.FILE.READ_TEXT`, `WEB.PAGE.LAYOUT.HEADER`. Inspect before using an unfamiliar operation; these addresses are not model token IDs. `ai validate core|model|web|portable FILE` verifies without execution and returns structured errors. `ai patch MODEL PATCH NEW_MODEL` validates and creates a new output, not an overwrite. See [AI discovery](docs/ai-discovery.md) for details. Do not invent grammar or treat static Web and Core as an integrated UI language.
 
 ## Quick workflow
 

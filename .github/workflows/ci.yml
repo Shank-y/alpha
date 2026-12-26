@@ -72,6 +72,12 @@ jobs:
           cargo run --locked -- model catalog --module host --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["host_operations"])==10 and not d["operations"]'
           cargo run --locked --features host -- run examples/host/inventory.alpha --host-policy examples/host/policy.json
           python3 -c 'import json; assert json.load(open("examples/host/report.json"))["packets"]==25'
+      - name: Verify offline AI guide and exact discovery
+        run: |
+          cargo run --locked -- ai guide | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["root"]=="ALPHA" and "compact_example" in d'
+          cargo run --locked -- ai search "group count" --limit 4 | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["results"])<=4 and any(x["id"]=="LIBRARY.DATA.GROUP_COUNT" for x in d["results"])'
+          cargo run --locked -- ai inspect HOST.FILE.READ_TEXT | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["builtin_id"]==36 and d["permission"]=="file.read" and d["compact_example"]'
+          cargo run --locked -- ai validate core examples/inventory.alpha | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["ok"] and not d["executed"]'
   windows_host:
     runs-on: windows-latest
     steps:

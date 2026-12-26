@@ -35,3 +35,9 @@ pub mod core;
 
 #[cfg(feature = "host")]
 pub mod host_runtime;
+
+/// Offline AI capability directory and structured diagnostics.
+pub mod ai;
+
+/// Machine-friendly command implementation for the Alpha CLI.
+pub mod ai_cli;

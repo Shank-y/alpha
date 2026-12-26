@@ -53,9 +53,15 @@
 - Typed operation IDs 36–45; explicit per-run caller policy and bounded I/O.
 - Fixture-only integration tests across English, compact model and portable IR.
 
-## Next
+## v0.7 — P10 AI discovery and validation (implemented)
 
-- P10: AI operation discovery, structured editing and validation workflows ([design brief](p10-design.md)).
+- Stable, model-independent hierarchical addresses; bounded search and exact inspection.
+- Actual contracts, compiler-generated compact examples, requirements and related addresses.
+- Offline JSON guide, validation and revision-checked patch commands; newcomer-client
+  and stable-address compatibility tests. See [AI discovery](ai-discovery.md)
+  and [the design brief](p10-design.md). No AI token-saving measurement yet.
+
+## Next
 - P11: real full-stack application implemented with Alpha.
 - P12: measure end-to-end correctness, development time and actual AI token use.
 

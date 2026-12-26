@@ -1,4 +1,4 @@
-# Alpha semantic model v1 (experimental, Alpha v0.6)
+# Alpha semantic model v1 (experimental, Alpha v0.7)
 
 Alpha has one high-level program representation with two ways to author it:
 - Human: simple, deterministic English with optional type declarations.
@@ -132,3 +132,5 @@ and generated code. Actual token savings depend on the model tokenizer, task and
 catalog context and have not been benchmarked.
 
 Version 0.6 host operations use `$` IDs 36–45. Their input/output contracts are available in `model catalog --module host --json`; runtime needs a separate caller policy and optional adapter. No credentials or grants are embedded in the model.
+
+Version 0.7 adds `alpha ai guide`, `ai inspect ADDRESS`, `ai validate model FILE` and `ai patch MODEL PATCH NEW_MODEL` for a compact discovery/editing workflow; see [AI discovery](ai-discovery.md). A1/P1 and IR v1 remain unchanged.

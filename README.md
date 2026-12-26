@@ -145,6 +145,20 @@ cargo run -- model catalog --module host --json
 [Host capability guide](docs/host-capabilities.md) explains the opt-in adapter,
 10 new capability IDs and security boundaries. No real credentials are required.
 
+## AI-first discovery (v0.7)
+
+```sh
+cargo run --locked -- ai guide
+cargo run --locked -- ai search "group count" --limit 4
+cargo run --locked -- ai inspect LIBRARY.DATA.GROUP_COUNT
+cargo run --locked -- ai validate core examples/inventory.alpha
+```
+
+[AI discovery guide](docs/ai-discovery.md): a stable address tree, bounded search,
+exact contracts with compiler-generated compact examples, structured diagnostics
+and safe revision-checked patch output. The 113-address catalog is offline and
+model-independent; the token-saving target still needs a measured comparison.
+
 ## Compile once, run with different input
 
 ```sh
@@ -159,7 +173,7 @@ The compiled `.alc` file contains versioned portable Alpha Core IR, not native C
 
 ## Language capabilities
 
-| Area | Alpha Core v0.6 |
+| Area | Alpha Core v0.7 |
 |---|---|
 | Declarations | `LET`, `VARIABLE`, `CONSTANT`, typed declarations |
 | Types | INTEGER, NUMBER, TEXT, BOOLEAN, LIST, MAP, NOTHING, ANY |
@@ -232,7 +246,7 @@ See [the contribution guide](CONTRIBUTING.md) for test commands by area, a bug r
 
 ## Status
 
-P1–P9 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. AI discovery/editing workflows, additional type abstractions and external package interoperability are next. Platform targets, UI and benchmarks are deferred.
+P1–P10 of the general-purpose foundation are implemented. The language remains intentionally structured and deterministic, rather than unrestricted English. A representative full-stack application and comparative benchmark are next; external package interoperability and richer types remain future work. Platform targets, UI and benchmarks are deferred.
 
 See the [roadmap](docs/roadmap.md) for planned work.
 
