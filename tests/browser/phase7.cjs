@@ -11,7 +11,7 @@ const {chromium}=require("playwright");
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
  let browser;
  try{
-  browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+  browser=await chromium.launch({headless:true,...(process.env.ALPHA_CHROMIUM?{executablePath:process.env.ALPHA_CHROMIUM}:{}),args:["--no-sandbox"]});
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
   const base="http://127.0.0.1:"+server.address().port;
@@ -36,7 +36,7 @@ const {chromium}=require("playwright");
   assert.equal(await plain.getByRole("heading",{name:"Alpha arena"}).count(),1);
   assert.equal(await plain.getByRole("button",{name:"Start or pause"}).isDisabled(),true);await ssr.close();
   await page.goto(base+"/pwa/");await ready();
-  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error("service worker installation timed out")),10000))]));
   await page.reload();await ready();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await context.setOffline(true);await page.reload();await ready();

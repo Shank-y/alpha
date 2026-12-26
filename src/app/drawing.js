@@ -2,9 +2,12 @@
 const alphaDraw=(()=>{
   const NS="http://www.w3.org/2000/svg";
   let spriteCache=new Map();
+  const generations=new WeakMap();
   function assetURL(a){return "data:"+a.mime+";base64,"+a.data;}
   function scene(el,n){
+    const generation=(generations.get(el)||0)+1;generations.set(el,generation);
     if(n.kind==="svg"||n.kind==="chart"){
+      el.replaceChildren();
       el.setAttribute("viewBox",`0 0 ${n.width} ${n.height}`);
       el.setAttribute("width",n.width);el.setAttribute("height",n.height);
       el.setAttribute("role","img");el.setAttribute("aria-label",n.label);
@@ -25,7 +28,7 @@ const alphaDraw=(()=>{
     el.width=n.width;el.height=n.height;el.setAttribute("aria-label",n.label);
     const ctx=el.getContext("2d");
     function paint(){
-      if(!el.isConnected && el.parentNode===null)return;
+      if(generations.get(el)!==generation||(!el.isConnected && el.parentNode===null))return;
       ctx.clearRect(0,0,n.width,n.height);
       if(n.kind==="scene3d"){
         const yaw=n.yaw*Math.PI/180,pitch=n.pitch*Math.PI/180;

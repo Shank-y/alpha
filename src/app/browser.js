@@ -108,7 +108,7 @@
     return item;
   }
   function send(key, value) {
-    try { commit(call(1,encoder.encode(JSON.stringify({key,value}))), true); }
+    try { commit(call(1,encoder.encode(JSON.stringify({key,value}))), true, frames.has(key)); }
     catch(e) { showError(e); if(current) render(current.view); }
   }
   let lifecycle=new Set();
@@ -289,8 +289,36 @@
     }
     return encoder.encode(JSON.stringify({route,params}));
   }
-  function commit(app, push){
-    render(app.view);current=app;root.dataset.alphaReady="true";error.textContent="";
+  // In a frame loop preserve unchanged controls in the real DOM. Only
+  // update compatible drawing/text leaves; structural changes use normal render.
+  function patchFrame(before,after){
+    const edits=[],assets=new Set();
+    const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    const omit=(n,fields)=>Object.fromEntries(Object.entries(n).filter(([k])=>!fields.includes(k)));
+    function visit(a,b,el){
+      if(!el||a.kind!==b.kind)return false;
+      if(["canvas","svg","scene3d","chart"].includes(b.kind)){
+        for(const value of Object.values(b.assets||{}))assets.add(alphaDraw.assetURL(value));
+        if(equal(a,b))return true;
+        const variable=["commands","assets","vertices","edges","yaw","pitch","scale","color"];
+        if(!equal(omit(a,variable),omit(b,variable)))return false;
+        edits.push(()=>alphaDraw.scene(el,b));return true;
+      }
+      if(equal(a,b))return true;
+      if(["heading","text","status"].includes(b.kind)&&equal(omit(a,["text"]),omit(b,["text"]))){
+        edits.push(()=>el.textContent=b.text);return true;
+      }
+      if(!["column","row","section"].includes(b.kind)||!equal(omit(a,["children"]),omit(b,["children"]))||a.children.length!==b.children.length||el.children.length!==b.children.length)return false;
+      return a.children.every((child,i)=>visit(child,b.children[i],el.children[i]));
+    }
+    if(!visit(before,after,root.firstElementChild))return false;
+    for(const edit of edits)edit();
+    function collect(n){for(const value of Object.values(n.assets||{}))assets.add(alphaDraw.assetURL(value));for(const child of n.children||[])collect(child);}
+    collect(after);alphaDraw.prune(assets);
+    return true;
+  }
+  function commit(app, push, frame=false){
+    if(!frame||!current||!patchFrame(current.view,app.view))render(app.view);current=app;root.dataset.alphaReady="true";error.textContent="";
     if(app.route!==null && location.hash.slice(1)!==hashFor(app)){
       const hash="#"+hashFor(app);
       if(push)history.pushState(null,"",hash);else history.replaceState(null,"",hash);
