@@ -6,6 +6,8 @@ use std::{collections::BTreeMap, path::Path};
 pub struct Endpoint {
     method: String,
     path: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    session: String,
 }
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -33,6 +35,13 @@ impl ApiPolicy {
                         e.method.as_str(),
                         "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
                     )
+                    || !matches!(
+                        e.session.as_str(),
+                        "" | "login" | "authenticated" | "logout"
+                    )
+                    || (e.session == "login" && (e.method != "POST" || e.path != "/session"))
+                    || (e.session == "logout" && (e.method != "DELETE" || e.path != "/session"))
+                    || (e.session == "authenticated" && e.path == "/session")
                     || !e.path.starts_with('/')
                     || e.path.len() > 512
                     || e.path[1..].split('/').any(|s| {
@@ -49,6 +58,9 @@ impl ApiPolicy {
             ));
         }
         Ok(())
+    }
+    pub(super) fn has_session(&self) -> bool {
+        self.endpoints.values().any(|e| !e.session.is_empty())
     }
     pub(super) fn is_empty(&self) -> bool {
         self.endpoints.is_empty()

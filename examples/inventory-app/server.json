@@ -1,0 +1,87 @@
+{
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/account",
+      "handler": "account",
+      "roles": [
+        "admin",
+        "viewer"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard",
+      "handler": "dashboard",
+      "roles": [
+        "admin",
+        "viewer"
+      ],
+      "host_policy": "host.json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/products",
+      "handler": "add_product",
+      "roles": [
+        "admin"
+      ],
+      "body_schema": {
+        "record": {
+          "sku": "TEXT",
+          "name": "TEXT",
+          "reorder": "INTEGER"
+        }
+      },
+      "host_policy": "host.json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/movements",
+      "handler": "movement",
+      "roles": [
+        "admin"
+      ],
+      "body_schema": {
+        "record": {
+          "ref": "TEXT",
+          "sku": "TEXT",
+          "delta": "INTEGER"
+        }
+      },
+      "host_policy": "host.json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/report",
+      "handler": "report",
+      "roles": [
+        "admin"
+      ],
+      "body_schema": {
+        "record": {}
+      },
+      "host_policy": "host.json"
+    }
+  ],
+  "identities": [
+    {
+      "id": "manager",
+      "role": "admin",
+      "bearer_env": "ALPHA_INVENTORY_MANAGER"
+    },
+    {
+      "id": "observer",
+      "role": "viewer",
+      "bearer_env": "ALPHA_INVENTORY_VIEWER"
+    }
+  ],
+  "sessions": {
+    "ttl_seconds": 3600,
+    "max_sessions": 32
+  },
+  "client_html": "inventory.html",
+  "max_body_bytes": 8192,
+  "concurrency": 4,
+  "timeout_ms": 5000
+}

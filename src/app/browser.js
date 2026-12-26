@@ -32,6 +32,7 @@
   let requestedTimers=new Map(), openDialog=null, dialogOpener=null;
   const activeRequests=new Map();
   let requestedRequests=new Map();
+  let sessionToken=null;
   function reconcileRequests(){
     for(const [key,entry] of activeRequests){if(!requestedRequests.has(key)){entry.controller.abort();activeRequests.delete(key);}}
     for(const [key,n] of requestedRequests){
@@ -48,8 +49,17 @@
           const u=new URL(endpoint.path,location.origin);
           if(u.origin!==location.origin)throw Error("API origin denied");
           const options={method:endpoint.method,credentials:"omit",redirect:"error",cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}};
-          if(endpoint.method!=="GET"){options.headers["Content-Type"]="application/json";options.body=n.body;}
-          else if(n.body!=="null")throw Error("GET request payload must be NOTHING");
+          if(endpoint.session==="login"){
+            sessionToken=null;
+            const payload=JSON.parse(n.body);
+            if(typeof payload!=="string"||!/^[!-~]{16,256}$/.test(payload))throw Error("Invalid login credential");
+            options.headers.Authorization="Bearer "+payload;
+          }else if(endpoint.session==="authenticated"||endpoint.session==="logout"){
+            if(!sessionToken)throw Error("Session required");
+            options.headers.Authorization="Bearer "+sessionToken;
+          }
+          if(endpoint.method!=="GET"&&endpoint.session!=="login"&&endpoint.session!=="logout"){options.headers["Content-Type"]="application/json";options.body=n.body;}
+          else if(endpoint.method==="GET"&&n.body!=="null")throw Error("GET request payload must be NOTHING");
           const r=await fetch(u,options);
           status=r.status;
           if(r.body){
@@ -58,8 +68,16 @@
             const all=new Uint8Array(len);let pos=0;for(const p of parts){all.set(p,pos);pos+=p.length;}
             if(len&&!(r.headers.get("content-type")||"").toLowerCase().includes("application/json"))throw Error("API JSON response required");
             body=decoder.decode(all);
+            if(endpoint.session==="login"&&status===201){
+              if(activeRequests.get(key)!==entry) return;
+              const login=JSON.parse(body);
+              if(typeof login.token!=="string"||!/^alpha_session_[0-9a-f]{64}$/.test(login.token))throw Error("Invalid session response");
+              sessionToken=login.token;
+              body=JSON.stringify({expires_in:login.expires_in});
+            }
+            if(endpoint.session==="logout"||status===401)sessionToken=null;
           }
-        }catch(e){status=0;body="";error=String(e.message||e).slice(0,256);}
+        }catch(e){if(endpoint?.session==="logout"||endpoint?.session==="login")sessionToken=null;status=0;body="";error=String(e.message||e).slice(0,256);}
         finally{clearTimeout(timer);}
         if(activeRequests.get(key)===entry)send(key,{status,body,error});
       })();
@@ -238,7 +256,7 @@
       } else if(kind==="checkbox"){
         el.type="checkbox"; el.checked=n.value;
       } else {
-        el.type=n.input_type; el.value=n.value; el.required=n.required; el.readOnly=n.readonly;
+        el.type=n.input_type; if(n.input_type==="password")el.autocomplete="off"; el.value=n.value; el.required=n.required; el.readOnly=n.readonly;
         if(n.error){const msg=element("p","alpha-field-error",n.error);msg.id="alpha-field-error-"+n.key;el.setAttribute("aria-describedby",msg.id);el.setAttribute("aria-invalid","true");wrap.append(msg);}
       }
       wrap.prepend(label,el);

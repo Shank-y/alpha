@@ -1,0 +1,70 @@
+{
+  "migrations": [
+    {
+      "alias": "inventory-v1",
+      "path": "inventory.sqlite",
+      "statements": [
+        "CREATE TABLE products(sku TEXT PRIMARY KEY CHECK(length(sku) BETWEEN 1 AND 20), name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 80), qty INTEGER NOT NULL DEFAULT 0 CHECK(qty BETWEEN 0 AND 1000000), reorder INTEGER NOT NULL CHECK(reorder BETWEEN 0 AND 1000000))",
+        "CREATE TABLE movements(ref TEXT PRIMARY KEY CHECK(length(ref) BETWEEN 1 AND 40), sku TEXT NOT NULL REFERENCES products(sku), delta INTEGER NOT NULL CHECK(delta <> 0), actor TEXT NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+        "CREATE INDEX movements_sku ON movements(sku)"
+      ]
+    }
+  ],
+  "database": [
+    {
+      "alias": "products",
+      "path": "inventory.sqlite",
+      "mode": "query",
+      "sql": "SELECT sku,name,qty,reorder FROM products ORDER BY sku LIMIT 100"
+    },
+    {
+      "alias": "movements",
+      "path": "inventory.sqlite",
+      "mode": "query",
+      "sql": "SELECT ref,sku,delta,actor,created FROM movements ORDER BY rowid DESC LIMIT 20"
+    },
+    {
+      "alias": "summary",
+      "path": "inventory.sqlite",
+      "mode": "query",
+      "sql": "SELECT COUNT(*) AS products,COALESCE(SUM(qty),0) AS units,COALESCE(SUM(CASE WHEN qty<=reorder THEN 1 ELSE 0 END),0) AS low FROM products"
+    },
+    {
+      "alias": "add_product",
+      "path": "inventory.sqlite",
+      "mode": "execute",
+      "sql": "INSERT INTO products(sku,name,reorder) SELECT ?1,?2,?3 WHERE (SELECT COUNT(*) FROM products)<100 ON CONFLICT(sku) DO NOTHING"
+    },
+    {
+      "alias": "seed",
+      "path": "inventory.sqlite",
+      "mode": "execute",
+      "sql": "INSERT INTO products(sku,name,qty,reorder) VALUES(?1,?2,?3,?4) ON CONFLICT(sku) DO NOTHING"
+    }
+  ],
+  "transactions": [
+    {
+      "alias": "movement",
+      "path": "inventory.sqlite",
+      "steps": [
+        {
+          "sql": "UPDATE products SET qty=qty+?1 WHERE sku=?2 AND qty+?1 BETWEEN 0 AND 1000000",
+          "mode": "execute",
+          "expected_rows": 1
+        },
+        {
+          "sql": "INSERT INTO movements(ref,sku,delta,actor) VALUES(?1,?2,?3,?4)",
+          "mode": "execute",
+          "expected_rows": 1
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "alias": "excel",
+      "path": "stock-report.xlsx",
+      "mode": "create"
+    }
+  ]
+}

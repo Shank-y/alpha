@@ -1,0 +1,39 @@
+{
+  "endpoints": {
+    "login": {
+      "method": "POST",
+      "path": "/session",
+      "session": "login"
+    },
+    "logout": {
+      "method": "DELETE",
+      "path": "/session",
+      "session": "logout"
+    },
+    "account": {
+      "method": "GET",
+      "path": "/api/account",
+      "session": "authenticated"
+    },
+    "dashboard": {
+      "method": "GET",
+      "path": "/api/dashboard",
+      "session": "authenticated"
+    },
+    "product": {
+      "method": "POST",
+      "path": "/api/products",
+      "session": "authenticated"
+    },
+    "movement": {
+      "method": "POST",
+      "path": "/api/movements",
+      "session": "authenticated"
+    },
+    "report": {
+      "method": "POST",
+      "path": "/api/report",
+      "session": "authenticated"
+    }
+  }
+}

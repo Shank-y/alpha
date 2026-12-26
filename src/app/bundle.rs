@@ -49,6 +49,12 @@ pub fn build_options(
 ) -> Result<String, Diagnostic> {
     api.validate()?;
     platform.validate()?;
+    if storage && api.has_session() {
+        return Err(Diagnostic::new(
+            1,
+            "session API cannot persist browser state",
+        ));
+    }
 
     if wasm.len() > 4_194_304 || !wasm.starts_with(b"\0asm\x01\0\0\0") {
         return Err(Diagnostic::new(

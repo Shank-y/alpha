@@ -334,7 +334,7 @@ impl Tree {
         match kind {
             "input" => {
                 let ty = optional_text(m, "input_type")?;
-                if !matches!(ty, "" | "text" | "number" | "email" | "search") {
+                if !matches!(ty, "" | "text" | "number" | "email" | "search" | "password") {
                     return Err(bad("unsupported input type"));
                 }
                 out["input_type"] = json!(if ty.is_empty() { "text" } else { ty });
