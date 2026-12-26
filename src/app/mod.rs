@@ -1,6 +1,7 @@
 //! Host-independent interactive application model. Application actions and
 //! view calculations execute on the same Alpha Core VM, including in Wasm.
 pub mod bundle;
+mod style;
 use crate::{
     core::{
         self,
@@ -95,6 +96,19 @@ impl Tree {
         in_form: bool,
         inherited_disabled: bool,
     ) -> Result<Json, Diagnostic> {
+        let mut out = self.render_node(v, depth, in_form, inherited_disabled)?;
+        if let Some(style_value) = mapping(v)?.get("style") {
+            out["style"] = style::checked(style_value)?;
+        }
+        Ok(out)
+    }
+    fn render_node(
+        &mut self,
+        v: &Value,
+        depth: usize,
+        in_form: bool,
+        inherited_disabled: bool,
+    ) -> Result<Json, Diagnostic> {
         self.nodes += 1;
         if depth > 24 || self.nodes > MAX_NODES {
             return Err(bad("view tree limit exceeded"));
@@ -129,7 +143,9 @@ impl Tree {
             "link" => &["kind", "key", "label", "route", "params", "disabled"],
             _ => return Err(bad(format!("unknown view kind {kind}"))),
         };
-        if m.keys().any(|k| !allowed.contains(&k.as_ref())) {
+        if m.keys()
+            .any(|k| k.as_ref() != "style" && !allowed.contains(&k.as_ref()))
+        {
             return Err(bad(format!("unknown property in {kind}")));
         }
         match kind {

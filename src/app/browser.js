@@ -10,6 +10,20 @@
   const vm = instance.exports;
   if (vm.alpha_browser_version() !== 1) throw Error("Unsupported Alpha browser runtime");
   let current;
+  const css=document.createElement("style");
+  document.head.append(css);
+  let styleRules=[];
+  function styled(el,n){
+    if(!n.style)return el;
+    const name="alpha-style-"+styleRules.length;
+    el.classList.add(name);
+    const decl=map=>Object.entries(map||{}).map(([k,v])=>k+":"+v).join(";");
+    const selector="."+name;
+    styleRules.push(selector+"{"+decl(n.style.base)+"}"+
+      (n.style.compact?"@media(max-width:599px){"+selector+"{"+decl(n.style.compact)+"}}":"")+
+      (n.style.wide?"@media(min-width:900px){"+selector+"{"+decl(n.style.wide)+"}}":""));
+    return el;
+  }
   function call(op, input) {
     vm.alpha_reset_input();
     for (const byte of input) if (!vm.alpha_push_byte(byte)) throw Error("Alpha command too large");
@@ -42,19 +56,19 @@
         el.addEventListener("submit",e=>{e.preventDefault();if(!n.disabled)send(n.key,null);});
       }
       for(const child of n.children) el.append(node(child));
-      return el;
+      return styled(el,n);
     }
     if(["heading","text","status"].includes(kind)){
       const el=element(kind==="heading"?"h2":"p","alpha-"+kind,n.text);
       if(kind==="status"){el.setAttribute("role",n.status==="error"?"alert":"status");if(n.status==="loading")el.setAttribute("aria-busy","true");}
-      return el;
+      return styled(el,n);
     }
     if(["button","link","submit"].includes(kind)){
       const el=element("button","alpha-"+kind,n.label);
       el.type=kind==="submit"?"submit":"button";
       el.id="alpha-control-"+n.key; el.disabled=n.disabled;
       if(kind!=="submit") el.addEventListener("click",()=>send(n.key,null));
-      return el;
+      return styled(el,n);
     }
     if(["input","checkbox","select"].includes(kind)){
       const wrap=element("div","alpha-field");
@@ -72,7 +86,7 @@
       }
       wrap.prepend(label,el);
       el.addEventListener(kind==="input"?"input":"change",()=>send(n.key,kind==="checkbox"?el.checked:el.value));
-      return wrap;
+      return styled(wrap,n);
     }
     throw Error("Unknown Alpha view type");
   }
@@ -81,7 +95,9 @@
     const id=active && active.id;
     let start=null,end=null;
     try {start=active.selectionStart;end=active.selectionEnd;} catch(_){}
+    styleRules=[];
     root.replaceChildren(node(view));
+    css.textContent=styleRules.join("\n");
     if(id && id.startsWith("alpha-control-")){
       const replacement=document.getElementById(id);
       if(replacement && !replacement.disabled){
