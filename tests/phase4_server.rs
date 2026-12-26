@@ -47,9 +47,12 @@ async fn real_http_schema_auth_and_denied_host() {
         {"method":"GET","path":"/hello/:name","handler":"hello"},
         {"method":"POST","path":"/echo","handler":"echo","body_schema":{"record":{"amount":"INTEGER","enabled":"BOOLEAN"}}},
         {"method":"GET","path":"/account","handler":"account","roles":["admin"]},
-        {"method":"GET","path":"/denied","handler":"denied_host"}
+        {"method":"GET","path":"/denied","handler":"denied_host"},
+        {"method":"POST","path":"/upload","handler":"echo","multipart_fields":["data"]}
     ],
-    "max_body_bytes":1024,"concurrency":4
+    "max_body_bytes":1024,"concurrency":4,
+    "sessions":{"ttl_seconds":60,"max_sessions":2},
+    "config":{"region":"test"}
  }));
     let srv = Arc::new(Server::load(core::compile(SRC).unwrap(), &config).unwrap());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -139,6 +142,18 @@ async fn real_http_schema_auth_and_denied_host() {
             call("GET", "/account", Some(admin), None),
             (200, json!({"identity":{"id":"a","role":"admin"}}))
         );
+        let (status, session)=call("POST","/session",Some(admin),None);
+        assert_eq!(status,201);
+        let token=session["token"].as_str().unwrap();
+        assert_eq!(call("GET","/account",Some(token),None).0,200);
+        assert_eq!(call("DELETE","/session",Some(token),None).0,200);
+        assert_eq!(call("GET","/account",Some(token),None).0,401);
+        let upload=agent.post(&format!("{base}/upload")).set("Content-Type","multipart/form-data; boundary=alpha-test").send_string("--alpha-test\r\nContent-Disposition: form-data; name=\"data\"; filename=\"test.csv\"\r\nContent-Type: text/csv\r\n\r\nhello,world\r\n--alpha-test--\r\n").unwrap();
+        let upload:Value=serde_json::from_str(&upload.into_string().unwrap()).unwrap();
+        assert_eq!(upload["data"]["filename"],"test.csv");
+        assert_eq!(upload["data"]["data_base64"],"aGVsbG8sd29ybGQ=");
+        let bad=agent.post(&format!("{base}/upload")).set("Content-Type","multipart/form-data; boundary=alpha-test").send_string("--alpha-test\r\nContent-Disposition: form-data; name=\"data\"; filename=\"../secret.csv\"\r\nContent-Type: text/csv\r\n\r\nabc\r\n--alpha-test--\r\n");
+        assert!(matches!(bad,Err(ureq::Error::Status(400,_))));
         assert_eq!(
             call("GET", "/denied", None, None),
             (500, json!({"error":"handler_failed"}))

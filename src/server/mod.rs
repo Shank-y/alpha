@@ -13,20 +13,23 @@ use crate::{
 };
 use axum::{
     body::to_bytes,
-    extract::{Request, State},
+    extract::{FromRequest, Multipart, Request, State},
     http::{header, HeaderMap, HeaderValue, Method, StatusCode},
     response::{IntoResponse, Response},
     Router,
 };
+use base64::{engine::general_purpose::STANDARD, Engine};
+use rand::{rngs::OsRng, RngCore};
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
-        Arc,
+        Arc, Mutex,
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 use subtle::ConstantTimeEq;
 use tokio::sync::Semaphore;
@@ -69,6 +72,12 @@ struct Config {
     routes: Vec<RouteConfig>,
     #[serde(default)]
     identities: Vec<IdentityConfig>,
+    #[serde(default)]
+    sessions: Option<SessionConfig>,
+    #[serde(default)]
+    config: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    audit: bool,
     #[serde(default = "default_limit")]
     max_body_bytes: usize,
     #[serde(default = "default_concurrency")]
@@ -82,6 +91,21 @@ struct IdentityConfig {
     id: String,
     role: String,
     bearer_env: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SessionConfig {
+    ttl_seconds: u64,
+    max_sessions: usize,
+}
+#[derive(Clone)]
+struct Principal {
+    id: String,
+    role: String,
+}
+struct Session {
+    principal: Principal,
+    expires: Instant,
 }
 struct Identity {
     id: String,
@@ -102,6 +126,10 @@ struct RouteConfig {
     response_schema: Option<serde_json::Value>,
     #[serde(default)]
     host_policy: Option<PathBuf>,
+    #[serde(default)]
+    config: Vec<String>,
+    #[serde(default)]
+    multipart_fields: Vec<String>,
 }
 #[derive(Clone)]
 enum Segment {
@@ -116,6 +144,8 @@ struct Route {
     body_schema: Option<Value>,
     response_schema: Option<Value>,
     host_policy: Option<PathBuf>,
+    config: Value,
+    multipart_fields: BTreeSet<String>,
 }
 struct Counters {
     requests: AtomicU64,
@@ -125,6 +155,9 @@ pub struct Server {
     program: Program,
     routes: Vec<Route>,
     identities: Vec<Identity>,
+    session_config: Option<SessionConfig>,
+    sessions: Mutex<BTreeMap<[u8; 32], Session>>,
+    audit: bool,
     max_body_bytes: usize,
     timeout: Duration,
     slots: Arc<Semaphore>,
@@ -227,6 +260,26 @@ impl Server {
         {
             return Err("server configuration limits invalid".into());
         }
+        if cfg.sessions.as_ref().is_some_and(|v| {
+            !(60..=3600).contains(&v.ttl_seconds) || !(1..=1024).contains(&v.max_sessions)
+        }) {
+            return Err("invalid session bounds".into());
+        }
+        if cfg.config.len() > 64
+            || cfg.config.iter().any(|(k, v)| {
+                !key(k)
+                    || !matches!(
+                        v,
+                        serde_json::Value::String(_)
+                            | serde_json::Value::Bool(_)
+                            | serde_json::Value::Number(_)
+                            | serde_json::Value::Null
+                    )
+                    || v.to_string().len() > 1024
+            })
+        {
+            return Err("config requires bounded nonsecret scalar aliases".into());
+        }
         let mut identities = Vec::new();
         let mut ids = BTreeSet::new();
         let mut roles = BTreeSet::new();
@@ -262,6 +315,7 @@ impl Server {
             let pattern = parse_pattern(&r.path)?;
             if r.path == "/health"
                 || r.path == "/metrics"
+                || r.path == "/session"
                 || routes
                     .iter()
                     .any(|other| other.method == method && overlaps(&other.pattern, &pattern))
@@ -285,6 +339,23 @@ impl Server {
                 return Err("unknown configured role".into());
             }
             let host_policy = r.host_policy.map(|p| safe_policy(root, &p)).transpose()?;
+            let mut route_config = BTreeMap::new();
+            for name in &r.config {
+                let value = cfg.config.get(name).ok_or("unknown route config alias")?;
+                if route_config
+                    .insert(
+                        Arc::from(name.as_str()),
+                        formats::parse_json(&value.to_string())?,
+                    )
+                    .is_some()
+                {
+                    return Err("duplicate route config alias".into());
+                }
+            }
+            let multipart_fields = r.multipart_fields.into_iter().collect::<BTreeSet<_>>();
+            if multipart_fields.len() > 16 || multipart_fields.iter().any(|name| !key(name)) {
+                return Err("invalid multipart field grant".into());
+            }
             routes.push(Route {
                 method,
                 pattern,
@@ -293,12 +364,17 @@ impl Server {
                 body_schema: contract(r.body_schema)?,
                 response_schema: contract(r.response_schema)?,
                 host_policy,
+                config: Value::map(route_config),
+                multipart_fields,
             });
         }
         Ok(Self {
             program,
             routes,
             identities,
+            session_config: cfg.sessions,
+            sessions: Mutex::new(BTreeMap::new()),
+            audit: cfg.audit,
             max_body_bytes: cfg.max_body_bytes,
             timeout: Duration::from_millis(cfg.timeout_ms),
             slots: Arc::new(Semaphore::new(cfg.concurrency)),
@@ -372,7 +448,7 @@ fn query_values(query: Option<&str>) -> Result<Value> {
     }
     Ok(Value::map(m))
 }
-fn authenticate<'a>(server: &'a Server, headers: &HeaderMap) -> Option<&'a Identity> {
+fn bearer(headers: &HeaderMap) -> Option<&[u8]> {
     if headers.get_all(header::AUTHORIZATION).iter().count() != 1 {
         return None;
     }
@@ -385,11 +461,148 @@ fn authenticate<'a>(server: &'a Server, headers: &HeaderMap) -> Option<&'a Ident
     if token.len() > 256 {
         return None;
     }
-    // Bounded, constant-time comparison of equal-length credentials.
+    Some(token)
+}
+fn static_auth(server: &Server, token: &[u8]) -> Option<Principal> {
     server
         .identities
         .iter()
         .find(|i| bool::from(i.secret.as_slice().ct_eq(token)))
+        .map(|i| Principal {
+            id: i.id.clone(),
+            role: i.role.clone(),
+        })
+}
+fn token_hash(token: &[u8]) -> [u8; 32] {
+    Sha256::digest(token).into()
+}
+fn authenticate(server: &Server, headers: &HeaderMap) -> Option<Principal> {
+    let token = bearer(headers)?;
+    let key = token_hash(token);
+    if let Ok(mut sessions) = server.sessions.lock() {
+        sessions.retain(|_, s| s.expires > Instant::now());
+        if let Some(session) = sessions.get(&key) {
+            return Some(session.principal.clone());
+        }
+    }
+    static_auth(server, token)
+}
+fn session_request(server: &Server, request: &Request) -> Response {
+    let Some(cfg) = &server.session_config else {
+        return error(StatusCode::NOT_FOUND, "not_found");
+    };
+    let Some(token) = bearer(request.headers()) else {
+        return error(StatusCode::UNAUTHORIZED, "authentication_required");
+    };
+    let Ok(mut sessions) = server.sessions.lock() else {
+        return error(StatusCode::SERVICE_UNAVAILABLE, "session_unavailable");
+    };
+    sessions.retain(|_, s| s.expires > Instant::now());
+    if request.method() == Method::DELETE {
+        if sessions.remove(&token_hash(token)).is_none() {
+            return error(StatusCode::UNAUTHORIZED, "session_required");
+        }
+        return respond(
+            StatusCode::OK,
+            "{\"revoked\":true}".into(),
+            HeaderMap::new(),
+        );
+    }
+    if request.method() != Method::POST {
+        return error(StatusCode::METHOD_NOT_ALLOWED, "method");
+    }
+    let Some(principal) = static_auth(server, token) else {
+        return error(StatusCode::UNAUTHORIZED, "authentication_required");
+    };
+    if sessions.len() >= cfg.max_sessions {
+        return error(StatusCode::SERVICE_UNAVAILABLE, "session_limit");
+    }
+    let mut bytes = [0u8; 32];
+    if OsRng.try_fill_bytes(&mut bytes).is_err() {
+        return error(StatusCode::SERVICE_UNAVAILABLE, "entropy_unavailable");
+    }
+    let generated = format!(
+        "alpha_session_{}",
+        bytes.iter().map(|b| format!("{b:02x}")).collect::<String>()
+    );
+    sessions.insert(
+        token_hash(generated.as_bytes()),
+        Session {
+            principal,
+            expires: Instant::now() + Duration::from_secs(cfg.ttl_seconds),
+        },
+    );
+    respond(
+        StatusCode::CREATED,
+        serde_json::json!({"token":generated,"expires_in":cfg.ttl_seconds}).to_string(),
+        HeaderMap::new(),
+    )
+}
+async fn parse_multipart(
+    content_type: &str,
+    body: axum::body::Bytes,
+    fields: &BTreeSet<String>,
+) -> Result<Value> {
+    if fields.is_empty() {
+        return Err("multipart disabled".into());
+    }
+    let req = Request::builder()
+        .header(header::CONTENT_TYPE, content_type)
+        .body(axum::body::Body::from(body))
+        .map_err(|_| "invalid multipart")?;
+    let mut upload = Multipart::from_request(req, &())
+        .await
+        .map_err(|_| "invalid multipart")?;
+    let mut output = BTreeMap::new();
+    while let Some(field) = upload
+        .next_field()
+        .await
+        .map_err(|_| "invalid multipart field")?
+    {
+        let name = field
+            .name()
+            .ok_or("missing multipart field name")?
+            .to_owned();
+        if !fields.contains(&name) || output.contains_key(name.as_str()) {
+            return Err("unknown or duplicate multipart field".into());
+        }
+        let filename = field.file_name().map(str::to_owned);
+        let mime = field
+            .content_type()
+            .map(str::to_owned)
+            .unwrap_or_else(|| "application/octet-stream".into());
+        let bytes = field.bytes().await.map_err(|_| "multipart read failed")?;
+        let value = if let Some(filename) = filename {
+            if filename.is_empty()
+                || filename.len() > 128
+                || filename.contains(['/', '\\', '\0'])
+                || filename == "."
+                || filename == ".."
+                || !matches!(
+                    mime.as_str(),
+                    "text/plain"
+                        | "text/csv"
+                        | "application/json"
+                        | "image/jpeg"
+                        | "image/png"
+                        | "application/octet-stream"
+                        | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
+            {
+                return Err("unsupported upload metadata".into());
+            }
+            map([
+                ("filename", Value::text(filename)),
+                ("content_type", Value::text(mime)),
+                ("bytes", Value::Integer(bytes.len() as i64)),
+                ("data_base64", Value::text(STANDARD.encode(bytes))),
+            ])
+        } else {
+            Value::text(std::str::from_utf8(&bytes).map_err(|_| "multipart text must be UTF-8")?)
+        };
+        output.insert(Arc::from(name.as_str()), value);
+    }
+    Ok(Value::map(output))
 }
 fn encode_response(v: &Value, schema: Option<&Value>) -> Result<Response> {
     let m = mapping(v)?;
@@ -430,7 +643,15 @@ fn encode_response(v: &Value, schema: Option<&Value>) -> Result<Response> {
     Ok(respond(status, string(&encoded)?.to_owned(), headers))
 }
 async fn handle(State(server): State<Arc<Server>>, request: Request) -> Response {
+    let method = request.method().clone();
+    let start = Instant::now();
     let response = dispatch(&server, request).await;
+    if server.audit {
+        eprintln!(
+            "{}",
+            serde_json::json!({"event":"request","method":method.as_str(),"status":response.status().as_u16(),"elapsed_ms":start.elapsed().as_millis()})
+        );
+    }
     if response.status().is_client_error() || response.status().is_server_error() {
         server.counters.failed.fetch_add(1, Ordering::Relaxed);
     }
@@ -447,6 +668,9 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
     // Metrics intentionally expose only aggregate counters, no user data.
     if request.method() == Method::GET && request.uri().path() == "/metrics" {
         return respond(StatusCode::OK,serde_json::json!({"requests":request_id,"failed":server.counters.failed.load(Ordering::Relaxed)}).to_string(),HeaderMap::new());
+    }
+    if request.uri().path() == "/session" {
+        return session_request(server, &request);
     }
     let Ok(permit) = server.slots.clone().try_acquire_owned() else {
         return error(StatusCode::SERVICE_UNAVAILABLE, "busy");
@@ -473,7 +697,7 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
     let route = &server.routes[index];
     let identity = authenticate(server, request.headers());
     if !route.roles.is_empty() {
-        let Some(i) = identity else {
+        let Some(i) = identity.as_ref() else {
             return error(StatusCode::UNAUTHORIZED, "authentication_required");
         };
         if !route.roles.contains(&i.role) {
@@ -492,11 +716,13 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
         Ok(v) => v,
         Err(_) => return error(StatusCode::BAD_REQUEST, "invalid_query"),
     };
-    let content_type = request
+    let full_content_type = request
         .headers()
         .get(header::CONTENT_TYPE)
         .and_then(|h| h.to_str().ok())
         .unwrap_or("")
+        .to_owned();
+    let content_type = full_content_type
         .split(';')
         .next()
         .unwrap_or("")
@@ -513,6 +739,11 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
     };
     let body = if body.is_empty() {
         Value::Nothing
+    } else if content_type == "multipart/form-data" {
+        match parse_multipart(&full_content_type, body, &route.multipart_fields).await {
+            Ok(v) => v,
+            Err(_) => return error(StatusCode::BAD_REQUEST, "invalid_multipart"),
+        }
     } else {
         if content_type != "application/json" {
             return error(StatusCode::UNSUPPORTED_MEDIA_TYPE, "json_required");
@@ -538,6 +769,7 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
         ("body", body),
         ("identity", principal),
         ("request_id", Value::text(request_id.to_string())),
+        ("config", route.config.clone()),
     ]);
     let srv = server.clone();
     struct Cancel(Arc<AtomicBool>);
