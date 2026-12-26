@@ -21,7 +21,7 @@ path = "src/main.rs"
 [features]
 default = []
 browser = ["dep:serde_json", "dep:serde"]
-server = ["host", "dep:axum", "dep:tokio", "dep:subtle", "dep:rand", "dep:sha2", "dep:base64", "remote-db", "dep:tokio-tungstenite", "dep:futures-util"]
+server = ["host", "dep:axum", "dep:tokio", "dep:subtle", "dep:rand", "dep:sha2", "remote-db", "dep:tokio-tungstenite", "dep:futures-util"]
 remote-db = ["host", "dep:postgres", "dep:postgres-native-tls", "dep:native-tls", "dep:r2d2", "dep:r2d2_postgres", "dep:sha2"]
 host = ["dep:serde", "dep:serde_json", "dep:csv", "dep:ureq", "dep:url", "dep:rusqlite", "dep:rand"]
 
@@ -37,7 +37,7 @@ tokio = { version = "=1.43.0", optional = true, features = ["rt-multi-thread", "
 subtle = { version = "2.6", optional = true }
 rand = { version = "0.8", optional = true }
 sha2 = { version = "0.10", optional = true }
-base64 = { version = "0.22", optional = true }
+base64 = "0.22"
 postgres = { version = "=0.19.10", optional = true }
 postgres-native-tls = { version = "=0.5.1", optional = true }
 native-tls = { version = "0.2", optional = true }
@@ -45,3 +45,7 @@ r2d2 = { version = "0.8", optional = true }
 r2d2_postgres = { version = "=0.18.2", optional = true }
 tokio-tungstenite = { version = "=0.24.0", optional = true }
 futures-util = { version = "0.3", optional = true }
+chrono = { version = "=0.4.39", default-features = false, features = ["std"] }
+rust_decimal = { version = "=1.36.0", default-features = false, features = ["std"] }
+regex = "=1.11.1"
+unicode-segmentation = "=1.12.0"

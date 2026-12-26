@@ -238,7 +238,14 @@ impl<'a> Compiler<'a> {
                         Builtin::FileRead | Builtin::JsonStringify | Builtin::CsvStringify => {
                             Type::Text
                         }
-                        Builtin::FileWrite | Builtin::DbExecute => Type::Integer,
+                        Builtin::FileWrite
+                        | Builtin::DbExecute
+                        | Builtin::BinaryRead
+                        | Builtin::Bitwise => Type::Integer,
+                        Builtin::DateOp | Builtin::DecimalOp => Type::Any,
+                        Builtin::BytesEncode | Builtin::BinaryPack => Type::Map,
+                        Builtin::BytesDecode | Builtin::RegexReplace => Type::Text,
+                        Builtin::Graphemes | Builtin::RegexFind => Type::List,
                         Builtin::CsvParse | Builtin::DbQuery | Builtin::DbTransaction => Type::List,
                         Builtin::HttpGet
                         | Builtin::HttpPost

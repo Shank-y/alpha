@@ -807,6 +807,16 @@ impl Vm<'_> {
                 };
                 Ok(pos.map_or(Value::Nothing, |i| Value::Integer(i as i64)))
             }
+            Builtin::DateOp
+            | Builtin::DecimalOp
+            | Builtin::BytesEncode
+            | Builtin::BytesDecode
+            | Builtin::BinaryRead
+            | Builtin::BinaryPack
+            | Builtin::Bitwise
+            | Builtin::Graphemes
+            | Builtin::RegexFind
+            | Builtin::RegexReplace => super::data_ops::execute(b, &args, |n| self.charge(n)),
             Builtin::HostExtension
             | Builtin::FileRead
             | Builtin::FileWrite

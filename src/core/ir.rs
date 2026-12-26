@@ -84,6 +84,16 @@ capabilities! {
     JobRetry = 59, "HOST_JOB_RETRY", 2, "retry or fail an active leased job within attempt limits";
     JobCancel = 60, "HOST_JOB_CANCEL", 2, "cancel a queued job by named key";
     HttpPage = 61, "HOST_HTTP_PAGE", 3, "fetch a granted GET page with bounded cursor and limit";
+    DateOp = 62, "DATE_OP", 3, "checked deterministic ISO date and RFC3339 operations";
+    DecimalOp = 63, "DECIMAL_OP", 4, "fixed-point decimal arithmetic with explicit scale";
+    BytesEncode = 64, "BYTES_ENCODE", 2, "create checked byte buffer from UTF-8, hex, base64 or integer list";
+    BytesDecode = 65, "BYTES_DECODE", 2, "decode checked byte buffer into text";
+    BinaryRead = 66, "BINARY_READ", 3, "checked signed or unsigned endian integer read";
+    BinaryPack = 67, "BINARY_PACK", 2, "pack bounded endian integer into bytes";
+    Bitwise = 68, "BITWISE", 3, "explicit 64-bit integer bit operations";
+    Graphemes = 69, "GRAPHEMES", 1, "split Unicode text into grapheme clusters";
+    RegexFind = 70, "REGEX_FIND", 2, "bounded Unicode regex matches and captures";
+    RegexReplace = 71, "REGEX_REPLACE", 3, "bounded regex replacement with captures";
 
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

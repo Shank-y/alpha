@@ -3,6 +3,7 @@ pub mod ast;
 pub mod bytecode;
 mod collections;
 mod compiler;
+mod data_ops;
 pub mod host;
 pub mod ir;
 #[cfg(any(feature = "host", feature = "browser"))]

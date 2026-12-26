@@ -350,6 +350,16 @@ fn native_contract(id: u8) -> Option<Contract> {
             51 => (&["function: TEXT", "args: LIST"], "ANY", "Function double with n\n    Return n times 2\nShow invoke(function_ref(\"double\"), [3])", "Checks declared target, arguments, runtime type and call limits.", "call callback invoke"),
             52 => (&["function: TEXT", "args: MAP"], "ANY", "Function subtract_values with a, b\n    Return a minus b\nShow invoke_named(\"subtract_values\", {\"b\": 1, \"a\": 5})", "Exact parameter names, case-insensitive; unknown, duplicate or missing keys rejected.", "named argument function"),
             53 => (&["function: TEXT", "args: LIST"], "MAP", "Function test_failure\n    Fail \"no\"\nShow try_invoke(\"test_failure\", []).ok", "Only explicit FAIL/assertion is recoverable; limits, type errors and host errors remain fatal; does not undo side effects.", "try error recover result"),
+            62=>(&["operation: TEXT","value: ANY","argument: ANY"],"TEXT|INTEGER",r#"Show date_op("add_days","2024-02-28",1)"#,"ISO date / RFC3339; use explicit date and offset, never system clock.","date timestamp unix weekday time"),
+            63=>(&["operation: TEXT","a: TEXT","b: TEXT","scale: INTEGER"],"TEXT|INTEGER",r#"Show decimal_op("add","0.1","0.2",2)"#,"Fixed-point decimal strings, scale 0–18, nearest-even rounding; compare returns -1/0/1.","decimal exact finance money"),
+            64=>(&["value: TEXT|LIST","encoding: TEXT"],"MAP",r#"Show bytes_encode("Alpha","utf8")"#,"Checked byte buffer MAP, max 32768 bytes; encoding utf8/hex/base64/list.","binary bytes encode"),
+            65=>(&["buffer: MAP","encoding: TEXT"],"TEXT",r#"Show bytes_decode(bytes_encode("Alpha","utf8"),"hex")"#,"Decode only valid UTF-8, hex or base64.","binary bytes decode"),
+            66=>(&["buffer: MAP","offset: INTEGER","format: TEXT"],"INTEGER",r#"Show binary_read(binary_pack("i32be",42),0,"i32be")"#,"Formats i16/u16/i32/u32/i64/u64 with le/be suffix; checked bounds/range.","binary endian integer read"),
+            67=>(&["format: TEXT","value: INTEGER"],"MAP",r#"Show binary_pack("u16le",258)"#,"Checked integer range; little/big endian formats.","binary endian pack"),
+            68=>(&["operation: TEXT","a: INTEGER","b: INTEGER"],"INTEGER",r#"Show bitwise("and",7,3)"#,"and/or/xor/not/shl/shr/ushr; shifts 0–63; explicit 64-bit two's complement.","bitwise bit shift"),
+            69=>(&["text: TEXT"],"LIST",r#"Show length(graphemes("👩‍💻"))"#,"Unicode extended grapheme clusters, bounded text/count.","unicode grapheme clusters"),
+            70=>(&["pattern: TEXT","text: TEXT"],"LIST",r#"Show regex_find("[0-9]+","a123")[0].text"#,"Safe Unicode regex, byte offsets, captures; pattern 256 bytes, input 64 KiB, match cap.","regex Unicode capture search"),
+            71=>(&["pattern: TEXT","text: TEXT","replacement: TEXT"],"TEXT",r#"Show regex_replace("[0-9]+","a123","x")"#,"Bounded Rust regex replacement; no arbitrary execution or backtracking engine.","regex replace text"),
             _ => return None,
         };
     Some(Contract {
