@@ -8,7 +8,7 @@ async function main(){
  const dir=path.resolve(process.argv[2]);
  const server=http.createServer((req,res)=>{
    const name=req.url.split("?")[0].split("/").pop();
-   if(!["game.html","notebook.html"].includes(name)){res.writeHead(404);return res.end();}
+   if(!["game.html","notebook.html","calculator.html"].includes(name)){res.writeHead(404);return res.end();}
    res.setHeader("Content-Type","text/html; charset=utf-8");
    res.end(fs.readFileSync(path.join(dir,name)));
  });
@@ -67,6 +67,11 @@ async function main(){
    await page.getByLabel("Note",{exact:true}).waitFor();
    assert.equal(await page.getByRole("status").filter({hasText:/^[0-9]+$/}).innerText(),"9007199254740992");
    assert.equal(await page.locator("#alpha-error").innerText(),"");
+   await page.goto(base+"/calculator.html");
+   await page.getByLabel("Bill",{exact:true}).fill("200");
+   await page.getByRole("button",{name:"Calculate"}).click();
+   assert.equal(await page.getByLabel("Total",{exact:true}).inputValue(),"230");
+   assert.equal(await page.getByLabel("Total",{exact:true}).getAttribute("readonly"),"");
    assert.deepEqual(failures,[]);
    console.log("Browser acceptance: game moves/restart, form/validation, routing/history, exact integer, persistence, XSS-safe rendering, corrupt-state recovery PASS");
  } finally {

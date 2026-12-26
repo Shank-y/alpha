@@ -24,6 +24,8 @@ with examples/apps/notebook.alpha, output with notebook.html, and adding
 URL storage behavior differs by browser. All files are local; no remote
 hosting is required.
 
+The calculator example (examples/apps/calculator.alpha) demonstrates numeric fields, explicit integer validation and read-only derived output.
+
 The FORMAT argument is core, model or portable. Build the model with
 `alpha model import`, portable with `alpha build`. All three forms share
 identical Core semantics. The old static website compiler remains supported.

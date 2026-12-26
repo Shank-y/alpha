@@ -1,0 +1,44 @@
+Program "Alpha tip calculator"
+
+Function APP_INIT returns Map
+    Return {"amount":"","percent":"15","error":"","total":""}
+
+Function compute with state as Map returns Map
+    Let bill is try_invoke(function_ref("read_amount"),[state.amount])
+    Let rate is try_invoke(function_ref("read_amount"),[state.percent])
+    If not bill.ok or not rate.ok
+        Set state.error to "Enter nonnegative whole numbers"
+        Set state.total to ""
+        Return state
+    Set state.error to ""
+    Set state.total to text(bill.value plus bill.value times rate.value / 100)
+    Return state
+
+Function read_amount with input_text as Text
+    If length(input_text) is 0
+        Fail "Missing amount"
+    For each i in range(0,length(input_text))
+        If not contains("0123456789",input_text[i])
+            Fail "Invalid amount"
+    Assert length(input_text) is at most 7, "Amount too large"
+    Return integer(input_text)
+
+Function APP_UPDATE with state as Map,event as Map returns Map
+    Choose event.action
+        When "bill"
+            Set state.amount to event.value
+        When "rate"
+            Set state.percent to event.value
+        When "compute"
+            Return compute(state)
+        Otherwise
+            Fail "Unknown action"
+    Return state
+
+Function APP_VIEW with state as Map returns Map
+    Let status is "ready"
+    If state.total is ""
+        Set status to "empty"
+    If state.error is not ""
+        Set status to "error"
+    Return {"kind":"column","children":[{"kind":"heading","text":"Tip calculator"},{"kind":"form","key":"calc","label":"Calculator","action":"compute","children":[{"kind":"input","key":"bill","label":"Bill","action":"bill","input_type":"number","value":state.amount,"required":true},{"kind":"input","key":"rate","label":"Tip percent","action":"rate","input_type":"number","value":state.percent,"required":true},{"kind":"submit","key":"calculate","label":"Calculate"}]},{"kind":"input","key":"result","label":"Total","action":"ignored","value":state.total,"readonly":true},{"kind":"status","status":status,"text":state.error}]}

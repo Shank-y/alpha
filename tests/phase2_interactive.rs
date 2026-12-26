@@ -200,3 +200,25 @@ Function APP_VIEW with state as Map returns Map
     let invalid = code.replace("\"key\":\"x\"", "\"key\":\"form\"");
     assert!(App::new(core::compile(&invalid).unwrap()).is_err());
 }
+
+#[test]
+fn numeric_fields_readonly_and_validation() {
+    let source = include_str!("../examples/apps/calculator.alpha");
+    let mut a = app(source);
+    a.dispatch("bill", json!("bad")).unwrap();
+    a.dispatch("calc", Value::Null).unwrap();
+    assert_eq!(state(&a)["error"], "Enter nonnegative whole numbers");
+    a.dispatch("bill", json!("200")).unwrap();
+    a.dispatch("rate", json!("15")).unwrap();
+    a.dispatch("calc", Value::Null).unwrap();
+    assert_eq!(state(&a)["total"], "230");
+    assert_eq!(state(&a)["error"], "");
+    let before = a.response();
+    assert!(a.dispatch("result", json!("999")).is_err());
+    assert_eq!(a.response(), before);
+    assert_eq!(before["view"]["children"][2]["readonly"], true);
+    assert_eq!(
+        before["view"]["children"][1]["children"][0]["input_type"],
+        "number"
+    );
+}

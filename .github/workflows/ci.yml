@@ -113,6 +113,7 @@ jobs:
           mkdir -p target/phase2-browser
           cargo run --locked --features browser -- app build core examples/apps/tictactoe.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase2-browser/game.html
           cargo run --locked --features browser -- app build core examples/apps/notebook.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase2-browser/notebook.html --storage
+          cargo run --locked --features browser -- app build core examples/apps/calculator.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase2-browser/calculator.html
       - name: Browser acceptance
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
