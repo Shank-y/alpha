@@ -43,26 +43,26 @@ testing future changes.
   independently tested release features. No guarantee of a sandbox for arbitrary
   native programs or production credentials.
 
-## 3. Distribution and installation (in progress)
+## 3. Distribution and installation (passed at candidate scope)
 
-- [ ] Reproducible versioned CLI packages for supported Windows/Linux/macOS targets;
+- [x] Reproducible versioned CLI packages for supported Windows/Linux/macOS targets;
   platform-specific build and checksums, safe installation/uninstallation, smoke tests
   in clean runners. Do not imply code signing or notarization unless actually done.
-- [ ] CI build/test release candidate, artifact manifests, rollback and verification.
-- [ ] Offline source/compact program execution and module create/run from released
+- [x] CI build/test release candidate, artifact manifests, rollback and verification.
+- [x] Offline source/compact program execution and module create/run from released
   binaries without installing Rust, subject to supported platform requirements.
 
-## 4. Desktop and web experience
+## 4. Desktop and web experience (passed at candidate scope)
 
-- [ ] Real browser-local Alpha compiler/VM, editable source, inputs, output, diagnostic
+- [x] Real browser-local Alpha compiler/VM, editable source, inputs, output, diagnostic
   location, stop and reset. Isolated worker execution, limits and no network access
   to user programs by default; no arbitrary untrusted server execution.
-- [ ] Search, inspect and configure module catalog; generate genuine Alpha source
+- [x] Search, inspect and configure module catalog; generate genuine Alpha source
   and run supported modules. Clearly label native/server/provider-only features.
-- [ ] Safe isolated app preview and export; no fake JavaScript implementation.
-- [ ] Run actual desktop browser acceptance tests.
+- [x] Safe isolated app preview and export; no fake JavaScript implementation.
+- [x] Run actual desktop browser acceptance tests.
 
-## 5. Human and AI onboarding
+## 5. Human and AI onboarding (in progress)
 
 - [ ] Straightforward setup/readme, examples, language reference and support matrix;
   exact AI capability IDs, schema and validate/repair flow.
@@ -241,3 +241,10 @@ The corrected exact checkpoint `1b37075a3d737fd6f69d5b201fa5f89446bd0595` passed
 ### Desktop playground checkpoint
 
 The independent desktop playground checkpoint was integrated after the distribution gate. See [playground capabilities and boundaries](playground.md). Local Chromium testing verified real Wasm compilation, execution, diagnostic and module workflows, sandboxed calculator and form interaction, download, stop/restart, and memory limits. The integrated candidate must pass hosted tests before the onboarding gate, and mobile remains the final stage.
+
+
+The desktop-specific GitHub job in run [52086402806](https://github.com/Shank-y/alpha/actions/runs/52086402806) passed against integrated commit `91b3c2042765b2d736e8fe59b6680348647783ba`. All twelve hosted jobs for that integrated commit subsequently passed, including five clean-install archives, server, dependency audit, Windows host and browser tests. Stage 4 closes at candidate scope.
+
+### Human and AI onboarding checkpoint
+
+The first-10-minutes guide now explains the three realistic entry routes, source and compact forms, calculator generation/export, actual AI contract lookup and repair, feedback reporting and the unsupported features. Historical catalog count and browser descriptions were corrected; the source checkout command selects the candidate branch. A clean-directory deterministic newcomer test against the real CLI passed locally: first readable program and compact conversion, compact guide example, bounded module lookup, exact module generation and validation, structured unknown-operation error and exact contract repair. The same walkthrough is added to native package smoke tests. This is not an independent human/user or LLM benchmark. Exact integrated CI is still required.

@@ -4,6 +4,14 @@ Alpha has one source of program meaning and two authoring formats. Use the
 compact model for targeted AI edits; use English for human collaboration.
 No retraining or AI API is required. Validate every generated program.
 
+## Start here
+
+Record the exact candidate commit and run the first example in
+[First 10 minutes](docs/first-steps.md). You can use either an installed verified
+Alpha executable or `cargo run --locked --` from the candidate checkout. The
+CLI and Alpha Studio are offline deterministic tools, not hosted AI models.
+Use compact or readable Alpha source and report every unsupported feature.
+
 ## Discover without loading the full reference
 
 Start with `cargo run --locked -- ai guide`. Use `ai browse ALPHA`, `ai search QUERY --limit 4`, then `ai inspect EXACT_ADDRESS` for a typed contract, required permission/import and compiler-generated compact example. Examples: `LIBRARY.DATA.GROUP_COUNT`, `HOST.FILE.READ_TEXT`, `WEB.PAGE.LAYOUT.HEADER`. Inspect before using an unfamiliar operation; these addresses are not model token IDs. `ai validate core|model|web|portable FILE` verifies without execution and returns structured errors. `ai patch MODEL PATCH NEW_MODEL` validates and creates a new output, not an overwrite. See [AI discovery](docs/ai-discovery.md) for details. Do not invent grammar. Static Web source uses alpha compile; interactive apps use the Core/Wasm app check/build path. For interactive UI use alpha ai browse APP and follow docs/phase2-interactive-web.md; for a local backend follow docs/phase4-backend-integrations.md.

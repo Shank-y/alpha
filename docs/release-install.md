@@ -20,7 +20,8 @@ Packages are built with Rust 1.89.0 from locked dependencies on standard public
 GitHub runners; see the [runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 Linux native builds link the compatible system OpenSSL 3, glibc, zlib and zstd
 libraries of the build environment; additional architectures and operating
-system versions are not implied. A browser playground is a later release gate.
+system versions are not implied. [Alpha Studio](playground.md) is the separately
+verified browser-local candidate.
 
 ## Verify and extract
 

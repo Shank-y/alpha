@@ -18,6 +18,57 @@ def rejected(*args, cwd):
     return result
 
 
+def newcomer(binary, cwd):
+    """Fresh CLI client: recover contracts using only the live guide and bounded search."""
+    def reply(*args):
+        return json.loads(run(binary, *args, cwd=cwd))
+
+    # Human: first program written from the public quickstart.
+    source = cwd / "first.alpha"
+    source.write_text('Program "First calculation"\nShow integer(input()) times 2\n',
+                      encoding="utf-8")
+    run(binary, "check", source, cwd=cwd)
+    assert run(binary, "run", source, "--input", "21", cwd=cwd) == "42"
+    model = cwd / "first.alm"
+    run(binary, "model", "import", source, model, cwd=cwd)
+    assert run(binary, "model", "run", model, "--input", "21", cwd=cwd) == "42"
+
+    # AI client: no copied full catalog or source internals. Read the guide,
+    # its actual compact example, then find the exact contract by intent.
+    guide = reply("ai", "guide")
+    example = cwd / "guide.alm"
+    example.write_text(guide["compact_example"], encoding="utf-8")
+    assert run(binary, "model", "run", example, cwd=cwd) == "5"
+    assert guide["root"] == "ALPHA"
+    results = reply("ai", "search", "calculator", "--limit", "4")["results"]
+    assert 0 < len(results) <= 4
+    address = next(x["id"] for x in results if x["name"] == "Basic calculator")
+    contract = reply("ai", "inspect", address)
+    module = reply("module", "inspect", contract["id"])
+    assert module["requirements"] == []
+    assert "operation" in module["default_config"] and module["status"] == "ready"
+    app = cwd / "newcomer-calculator.alpha"
+    run(binary, "module", "create", module["id"], app, "--title",
+        "Newcomer calculator", "--theme", "dark", cwd=cwd)
+    assert reply("ai", "validate", "core", app)["executed"] is False
+    run(binary, "app", "check", "core", app, cwd=cwd)
+
+    # Unknown operations produce actionable, nonexecuting diagnostics.
+    source = cwd / "repair.alpha"
+    source.write_text("Show invented_operation(2)\n", encoding="utf-8")
+    error = json.loads(rejected(binary, "ai", "validate", "core", source,
+                                cwd=cwd).stdout)
+    assert error["ok"] is False
+    assert error["diagnostic"]["code"] == "UNKNOWN_OPERATION"
+    assert error["diagnostic"]["line"] == 1
+    results = reply("ai", "search", "sum", "--limit", "4")["results"]
+    found = next(x["id"] for x in results if x["id"] == "CORE.MATH.SUM")
+    operation = reply("ai", "inspect", found)
+    source.write_text(f'Show {operation["name"]}([2, 3])\n', encoding="utf-8")
+    assert reply("ai", "validate", "core", source)["ok"] is True
+    assert run(binary, "run", source, cwd=cwd) == "5"
+
+
 def main():
     archive, installer = map(lambda s: pathlib.Path(s).resolve(), sys.argv[1:3])
     pin, expected_target = sys.argv[3:5]
@@ -68,8 +119,9 @@ def main():
         result = run(binary, "project", "test", root / "project" / "alpha.project", cwd=root)
         assert "tests passed" in result
         assert run(binary, "project", "run", root / "project" / "alpha.project", cwd=root) == "70"
+        newcomer(binary, root)
         print(f"Verified {manifest['compiler']} on {manifest['target']}: pinned archive, no-clobber, "
-              "tamper rejection, source/compact/portable, modules, Wasm app and package tests")
+              "tamper rejection, source/compact/portable, modules, Wasm app, package tests and independent newcomer workflow")
 
 
 if __name__ == "__main__":

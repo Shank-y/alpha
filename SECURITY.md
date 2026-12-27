@@ -1,6 +1,6 @@
 # Alpha security policy
 
-Alpha's current release candidate is a **public beta**, not a certified isolation
+Alpha's current release candidate is a **public-beta candidate**, not a published release or certified isolation
 system or a production authentication service. Only use fictional or
 non-sensitive data when trying pre-release builds.
 
@@ -9,7 +9,7 @@ non-sensitive data when trying pre-release builds.
 | Surface | Permission and isolation boundary | Limitations |
 |---|---|---|
 | Pure Core source/model/bytecode | No host granted by default; checked compiler, bytecode verifier, metered VM | Limits reduce abuse but are not a proof against every compiler or runtime fault. |
-| Browser-local programs | Wasm receives no native host, with app view schema and typed style validation | A public playground additionally requires a bounded worker and sandboxed preview. Do not run arbitrary Alpha code on a network server. |
+| Browser-local programs | Wasm receives no native host, with app view schema and typed style validation | Studio uses a bounded worker and sandboxed preview; public hosting still requires review. Do not run arbitrary Alpha code on a network server. |
 | Generated app browser APIs | Explicit same-origin method/path grants; no inherited cookies; session generations prevent stale protected results from reaching a new identity | Client controls are not authorization; verify every request on the server. Aborting a browser request does not revoke a committed server action. |
 | Native host operations | Explicit trusted operator policies, exact aliases, bounded I/O, default deny; no implicit shell or secrets in Alpha source | Policy directory, approved files and executables must remain trusted and not writable by hostile local users. Path checks are not a race-proof OS sandbox. A trusted executable can itself have OS/network access, including descendants. |
 | Local server | Loopback-only bind, typed route checks, explicit roles, bounded requests, Argon2id password hashing, hashed/expiring sessions | Public operations require reviewed TLS ingress, operator-managed authentication, DB authorization, durable storage and appropriate shared rate controls. Current login throttle is per process. |
