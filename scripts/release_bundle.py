@@ -34,6 +34,36 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def upstream_license_files(package, root):
+    """Only these exact registry releases omit the workspace license notice."""
+    names = {"objc2-core-foundation", "objc2-system-configuration"}
+    commit = "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+    if not (package["name"] in names and package["version"] == "0.3.2"
+            and package["source"] == "registry+https://github.com/rust-lang/crates.io-index"
+            and package.get("repository") == "https://github.com/madsmtm/objc2"
+            and package.get("license") == "Zlib OR Apache-2.0 OR MIT"):
+        return []
+    vcs = json.loads(read(root / ".cargo_vcs_info.json", 4096))
+    if vcs != {"git": {"sha1": commit}, "path_in_vcs": "framework-crates/" + package["name"]}:
+        raise ValueError("Unexpected objc2 registry provenance")
+    vendor = ROOT / "third_party/objc2-7b1abfd"
+    pinned = [
+        ("LICENSE-upstream.md",
+         "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+         f"https://github.com/madsmtm/objc2/blob/{commit}/LICENSE.md"),
+        ("LICENSE-APACHE-2.0.txt",
+         "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+         "https://www.apache.org/licenses/LICENSE-2.0.txt"),
+    ]
+    files = []
+    for name, expected, source in pinned:
+        data = read(vendor / name, 2 * 1024 * 1024)
+        if digest(data) != expected:
+            raise ValueError("Vendored license does not match its verified digest")
+        files.append((f"upstream/{name}", data, source))
+    return files
+
+
 def license_bundle(host):
     """Collect actual registry license texts and a redacted dependency manifest."""
     packages = {}
@@ -54,7 +84,8 @@ def license_bundle(host):
                  f.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE", "UNLICENSE"))}
         if p.get("license_file"):
             found.add(root / p["license_file"])
-        if not found:
+        upstream = [] if found else upstream_license_files(p, root)
+        if not found and not upstream:
             raise ValueError(f"No dependency license file found: {p['name']} {p['version']}")
         record = {"name": key[0], "version": key[1], "source": key[2],
                   "license": p.get("license"), "license_files": []}
@@ -65,6 +96,9 @@ def license_bundle(host):
             data = read(resolved, 2 * 1024 * 1024)
             record["license_files"].append({"path": rel, "sha256": digest(data)})
             notices.extend([f"--- {rel} ---", data.decode("utf-8", errors="replace"), ""])
+        for rel, data, source in upstream:
+            record["license_files"].append({"path": rel, "sha256": digest(data), "source_url": source})
+            notices.extend([f"--- {rel} ({source}) ---", data.decode("utf-8"), ""])
         records.append(record)
     return ("\n".join(notices) + "\n").encode("utf-8"), canonical(records)
 

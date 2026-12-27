@@ -225,3 +225,13 @@ outputs, actual pre-authored module generation, Wasm page generation and pinned
 project installation/tests. 157 combined local Rust tests and lint passed.
 This local artifact is not a public release; the five exact target-specific
 hosted builds and advisory job must complete before the distribution gate closes.
+
+The first exact hosted distribution run (52081392847) passed Windows and both
+Linux native targets. The macOS packaging step uncovered two framework crates
+whose registry archives omit the workspace notice. Their exact upstream source
+commit was retrieved and its original notice preserved with the canonical
+Apache-2.0 text (an explicitly offered alternative). The fallback is pinned to
+both exact crate identities and verifies the VCS metadata and text digests.
+The upstream Apple SDK caveat is preserved for public-release review; these
+candidate packages do not include Apple SDK files. The corrected exact hosted
+matrix still needs to pass before Stage 3 closes.
