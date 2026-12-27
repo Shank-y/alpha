@@ -19,5 +19,7 @@ assert len(out)==168 and sum(len(x['original']) for x in out.values())==200
 p=root/'catalog.json'
 previous={e['name']:e for e in json.loads(p.read_text())} if p.exists() else {}
 for key,row in out.items():
-    if key in previous:row['implementation']=previous[key]['implementation']
+    if key in previous:
+        for field in ('implementation','presets','variants'):
+            if field in previous[key]:row[field]=previous[key][field]
 p.write_text(json.dumps(list(out.values()),ensure_ascii=False,indent=2)+'\n')

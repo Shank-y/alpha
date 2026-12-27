@@ -77,7 +77,7 @@ pub fn list(query: Option<&str>) -> Result<Json> {
     )
 }
 fn find(id: &str) -> Result<Json> {
-    entries()?
+    let mut row = entries()?
         .into_iter()
         .find(|r| {
             r["id"].as_str().is_some_and(|v| v.eq_ignore_ascii_case(id))
@@ -90,12 +90,33 @@ fn find(id: &str) -> Result<Json> {
                     .iter()
                     .any(|v| v.as_str().is_some_and(|v| v.eq_ignore_ascii_case(id)))
         })
-        .ok_or_else(|| bad("unknown exact module ID or alias"))
+        .ok_or_else(|| bad("unknown exact module ID or alias"))?;
+    let name = id.to_ascii_lowercase();
+    if let Some(variant) = row["variants"].get(&name).cloned() {
+        row["implementation"] = variant;
+        row["selected_as"] = json!(name);
+    }
+    if let Some(preset) = row["presets"].get(&name).and_then(Json::as_object).cloned() {
+        let cfg = row["implementation"]["input"]
+            .as_object_mut()
+            .ok_or_else(|| bad("invalid alias configuration"))?;
+        for (k, v) in preset {
+            if !cfg.contains_key(&k) {
+                return Err(bad("alias introduced unknown configuration key"));
+            }
+            cfg.insert(k, v);
+        }
+        row["selected_as"] = json!(name);
+    }
+    Ok(row)
 }
 pub fn inspect(id: &str) -> Result<Json> {
     let row = find(id)?;
     let mut out = summary(&row);
     out["original"] = row["original"].clone();
+    if let Some(v) = row.get("selected_as") {
+        out["selected_as"] = v.clone();
+    }
     // Bounded entry context; source is deliberately omitted until requested.
     if ready(&row) {
         let i = &row["implementation"];
@@ -728,8 +749,57 @@ pub fn check() -> Result<Json> {
         }
         count += 1;
     }
+    let mut variants = 0;
+    for row in &rows {
+        if let Some(aliases) = row["variants"].as_object() {
+            for alias in aliases.keys() {
+                let entry = find(alias)?;
+                let i = &entry["implementation"];
+                let src = generate(alias, &json!({}), None, "light", false)
+                    .map_err(|e| bad(format!("{alias}: {e}")))?;
+                let program = core::compile(&src)?;
+                if i["kind"] == "bundle" {
+                    bundle_files(&entry)?;
+                }
+                for test in i["tests"]
+                    .as_array()
+                    .ok_or_else(|| bad("variant tests missing"))?
+                {
+                    let args = test["args"]
+                        .as_array()
+                        .ok_or_else(|| bad("variant args"))?
+                        .iter()
+                        .map(val)
+                        .collect::<Result<Vec<_>>>()?;
+                    let result = core::execute_function(
+                        &program,
+                        test["function"]
+                            .as_str()
+                            .ok_or_else(|| bad("variant function"))?,
+                        args,
+                        Limits::default(),
+                    )?;
+                    let ok = if let Some(expected) = test.get("subset") {
+                        subset(&result.return_value, &val(expected)?)
+                    } else {
+                        equivalent(&result.return_value, &val(&test["expected"])?)
+                    };
+                    if !ok {
+                        return Err(bad(format!("{alias}: variant test mismatch")));
+                    }
+                }
+                variants += 1;
+            }
+        }
+        if let Some(presets) = row["presets"].as_object() {
+            for alias in presets.keys() {
+                generate(alias, &json!({}), None, "light", false)?;
+                variants += 1;
+            }
+        }
+    }
     Ok(
-        json!({"total":rows.len(),"ready":count,"planned":rows.len()-count,"permissioned_host_templates_checked_with_fixtures":hosts}),
+        json!({"total":rows.len(),"ready":count,"planned":rows.len()-count,"permissioned_host_templates_checked_with_fixtures":hosts,"checked_alias_variants":variants}),
     )
 }
 pub fn read_json(path: &Path) -> Result<Json> {

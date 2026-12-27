@@ -59,3 +59,10 @@ or a guarantee that every app is deployable.
   joined. The module API exposes these boundaries instead of inventing
   support. Full production account lifecycle, media services and paid
   integrations need explicit choices and separate review.
+
+Alias presets preserve user intent without duplicating canonical capabilities:
+temperature-converter starts in Celsius/Fahrenheit, number-sorter disables
+filtering, and to-do, notes, cart, survey, expense and poll aliases generate
+interactive variants using their underlying reusable functions. The mini-inventory,
+todo-api and blog-crud aliases generate separate functional backend bundles.
+These are named entry points to existing canonical modules, not additional IDs.

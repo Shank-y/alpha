@@ -17,7 +17,10 @@ async function until(fn){for(let i=0;i<80;i++){if(await fn())return;await new Pr
     theme:make("theme"),
     game:make("tic-tac-toe"),
     timer:make("stopwatch"),
-    rich:make("rich-text")
+    rich:make("rich-text"),
+    todo:make("todo-list"),
+    cart:make("cart-app"),
+    temp:make("temperature-converter")
   };
   const composition=path.join(dir,"composition.json");
   fs.writeFileSync(composition,JSON.stringify({title:"My composed page",modules:[{id:"calculator",config:{a:8,b:2,operation:"multiply"}},{id:"charts"},{id:"hero-section",config:{title:"My hero"}}]}));
@@ -44,8 +47,11 @@ async function until(fn){for(let i=0;i<80;i++){if(await fn())return;await new Pr
   await open(urls.game);await page.getByRole("button",{name:"Cell 1",exact:true}).click();await page.getByRole("button",{name:"Cell 1: X",exact:true}).waitFor();
   await open(urls.timer);await button("Start").click();await content("1 sec");await button("Pause").click();await content("1 sec");
   await open(urls.rich);await page.getByLabel("Text",{exact:true}).fill("Edited text");await button("Toggle bold").click();await content("Edited text");
+  await open(urls.todo);await page.getByLabel("New task",{exact:true}).fill("Review Alpha");await button("Add task").click();await button("Review Alpha").click();await content("Done: Review Alpha");
+  await open(urls.cart);await button("Add Notebook").click();await content("Total 20");await button("Add Notebook").click();await content("Total 40");
+  await open(urls.temp);await content("32");
   await open(pathToFileURL(html).href);await content("My composed page");await content("16");await content("My hero");
   assert.deepEqual(errors,[]);
-  console.log("Generated Alpha calculator, tabs, dialog, form, date, theme, tic-tac-toe, timer, editor and composed chart UI passed.");
+  console.log("Generated Alpha calculator, tabs, dialog, form, date, theme, tic-tac-toe, timer, editor, to-do, cart, temperature and composed chart UI passed.");
  }finally{if(browser)await browser.close();fs.rmSync(dir,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1});

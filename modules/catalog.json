@@ -695,7 +695,7 @@
     "implementation": {
       "kind": "logic",
       "function": "MOD_SORT_FILTER",
-      "source": "Function MOD_SORT_FILTER with data as Map returns Any\n    Let result is []\n    For each n in sort(data.values)\n        If n is at least data.minimum\n            Set result to append(result,n)\n    Return result\n",
+      "source": "Function MOD_SORT_FILTER with data as Map returns Any\n    Let result is []\n    For each n in sort(data.values)\n        If not data.filter_enabled or n is at least data.minimum\n            Set result to append(result,n)\n    Return result\n",
       "input": {
         "values": [
           3,
@@ -703,7 +703,8 @@
           4,
           2
         ],
-        "minimum": 2
+        "minimum": 2,
+        "filter_enabled": true
       },
       "expected": [
         2,
@@ -712,6 +713,11 @@
       ],
       "result_type": "list",
       "requirements": []
+    },
+    "presets": {
+      "number-sorter": {
+        "filter_enabled": false
+      }
     }
   },
   {
@@ -1635,6 +1641,58 @@
         ],
         "total": 60
       }
+    },
+    "variants": {
+      "cart-app": {
+        "kind": "app",
+        "source": "Program __MODULE_TITLE__\nFunction MOD_SHOPPING_CART with data as Map returns Any\n    Assert contains([\"add\",\"remove\",\"set\"],data.action) and data.item.qty is above 0 and data.item.price is at least 0,\"Invalid cart action\"\n    Let rows is []\n    Let found is false\n    For each row in data.cart\n        If row.sku is data.item.sku\n            Set found to true\n            Assert row.price is data.item.price,\"Price changed\"\n            If data.action is \"add\"\n                Set row.qty to row.qty plus data.item.qty\n                Set rows to append(rows,row)\n            Else if data.action is \"set\"\n                Set row.qty to data.item.qty\n                Set rows to append(rows,row)\n        Else\n            Set rows to append(rows,row)\n    If not found and data.action is \"add\"\n        Set rows to append(rows,data.item)\n    Let total is 0\n    For each row in rows\n        Set total to total plus row.qty times row.price\n    Return {\"items\":rows,\"total\":total}\n\nFunction MODULE_CONFIG returns Map\n    Return __MODULE_CONFIG__\nFunction APP_INIT returns Map\n    Return {\"items\":[],\"total\":0}\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Let selected is nothing\n    For each offer in MODULE_CONFIG().products\n        If offer.sku is event.value\n            Set selected to {\"sku\":offer.sku,\"price\":offer.price,\"qty\":1}\n    Assert selected is not nothing,\"Unknown product\"\n    Return MOD_SHOPPING_CART({\"cart\":state.items,\"item\":selected,\"action\":event.action})\nFunction APP_VIEW with state as Map returns Map\n    Let nodes is [{\"kind\":\"heading\",\"text\":__MODULE_TITLE__}]\n    For each item in MODULE_CONFIG().products\n        Set nodes to append(nodes,{\"kind\":\"button\",\"key\":\"add-\" plus item.sku,\"label\":\"Add \" plus item.name,\"action\":\"add\",\"payload\":item.sku})\n    For each item in state.items\n        Set nodes to append(nodes,{\"kind\":\"row\",\"children\":[{\"kind\":\"text\",\"text\":item.sku plus \" × \" plus text(item.qty)},{\"kind\":\"button\",\"key\":\"remove-\" plus item.sku,\"label\":\"Remove\",\"action\":\"remove\",\"payload\":item.sku}]})\n    Set nodes to append(nodes,{\"kind\":\"heading\",\"text\":\"Total \" plus text(state.total)})\n    Return {\"kind\":\"column\",\"children\":nodes,\"style\":{\"background\":\"__MODULE_BACKGROUND__\",\"color\":\"__MODULE_FOREGROUND__\",\"radius\":16,\"padding\":16,\"gap\":10}}\n",
+        "input": {
+          "products": [
+            {
+              "sku": "A",
+              "name": "Notebook",
+              "price": 20
+            },
+            {
+              "sku": "B",
+              "name": "Pen",
+              "price": 10
+            }
+          ]
+        },
+        "tests": [
+          {
+            "function": "APP_UPDATE",
+            "args": [
+              {
+                "items": [],
+                "total": 0
+              },
+              {
+                "action": "add",
+                "value": "A",
+                "key": "x",
+                "params": {},
+                "kind": "button"
+              }
+            ],
+            "subset": {
+              "total": 20,
+              "items": [
+                {
+                  "sku": "A",
+                  "price": 20,
+                  "qty": 1
+                }
+              ]
+            }
+          }
+        ],
+        "result_type": "interactive app",
+        "requirements": [
+          "Reuses the canonical Alpha function; browser state is local."
+        ]
+      }
     }
   },
   {
@@ -1815,6 +1873,43 @@
       "expected": {
         "rice": 9
       }
+    },
+    "variants": {
+      "mini-inventory": {
+        "kind": "bundle",
+        "source": "Program \"Stockroom demo backend\"\n\nFunction reply with code as Integer, content as Any returns Map\n    Return {\"status\":code,\"body\":content}\n\nFunction account with request as Map returns Map\n    Return reply(200,request.identity)\n\nFunction snapshot returns Map\n    Return {\"summary\":host_db_query(\"summary\",[])[0],\"products\":host_db_query(\"products\",[]),\"movements\":host_db_query(\"movements\",[])}\n\nFunction dashboard with request as Map returns Map\n    Return reply(200,snapshot())\n\nFunction valid_code with code as Text, bound as Integer returns Boolean\n    If length(code) is 0 or length(code) is above bound\n        Return false\n    For each letter in range(0,length(code))\n        If not contains(\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_\",code[letter])\n            Return false\n    Return true\n\nFunction add_product with request as Map returns Map\n    Let item is request.body\n    If not valid_code(item.sku,20) or length(item.name) is 0 or length(item.name) is above 80 or item.reorder is below 0 or item.reorder is above 1000000\n        Return reply(422,{\"message\":\"Use a 1-20 character SKU, name and valid reorder quantity.\"})\n    If host_db_execute(\"add_product\",[item.sku,item.name,item.reorder]) is not 1\n        Return reply(409,{\"message\":\"SKU already exists or demo product limit reached.\"})\n    Return reply(201,snapshot())\n\nFunction edit_product with request as Map returns Map\n    Let item is request.body\n    If not valid_code(item.sku,20) or length(item.name) is 0 or length(item.name) is above 80 or item.reorder is below 0 or item.reorder is above 1000000\n        Return reply(422,{\"message\":\"Enter a valid SKU, name and reorder level.\"})\n    If host_db_execute(\"update_product\",[item.sku,item.name,item.reorder]) is not 1\n        Return reply(404,{\"message\":\"Product not found.\"})\n    Return reply(200,snapshot())\n\nFunction movement with request as Map returns Map\n    Let item is request.body\n    If not valid_code(item.ref,40) or not valid_code(item.sku,20) or item.delta is 0 or item.delta is below -1000000 or item.delta is above 1000000\n        Return reply(422,{\"message\":\"Enter a unique reference, SKU and nonzero quantity.\"})\n    If length(host_db_query(\"one_reference\",[item.ref])) is above 0\n        Return reply(409,{\"message\":\"Movement reference already used.\"})\n    Let rows is host_db_query(\"one_product\",[item.sku])\n    If length(rows) is 0\n        Return reply(404,{\"message\":\"Product not found.\"})\n    If rows[0].qty plus item.delta is below 0 or rows[0].qty plus item.delta is above 1000000\n        Return reply(409,{\"message\":\"Stock quantity would exceed allowed bounds.\"})\n    Let result is host_db_transaction(\"movement\",[[item.delta,item.sku],[item.ref,item.sku,item.delta,request.identity.id]])\n    Return reply(201,snapshot())\n\nFunction report_rows returns List\n    Let rows is [[\"SKU\",\"Product\",\"On hand\",\"Reorder threshold\",\"Status\"]]\n    For each item in host_db_query(\"products\",[])\n        Let status is \"Healthy\"\n        If item.qty is at most item.reorder\n            Set status to \"Reorder\"\n        Set rows to append(rows,[item.sku,item.name,item.qty,item.reorder,status])\n    Return rows\n\nFunction report with request as Map returns Map\n    Return reply(200,{\"sheet\":\"Stock\",\"rows\":report_rows()})\n\nFunction csv_report with request as Map returns Map\n    Return reply(200,report_rows())\n\nFunction pdf_report with request as Map returns Map\n    Let report_text is \"STOCKROOM | Fictional inventory snapshot\\n\\nSKU | Product | On hand | Reorder | Status\\n\"\n    For each row in report_rows()\n        Set report_text to report_text plus text(row[0]) plus \" | \" plus text(row[1]) plus \" | \" plus text(row[2]) plus \" | \" plus text(row[3]) plus \" | \" plus text(row[4]) plus \"\\n\"\n    Return reply(200,report_text)\n",
+        "files": {
+          "client.alpha": "Program \"Stockroom | Alpha inventory\"\n\nFunction APP_INIT returns Map\n    Return {\"secret\":\"\",\"login_user\":\"manager\",\"role\":\"\",\"user\":\"\",\"pending\":\"\",\"message\":\"Sign in to the fictional demo.\",\"products\":[],\"movements\":[],\"summary\":{\"products\":0,\"units\":0,\"low\":0},\"tab\":\"overview\",\"sku\":\"\",\"name\":\"\",\"reorder\":\"10\",\"move_sku\":\"NB-101\",\"quantity\":\"1\",\"direction\":\"in\",\"reference\":\"\",\"query\":\"\",\"editing\":false}\n\nFunction number_field with value as Text returns Integer\n    Assert length(value) is above 0 and length(value) is at most 7, \"Enter a whole quantity.\"\n    For each index in range(0,length(value))\n        Assert contains(\"0123456789\",value[index]), \"Enter a whole quantity.\"\n    Return integer(value)\n\nFunction update_snapshot with state as Map,data as Map returns Map\n    Set state.products to data.products\n    Set state.movements to data.movements\n    Set state.summary to data.summary\n    Return state\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Choose event.action\n        When \"login_user\"\n            Set state.login_user to event.value\n        When \"credential\"\n            Set state.secret to event.value\n        When \"login\"\n            Set state.pending to \"login\"\n            Set state.message to \"Signing in...\"\n        When \"account\"\n            Set state.pending to \"account\"\n        When \"logout\"\n            Set state.pending to \"logout\"\n        When \"refresh\"\n            Set state.pending to \"dashboard\"\n        When \"tab\"\n            Set state.tab to event.value\n        When \"edit_start\"\n            Set state.editing to true\n            Set state.tab to \"products\"\n            Set state.sku to event.value.sku\n            Set state.name to event.value.name\n            Set state.reorder to text(event.value.reorder)\n        When \"edit_cancel\"\n            Set state.editing to false\n            Set state.sku to \"\"\n            Set state.name to \"\"\n            Set state.reorder to \"10\"\n        When \"sku\"\n            Set state.sku to event.value\n        When \"name\"\n            Set state.name to event.value\n        When \"reorder\"\n            Set state.reorder to event.value\n        When \"move_sku\"\n            Set state.move_sku to event.value\n        When \"quantity\"\n            Set state.quantity to event.value\n        When \"direction\"\n            Set state.direction to event.value\n        When \"reference\"\n            Set state.reference to event.value\n        When \"query\"\n            Set state.query to event.value\n        When \"add\"\n            Let parsed is try_invoke(function_ref(\"number_field\"),[state.reorder])\n            If not parsed.ok or state.sku is \"\" or state.name is \"\"\n                Set state.message to \"Enter SKU, product name and whole reorder quantity.\"\n            Else\n                Set state.pending to \"product\"\n                If state.editing\n                    Set state.pending to \"edit\"\n        When \"move\"\n            Let parsed is try_invoke(function_ref(\"number_field\"),[state.quantity])\n            If not parsed.ok or state.reference is \"\" or state.move_sku is \"\"\n                Set state.message to \"Enter a reference, SKU and positive whole quantity.\"\n            Else if parsed.value is 0\n                Set state.message to \"Quantity must be greater than zero.\"\n            Else\n                Set state.pending to \"movement\"\n        When \"report\"\n            Set state.pending to \"report\"\n        When \"pdf_report\"\n            Set state.pending to \"pdf_report\"\n        When \"csv_report\"\n            Set state.pending to \"csv_report\"\n        When \"result\"\n            Let operation is state.pending\n            Set state.pending to \"\"\n            Set state.secret to \"\"\n            If operation is \"logout\"\n                Return APP_INIT()\n            If event.value.status is 401\n                Set state to APP_INIT()\n                Set state.message to \"Not signed in or session expired. Try again.\"\n                Return state\n            If event.value.status is below 200 or event.value.status is at least 300\n                Set state.message to \"Request rejected. Check details, available stock and unique reference; refresh before retrying.\"\n                If event.value.body is not nothing\n                    Let hint is get(event.value.body,\"message\")\n                    If hint is not nothing\n                        Set state.message to \"Request rejected: \" plus hint\n                Return state\n            If operation is \"login\"\n                Set state.pending to \"account\"\n            Else if operation is \"account\"\n                Set state.role to event.value.body.role\n                Set state.user to event.value.body.id\n                Set state.pending to \"dashboard\"\n            Else if operation is \"report\" or operation is \"pdf_report\" or operation is \"csv_report\"\n                Set state.message to \"Downloaded \" plus event.value.body.filename\n            Else\n                Set state to update_snapshot(state,event.value.body)\n                Set state.message to \"Inventory is up to date.\"\n                If operation is \"movement\"\n                    Set state.reference to \"\"\n                    Set state.message to \"Stock movement recorded.\"\n                If operation is \"product\" or operation is \"edit\"\n                    Set state.editing to false\n                    Set state.sku to \"\"\n                    Set state.name to \"\"\n                    Set state.message to \"Product added.\"\n                    If operation is \"edit\"\n                        Set state.message to \"Product updated.\"\n        Otherwise\n            Fail \"Unknown action\"\n    Return state\n\nFunction label_text with content as Text returns Map\n    Return {\"kind\":\"text\",\"text\":content,\"style\":{\"color\":\"#40546A\",\"font_size\":13,\"font_weight\":600}}\n\nFunction title_text with content as Text returns Map\n    Return {\"kind\":\"heading\",\"level\":2,\"text\":content,\"style\":{\"font_size\":21,\"font_weight\":800,\"color\":\"#142B38\",\"margin\":0,\"compact\":{\"font_size\":17}}}\n\nFunction card with content as List returns Map\n    Return {\"kind\":\"column\",\"children\":content,\"style\":{\"background\":\"#FFFFFF\",\"color\":\"#142B38\",\"radius\":16,\"padding\":14,\"gap\":7,\"compact\":{\"padding\":10,\"gap\":5},\"border_color\":\"#DAE5E9\",\"border_width\":1,\"border_style\":\"solid\",\"shadow\":\"soft\"}}\n\nFunction metric with name as Text,value as Integer,detail as Text returns Map\n    Return card([label_text(name),{\"kind\":\"heading\",\"level\":2,\"text\":text(value),\"style\":{\"font_size\":30,\"font_weight\":800,\"color\":\"#0C5349\",\"margin\":0,\"compact\":{\"font_size\":23}}},{\"kind\":\"text\",\"text\":detail,\"style\":{\"font_size\":11,\"color\":\"#40546A\",\"margin\":0}}])\n\nFunction action_button with key_name as Text,caption as Text,action_name as Text,payload as Any,disabled as Boolean returns Map\n    Return {\"kind\":\"button\",\"key\":key_name,\"label\":caption,\"action\":action_name,\"payload\":payload,\"disabled\":disabled,\"style\":{\"background\":\"#0C5349\",\"color\":\"#FFFFFF\",\"radius\":10,\"padding\":10,\"font_weight\":700,\"border_width\":0}}\n\nFunction tab_button with current as Text, key_name as Text,caption as Text,busy as Boolean returns Map\n    Let node is action_button(key_name,caption,\"tab\",key_name,busy)\n    If current is not key_name\n        Set node.style.background to \"#DFEDEA\"\n        Set node.style.color to \"#174B40\"\n    Return node\n\nFunction field with key_name as Text,caption as Text,value as Text,typ as Text,disabled as Boolean returns Map\n    Return {\"kind\":\"input\",\"key\":key_name,\"label\":caption,\"action\":key_name,\"value\":value,\"input_type\":typ,\"disabled\":disabled,\"required\":true}\n\nFunction product_card with item as Map, can_edit as Boolean, busy as Boolean returns Map\n    Let status is \"In stock\"\n    Let color is \"#0C5349\"\n    If item.qty is at most item.reorder\n        Set status to \"Reorder\"\n        Set color to \"#934713\"\n    Let parts is [label_text(item.sku),title_text(item.name),{\"kind\":\"row\",\"children\":[{\"kind\":\"heading\",\"text\":text(item.qty) plus \" units\",\"style\":{\"font_size\":22,\"font_weight\":800,\"color\":color,\"margin\":0,\"compact\":{\"font_size\":19}}},label_text(status)]},label_text(\"Reorder level: \" plus text(item.reorder))]\n    If can_edit\n        Set parts to append(parts,action_button(\"edit-\" plus item.sku,\"Edit\",\"edit_start\",item,busy))\n    Return card(parts)\n\nFunction request_node with state as Map returns Map\n    Let payload is nothing\n    Choose state.pending\n        When \"login\"\n            Set payload to {\"user\":state.login_user,\"password\":state.secret}\n        When \"product\"\n            Set payload to {\"sku\":state.sku,\"name\":state.name,\"reorder\":number_field(state.reorder)}\n        When \"edit\"\n            Set payload to {\"sku\":state.sku,\"name\":state.name,\"reorder\":number_field(state.reorder)}\n        When \"movement\"\n            Let delta is number_field(state.quantity)\n            If state.direction is \"out\"\n                Set delta to 0 minus delta\n            Set payload to {\"ref\":state.reference,\"sku\":state.move_sku,\"delta\":delta}\n        When \"report\"\n            Set payload to {}\n        When \"pdf_report\"\n            Set payload to {}\n        When \"csv_report\"\n            Set payload to {}\n        Otherwise\n            Set payload to nothing\n    Return {\"kind\":\"request\",\"key\":\"request-\" plus state.pending,\"action\":\"result\",\"endpoint\":state.pending,\"payload\":payload}\n\nFunction APP_VIEW with state as Map returns Map\n    Let busy is state.pending is not \"\"\n    Let children is [{\"kind\":\"text\",\"text\":\"ALPHA LABS   /   FICTIONAL DEMO\",\"style\":{\"color\":\"#0C5349\",\"font_size\":12,\"font_weight\":800}},{\"kind\":\"heading\",\"level\":1,\"text\":\"Stockroom\",\"style\":{\"font_size\":38,\"font_weight\":800,\"color\":\"#142B38\",\"margin\":0,\"compact\":{\"font_size\":32}}},label_text(\"Know your stock. Move with confidence.\")]\n    If state.role is \"\"\n        Set children to append(children,card([title_text(\"Welcome back\"),label_text(\"Enter your local demo username and password. Manager can edit; observer can view.\"),{\"kind\":\"form\",\"key\":\"login_form\",\"label\":\"Sign in\",\"action\":\"login\",\"disabled\":busy,\"children\":[field(\"login_user\",\"Username\",state.login_user,\"text\",busy),field(\"credential\",\"Password\",state.secret,\"password\",busy),{\"kind\":\"submit\",\"key\":\"login_submit\",\"label\":\"Sign in\",\"disabled\":busy,\"style\":{\"background\":\"#0C5349\",\"color\":\"#FFFFFF\",\"radius\":10,\"font_weight\":700}}]}]))\n    Else\n        Set children to append(children,{\"kind\":\"row\",\"children\":[label_text(\"Signed in: \" plus state.user plus \" · \" plus state.role),action_button(\"refresh\",\"Refresh\",\"refresh\",nothing,busy),action_button(\"logout\",\"Sign out\",\"logout\",nothing,busy)]})\n        Set children to append(children,{\"kind\":\"section\",\"label\":\"Stock summary\",\"children\":[metric(\"Products\",state.summary.products,\"SKUs\"),metric(\"On hand\",state.summary.units,\"Units\"),metric(\"Low stock\",state.summary.low,\"Reorder\")],\"style\":{\"display\":\"grid\",\"columns\":3,\"gap\":10,\"compact\":{\"columns\":3,\"gap\":6}}})\n        Set children to append(children,{\"kind\":\"row\",\"children\":[tab_button(state.tab,\"overview\",\"Overview\",busy),tab_button(state.tab,\"products\",\"Products\",busy),tab_button(state.tab,\"history\",\"Activity\",busy),tab_button(state.tab,\"reports\",\"Reports\",busy)],\"style\":{\"display\":\"grid\",\"columns\":4,\"gap\":6,\"compact\":{\"columns\":2}}})\n        If state.tab is \"overview\" or state.tab is \"products\"\n            Let tiles is []\n            For each item in state.products\n                If state.query is \"\" or contains(item.name,state.query) or contains(item.sku,state.query)\n                    Set tiles to append(tiles,product_card(item,state.tab is \"products\" and state.role is \"admin\",busy))\n            Set children to append(children,title_text(\"Inventory\"))\n            Set children to append(children,field(\"query\",\"Search products\",state.query,\"search\",busy))\n            If length(tiles) is 0\n                Set children to append(children,label_text(\"No matching products.\"))\n            Set children to append(children,{\"kind\":\"column\",\"children\":tiles,\"style\":{\"display\":\"grid\",\"columns\":3,\"gap\":10,\"compact\":{\"columns\":2,\"gap\":8}}})\n        If state.tab is \"products\" and state.role is \"admin\"\n            Let form_title is \"Add product\"\n            Let submit_title is \"Add product\"\n            If state.editing\n                Set form_title to \"Edit product\"\n                Set submit_title to \"Save product\"\n            Set children to append(children,card([title_text(form_title),{\"kind\":\"form\",\"key\":\"product_form\",\"label\":\"New product\",\"action\":\"add\",\"disabled\":busy,\"children\":[field(\"sku\",\"SKU\",state.sku,\"text\",busy or state.editing),field(\"name\",\"Product name\",state.name,\"text\",busy),field(\"reorder\",\"Reorder threshold\",state.reorder,\"number\",busy),{\"kind\":\"submit\",\"key\":\"add_submit\",\"label\":submit_title,\"disabled\":busy}]}]))\n            If state.editing\n                Set children to append(children,action_button(\"cancel-edit\",\"Cancel edit\",\"edit_cancel\",nothing,busy))\n            Let options is []\n            For each item in state.products\n                Set options to append(options,{\"label\":item.name plus \" · \" plus item.sku,\"value\":item.sku})\n            Set children to append(children,card([title_text(\"Record stock movement\"),{\"kind\":\"form\",\"key\":\"movement_form\",\"label\":\"Stock movement\",\"action\":\"move\",\"disabled\":busy,\"children\":[{\"kind\":\"select\",\"key\":\"move_sku\",\"label\":\"Product\",\"action\":\"move_sku\",\"value\":state.move_sku,\"options\":options,\"disabled\":busy},{\"kind\":\"select\",\"key\":\"direction\",\"label\":\"Direction\",\"action\":\"direction\",\"value\":state.direction,\"options\":[{\"label\":\"Receive stock\",\"value\":\"in\"},{\"label\":\"Dispatch stock\",\"value\":\"out\"}],\"disabled\":busy},field(\"quantity\",\"Quantity\",state.quantity,\"number\",busy),field(\"reference\",\"Unique movement reference\",state.reference,\"text\",busy),{\"kind\":\"submit\",\"key\":\"move_submit\",\"label\":\"Record movement\",\"disabled\":busy}]}]))\n        If state.tab is \"history\"\n            Set children to append(children,title_text(\"Recent stock movements\"))\n            If length(state.movements) is 0\n                Set children to append(children,label_text(\"No movements yet.\"))\n            For each entry in state.movements\n                Set children to append(children,card([title_text(entry.sku plus \" · \" plus text(entry.delta)),label_text(entry.ref plus \" / \" plus entry.actor),label_text(entry.created)]))\n        If state.tab is \"reports\"\n            Set children to append(children,card([title_text(\"Excel inventory snapshot\"),label_text(\"Download current quantities as Excel, PDF or CSV. Manager only.\"),action_button(\"export\",\"Download Excel\",\"report\",nothing,busy or state.role is not \"admin\"),action_button(\"pdf-export\",\"Download PDF\",\"pdf_report\",nothing,busy or state.role is not \"admin\"),action_button(\"csv-export\",\"Download CSV\",\"csv_report\",nothing,busy or state.role is not \"admin\")]))\n    Set children to append(children,{\"kind\":\"status\",\"text\":state.message,\"status\":\"ready\",\"style\":{\"background\":\"#E5F3EF\",\"color\":\"#164B40\",\"padding\":12,\"radius\":10}})\n    If busy\n        Set children to append(children,request_node(state))\n    Return {\"kind\":\"column\",\"children\":children,\"style\":{\"background\":\"#F2F7F7\",\"color\":\"#142B38\",\"padding\":22,\"radius\":20,\"gap\":13,\"compact\":{\"padding\":10,\"gap\":8}}}\n",
+          "client.api.json": "{\n  \"endpoints\": {\n    \"login\": {\n      \"method\": \"POST\",\n      \"path\": \"/session/password\",\n      \"session\": \"password-login\"\n    },\n    \"logout\": {\n      \"method\": \"DELETE\",\n      \"path\": \"/session\",\n      \"session\": \"logout\"\n    },\n    \"account\": {\n      \"method\": \"GET\",\n      \"path\": \"/api/account\",\n      \"session\": \"authenticated\"\n    },\n    \"dashboard\": {\n      \"method\": \"GET\",\n      \"path\": \"/api/dashboard\",\n      \"session\": \"authenticated\"\n    },\n    \"product\": {\n      \"method\": \"POST\",\n      \"path\": \"/api/products\",\n      \"session\": \"authenticated\"\n    },\n    \"movement\": {\n      \"method\": \"POST\",\n      \"path\": \"/api/movements\",\n      \"session\": \"authenticated\"\n    },\n    \"report\": {\n      \"method\": \"POST\",\n      \"path\": \"/api/report\",\n      \"session\": \"authenticated\",\n      \"download\": \"xlsx\"\n    },\n    \"edit\": {\n      \"method\": \"POST\",\n      \"path\": \"/api/products/edit\",\n      \"session\": \"authenticated\"\n    },\n    \"pdf_report\": {\n      \"method\": \"POST\",\n      \"path\": \"/api/report-pdf\",\n      \"session\": \"authenticated\",\n      \"download\": \"pdf\"\n    },\n    \"csv_report\": {\n      \"method\": \"POST\",\n      \"path\": \"/api/report-csv\",\n      \"session\": \"authenticated\",\n      \"download\": \"csv\"\n    }\n  }\n}\n",
+          "server.alpha": "Program \"Stockroom demo backend\"\n\nFunction reply with code as Integer, content as Any returns Map\n    Return {\"status\":code,\"body\":content}\n\nFunction account with request as Map returns Map\n    Return reply(200,request.identity)\n\nFunction snapshot returns Map\n    Return {\"summary\":host_db_query(\"summary\",[])[0],\"products\":host_db_query(\"products\",[]),\"movements\":host_db_query(\"movements\",[])}\n\nFunction dashboard with request as Map returns Map\n    Return reply(200,snapshot())\n\nFunction valid_code with code as Text, bound as Integer returns Boolean\n    If length(code) is 0 or length(code) is above bound\n        Return false\n    For each letter in range(0,length(code))\n        If not contains(\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_\",code[letter])\n            Return false\n    Return true\n\nFunction add_product with request as Map returns Map\n    Let item is request.body\n    If not valid_code(item.sku,20) or length(item.name) is 0 or length(item.name) is above 80 or item.reorder is below 0 or item.reorder is above 1000000\n        Return reply(422,{\"message\":\"Use a 1-20 character SKU, name and valid reorder quantity.\"})\n    If host_db_execute(\"add_product\",[item.sku,item.name,item.reorder]) is not 1\n        Return reply(409,{\"message\":\"SKU already exists or demo product limit reached.\"})\n    Return reply(201,snapshot())\n\nFunction edit_product with request as Map returns Map\n    Let item is request.body\n    If not valid_code(item.sku,20) or length(item.name) is 0 or length(item.name) is above 80 or item.reorder is below 0 or item.reorder is above 1000000\n        Return reply(422,{\"message\":\"Enter a valid SKU, name and reorder level.\"})\n    If host_db_execute(\"update_product\",[item.sku,item.name,item.reorder]) is not 1\n        Return reply(404,{\"message\":\"Product not found.\"})\n    Return reply(200,snapshot())\n\nFunction movement with request as Map returns Map\n    Let item is request.body\n    If not valid_code(item.ref,40) or not valid_code(item.sku,20) or item.delta is 0 or item.delta is below -1000000 or item.delta is above 1000000\n        Return reply(422,{\"message\":\"Enter a unique reference, SKU and nonzero quantity.\"})\n    If length(host_db_query(\"one_reference\",[item.ref])) is above 0\n        Return reply(409,{\"message\":\"Movement reference already used.\"})\n    Let rows is host_db_query(\"one_product\",[item.sku])\n    If length(rows) is 0\n        Return reply(404,{\"message\":\"Product not found.\"})\n    If rows[0].qty plus item.delta is below 0 or rows[0].qty plus item.delta is above 1000000\n        Return reply(409,{\"message\":\"Stock quantity would exceed allowed bounds.\"})\n    Let result is host_db_transaction(\"movement\",[[item.delta,item.sku],[item.ref,item.sku,item.delta,request.identity.id]])\n    Return reply(201,snapshot())\n\nFunction report_rows returns List\n    Let rows is [[\"SKU\",\"Product\",\"On hand\",\"Reorder threshold\",\"Status\"]]\n    For each item in host_db_query(\"products\",[])\n        Let status is \"Healthy\"\n        If item.qty is at most item.reorder\n            Set status to \"Reorder\"\n        Set rows to append(rows,[item.sku,item.name,item.qty,item.reorder,status])\n    Return rows\n\nFunction report with request as Map returns Map\n    Return reply(200,{\"sheet\":\"Stock\",\"rows\":report_rows()})\n\nFunction csv_report with request as Map returns Map\n    Return reply(200,report_rows())\n\nFunction pdf_report with request as Map returns Map\n    Let report_text is \"STOCKROOM | Fictional inventory snapshot\\n\\nSKU | Product | On hand | Reorder | Status\\n\"\n    For each row in report_rows()\n        Set report_text to report_text plus text(row[0]) plus \" | \" plus text(row[1]) plus \" | \" plus text(row[2]) plus \" | \" plus text(row[3]) plus \" | \" plus text(row[4]) plus \"\\n\"\n    Return reply(200,report_text)\n",
+          "server.json": "{\n  \"routes\": [\n    {\n      \"method\": \"GET\",\n      \"path\": \"/api/account\",\n      \"handler\": \"account\",\n      \"roles\": [\n        \"admin\",\n        \"viewer\"\n      ]\n    },\n    {\n      \"method\": \"GET\",\n      \"path\": \"/api/dashboard\",\n      \"handler\": \"dashboard\",\n      \"roles\": [\n        \"admin\",\n        \"viewer\"\n      ],\n      \"host_policy\": \"host.json\"\n    },\n    {\n      \"method\": \"POST\",\n      \"path\": \"/api/products\",\n      \"handler\": \"add_product\",\n      \"roles\": [\n        \"admin\"\n      ],\n      \"body_schema\": {\n        \"record\": {\n          \"sku\": \"TEXT\",\n          \"name\": \"TEXT\",\n          \"reorder\": \"INTEGER\"\n        }\n      },\n      \"host_policy\": \"host.json\"\n    },\n    {\n      \"method\": \"POST\",\n      \"path\": \"/api/movements\",\n      \"handler\": \"movement\",\n      \"roles\": [\n        \"admin\"\n      ],\n      \"body_schema\": {\n        \"record\": {\n          \"ref\": \"TEXT\",\n          \"sku\": \"TEXT\",\n          \"delta\": \"INTEGER\"\n        }\n      },\n      \"host_policy\": \"host.json\"\n    },\n    {\n      \"method\": \"POST\",\n      \"path\": \"/api/report\",\n      \"handler\": \"report\",\n      \"roles\": [\n        \"admin\"\n      ],\n      \"body_schema\": {\n        \"record\": {}\n      },\n      \"host_policy\": \"host.json\",\n      \"download\": {\n        \"format\": \"xlsx\",\n        \"filename\": \"stock-report.xlsx\"\n      }\n    },\n    {\n      \"method\": \"POST\",\n      \"path\": \"/api/products/edit\",\n      \"handler\": \"edit_product\",\n      \"roles\": [\n        \"admin\"\n      ],\n      \"body_schema\": {\n        \"record\": {\n          \"sku\": \"TEXT\",\n          \"name\": \"TEXT\",\n          \"reorder\": \"INTEGER\"\n        }\n      },\n      \"host_policy\": \"host.json\"\n    },\n    {\n      \"method\": \"POST\",\n      \"path\": \"/api/report-pdf\",\n      \"handler\": \"pdf_report\",\n      \"roles\": [\n        \"admin\"\n      ],\n      \"body_schema\": {\n        \"record\": {}\n      },\n      \"host_policy\": \"host.json\",\n      \"download\": {\n        \"format\": \"pdf\",\n        \"filename\": \"stock-report.pdf\"\n      }\n    },\n    {\n      \"method\": \"POST\",\n      \"path\": \"/api/report-csv\",\n      \"handler\": \"csv_report\",\n      \"roles\": [\n        \"admin\"\n      ],\n      \"body_schema\": {\n        \"record\": {}\n      },\n      \"host_policy\": \"host.json\",\n      \"download\": {\n        \"format\": \"csv\",\n        \"filename\": \"stock-report.csv\"\n      }\n    }\n  ],\n  \"identities\": [\n    {\n      \"id\": \"manager\",\n      \"role\": \"admin\",\n      \"password_hash_env\": \"ALPHA_INVENTORY_MANAGER_HASH\"\n    },\n    {\n      \"id\": \"observer\",\n      \"role\": \"viewer\",\n      \"password_hash_env\": \"ALPHA_INVENTORY_VIEWER_HASH\"\n    }\n  ],\n  \"sessions\": {\n    \"ttl_seconds\": 3600,\n    \"max_sessions\": 32,\n    \"database\": \"sessions.sqlite\"\n  },\n  \"client_html\": \"inventory.html\",\n  \"max_body_bytes\": 8192,\n  \"concurrency\": 4,\n  \"timeout_ms\": 5000\n}\n",
+          "host.json": "{\n  \"migrations\": [\n    {\n      \"alias\": \"inventory-v1\",\n      \"path\": \"inventory.sqlite\",\n      \"statements\": [\n        \"CREATE TABLE products(sku TEXT PRIMARY KEY CHECK(length(sku) BETWEEN 1 AND 20), name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 80), qty INTEGER NOT NULL DEFAULT 0 CHECK(qty BETWEEN 0 AND 1000000), reorder INTEGER NOT NULL CHECK(reorder BETWEEN 0 AND 1000000))\",\n        \"CREATE TABLE movements(ref TEXT PRIMARY KEY CHECK(length(ref) BETWEEN 1 AND 40), sku TEXT NOT NULL REFERENCES products(sku), delta INTEGER NOT NULL CHECK(delta <> 0), actor TEXT NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)\",\n        \"CREATE INDEX movements_sku ON movements(sku)\"\n      ]\n    }\n  ],\n  \"database\": [\n    {\n      \"alias\": \"products\",\n      \"path\": \"inventory.sqlite\",\n      \"mode\": \"query\",\n      \"sql\": \"SELECT sku,name,qty,reorder FROM products ORDER BY sku LIMIT 100\"\n    },\n    {\n      \"alias\": \"movements\",\n      \"path\": \"inventory.sqlite\",\n      \"mode\": \"query\",\n      \"sql\": \"SELECT ref,sku,delta,actor,created FROM movements ORDER BY rowid DESC LIMIT 20\"\n    },\n    {\n      \"alias\": \"summary\",\n      \"path\": \"inventory.sqlite\",\n      \"mode\": \"query\",\n      \"sql\": \"SELECT COUNT(*) AS products,COALESCE(SUM(qty),0) AS units,COALESCE(SUM(CASE WHEN qty<=reorder THEN 1 ELSE 0 END),0) AS low FROM products\"\n    },\n    {\n      \"alias\": \"add_product\",\n      \"path\": \"inventory.sqlite\",\n      \"mode\": \"execute\",\n      \"sql\": \"INSERT INTO products(sku,name,reorder) SELECT ?1,?2,?3 WHERE (SELECT COUNT(*) FROM products)<100 ON CONFLICT(sku) DO NOTHING\"\n    },\n    {\n      \"alias\": \"seed\",\n      \"path\": \"inventory.sqlite\",\n      \"mode\": \"execute\",\n      \"sql\": \"INSERT INTO products(sku,name,qty,reorder) VALUES(?1,?2,?3,?4) ON CONFLICT(sku) DO NOTHING\"\n    },\n    {\n      \"alias\": \"update_product\",\n      \"path\": \"inventory.sqlite\",\n      \"mode\": \"execute\",\n      \"sql\": \"UPDATE products SET name=?2,reorder=?3 WHERE sku=?1\"\n    },\n    {\n      \"alias\": \"one_product\",\n      \"path\": \"inventory.sqlite\",\n      \"mode\": \"query\",\n      \"sql\": \"SELECT qty FROM products WHERE sku=?1\"\n    },\n    {\n      \"alias\": \"one_reference\",\n      \"path\": \"inventory.sqlite\",\n      \"mode\": \"query\",\n      \"sql\": \"SELECT ref FROM movements WHERE ref=?1\"\n    }\n  ],\n  \"transactions\": [\n    {\n      \"alias\": \"movement\",\n      \"path\": \"inventory.sqlite\",\n      \"steps\": [\n        {\n          \"sql\": \"UPDATE products SET qty=qty+?1 WHERE sku=?2 AND qty+?1 BETWEEN 0 AND 1000000\",\n          \"mode\": \"execute\",\n          \"expected_rows\": 1\n        },\n        {\n          \"sql\": \"INSERT INTO movements(ref,sku,delta,actor) VALUES(?1,?2,?3,?4)\",\n          \"mode\": \"execute\",\n          \"expected_rows\": 1\n        }\n      ]\n    }\n  ],\n  \"files\": [\n    {\n      \"alias\": \"excel\",\n      \"path\": \"stock-report.xlsx\",\n      \"mode\": \"create\"\n    }\n  ]\n}\n",
+          "seed.alpha": "Program \"Fictional Stockroom demo seed\"\nFor each item in [[\"NB-101\",\"Field notebook\",38,12],[\"MUG-204\",\"Ceramic mug\",6,10],[\"BAG-309\",\"Canvas tote\",24,8],[\"PEN-411\",\"Ink pen\",0,15],[\"CLIP-506\",\"Desk clip set\",57,10],[\"BOX-620\",\"Storage box\",17,6]]\n    Show host_db_execute(\"seed\",item)\n",
+          "README.md": "This is the existing tested Stockroom Alpha app. Create empty inventory.sqlite and sessions.sqlite in this new folder. Set ALPHA_INVENTORY_MANAGER_HASH and ALPHA_INVENTORY_VIEWER_HASH via alpha server hash-password (stdin). Run alpha database migrate host.json inventory-v1; alpha run seed.alpha --host-policy host.json; alpha app build core client.alpha PATH_TO_WASM inventory.html --api client.api.json; alpha server serve core server.alpha server.json 127.0.0.1:8765. Fictional local data only; no deployment."
+        },
+        "input": {},
+        "tests": [
+          {
+            "function": "reply",
+            "args": [
+              200,
+              {
+                "demo": true
+              }
+            ],
+            "expected": {
+              "status": 200,
+              "body": {
+                "demo": true
+              }
+            }
+          }
+        ],
+        "result_type": "full-stack project directory",
+        "requirements": [
+          "Actual previously verified Stockroom frontend, password sessions, SQLite, reports. Set explicit local credential hashes."
+        ]
+      }
     }
   },
   {
@@ -1950,6 +2045,79 @@
           "done": true
         }
       ]
+    },
+    "variants": {
+      "todo-list": {
+        "kind": "app",
+        "source": "Program __MODULE_TITLE__\nFunction MOD_TASK_MANAGER with data as Map returns Any\n    Let result is []\n    Let found is false\n    Assert contains([\"add\",\"toggle\",\"remove\"],data.action),\"Invalid action\"\n    For each item in data.tasks\n        If item.id is data.id\n            Set found to true\n            Assert data.action is not \"add\",\"Duplicate task\"\n            If data.action is \"toggle\"\n                Set item.done to not item.done\n                Set result to append(result,item)\n        Else\n            Set result to append(result,item)\n    If data.action is \"add\"\n        Assert length(trim(data.title)) is above 0,\"Task requires title\"\n        Set result to append(result,{\"id\":data.id,\"title\":data.title,\"done\":false})\n    Else\n        Assert found,\"Task missing\"\n    Return result\n\nFunction MODULE_CONFIG returns Map\n    Return __MODULE_CONFIG__\nFunction APP_INIT returns Map\n    Return {\"tasks\":MODULE_CONFIG().tasks,\"title\":\"\",\"next\":1,\"message\":\"\"}\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Choose event.action\n        When \"edit\"\n            Set state.title to event.value\n        When \"add\"\n            If length(trim(state.title)) is 0\n                Set state.message to \"Enter a task\"\n            Else\n                Set state.tasks to MOD_TASK_MANAGER({\"tasks\":state.tasks,\"id\":\"new-\" plus text(state.next),\"action\":\"add\",\"title\":trim(state.title)})\n                Set state.title to \"\"\n                Set state.next to state.next plus 1\n                Set state.message to \"Added\"\n        When \"toggle\"\n            Set state.tasks to MOD_TASK_MANAGER({\"tasks\":state.tasks,\"id\":event.value,\"action\":\"toggle\",\"title\":\"\"})\n        When \"remove\"\n            Set state.tasks to MOD_TASK_MANAGER({\"tasks\":state.tasks,\"id\":event.value,\"action\":\"remove\",\"title\":\"\"})\n        Otherwise\n            Fail \"Unknown action\"\n    Return state\nFunction APP_VIEW with state as Map returns Map\n    Let nodes is [{\"kind\":\"heading\",\"text\":__MODULE_TITLE__},{\"kind\":\"input\",\"key\":\"title\",\"label\":\"New task\",\"action\":\"edit\",\"value\":state.title},{\"kind\":\"button\",\"key\":\"add\",\"label\":\"Add task\",\"action\":\"add\"}]\n    For each item in state.tasks\n        Let caption is item.title\n        If item.done\n            Set caption to \"Done: \" plus caption\n        Set nodes to append(nodes,{\"kind\":\"row\",\"children\":[{\"kind\":\"button\",\"key\":\"toggle-\" plus item.id,\"label\":caption,\"action\":\"toggle\",\"payload\":item.id},{\"kind\":\"button\",\"key\":\"remove-\" plus item.id,\"label\":\"Remove\",\"action\":\"remove\",\"payload\":item.id}]})\n    Set nodes to append(nodes,{\"kind\":\"status\",\"text\":state.message})\n    Return {\"kind\":\"column\",\"children\":nodes,\"style\":{\"background\":\"__MODULE_BACKGROUND__\",\"color\":\"__MODULE_FOREGROUND__\",\"radius\":16,\"padding\":16,\"gap\":10}}\n",
+        "input": {
+          "tasks": [
+            {
+              "id": "starter",
+              "title": "Learn Alpha",
+              "done": false
+            }
+          ]
+        },
+        "tests": [
+          {
+            "function": "APP_UPDATE",
+            "args": [
+              {
+                "tasks": [],
+                "title": "Read",
+                "next": 1,
+                "message": ""
+              },
+              {
+                "action": "add",
+                "value": null,
+                "key": "x",
+                "params": {},
+                "kind": "button"
+              }
+            ],
+            "subset": {
+              "tasks": [
+                {
+                  "id": "new-1",
+                  "title": "Read",
+                  "done": false
+                }
+              ]
+            }
+          }
+        ],
+        "result_type": "interactive app",
+        "requirements": [
+          "Reuses the canonical Alpha function; browser state is local."
+        ]
+      },
+      "todo-api": {
+        "kind": "bundle",
+        "source": "Program \"Modular todo API\"\nFunction list_records with request as Map returns Map\n    Return {\"status\":200,\"body\":host_db_query(\"list\",[])}\nFunction save_record with request as Map returns Map\n    Let data is request.body\n    Assert length(data.id) is above 0 and length(data.title) is above 0,\"Missing fields\"\n    Let result is host_db_execute(\"save\",[data.id,data.title,data.status])\n    Return {\"status\":200,\"body\":{\"saved\":result}}\nFunction delete_record with request as Map returns Map\n    Return {\"status\":200,\"body\":{\"deleted\":host_db_execute(\"delete\",[request.body.id])}}\nFunction health_result returns Map\n    Return {\"status\":200,\"body\":\"todo ready\"}\n",
+        "input": {},
+        "files": {
+          "server.alpha": "Program \"Modular todo API\"\nFunction list_records with request as Map returns Map\n    Return {\"status\":200,\"body\":host_db_query(\"list\",[])}\nFunction save_record with request as Map returns Map\n    Let data is request.body\n    Assert length(data.id) is above 0 and length(data.title) is above 0,\"Missing fields\"\n    Let result is host_db_execute(\"save\",[data.id,data.title,data.status])\n    Return {\"status\":200,\"body\":{\"saved\":result}}\nFunction delete_record with request as Map returns Map\n    Return {\"status\":200,\"body\":{\"deleted\":host_db_execute(\"delete\",[request.body.id])}}\nFunction health_result returns Map\n    Return {\"status\":200,\"body\":\"todo ready\"}\n",
+          "server.json": "{\n  \"routes\": [\n    {\n      \"method\": \"GET\",\n      \"path\": \"/records\",\n      \"handler\": \"list_records\",\n      \"host_policy\": \"host.json\",\n      \"roles\": [\n        \"editor\"\n      ]\n    },\n    {\n      \"method\": \"POST\",\n      \"path\": \"/records\",\n      \"handler\": \"save_record\",\n      \"host_policy\": \"host.json\",\n      \"roles\": [\n        \"editor\"\n      ],\n      \"body_schema\": {\n        \"record\": {\n          \"id\": \"TEXT\",\n          \"title\": \"TEXT\",\n          \"status\": \"TEXT\"\n        }\n      }\n    },\n    {\n      \"method\": \"DELETE\",\n      \"path\": \"/records\",\n      \"handler\": \"delete_record\",\n      \"host_policy\": \"host.json\",\n      \"roles\": [\n        \"editor\"\n      ],\n      \"body_schema\": {\n        \"record\": {\n          \"id\": \"TEXT\"\n        }\n      }\n    }\n  ],\n  \"identities\": [\n    {\n      \"id\": \"editor\",\n      \"role\": \"editor\",\n      \"bearer_env\": \"ALPHA_MODULE_EDITOR_KEY\"\n    }\n  ]\n}",
+          "host.json": "{\n  \"migrations\": [\n    {\n      \"alias\": \"v1\",\n      \"path\": \"records.sqlite\",\n      \"statements\": [\n        \"CREATE TABLE module_todo(id TEXT PRIMARY KEY,title TEXT NOT NULL,status TEXT NOT NULL)\"\n      ]\n    }\n  ],\n  \"database\": [\n    {\n      \"alias\": \"list\",\n      \"path\": \"records.sqlite\",\n      \"mode\": \"query\",\n      \"sql\": \"SELECT id,title,status FROM module_todo ORDER BY id LIMIT 100\"\n    },\n    {\n      \"alias\": \"save\",\n      \"path\": \"records.sqlite\",\n      \"mode\": \"execute\",\n      \"sql\": \"INSERT INTO module_todo(id,title,status) VALUES(?1,?2,?3) ON CONFLICT(id) DO UPDATE SET title=excluded.title,status=excluded.status\"\n    },\n    {\n      \"alias\": \"delete\",\n      \"path\": \"records.sqlite\",\n      \"mode\": \"execute\",\n      \"sql\": \"DELETE FROM module_todo WHERE id=?1\"\n    }\n  ]\n}",
+          "README.md": "Create empty records.sqlite; alpha database migrate host.json v1. Configure an operator-owned ALPHA_MODULE_EDITOR_KEY; run alpha server serve core server.alpha server.json 127.0.0.1:8080. GET/POST/DELETE /records with explicit editor bearer. Data is persistent SQLite, no external service."
+        },
+        "tests": [
+          {
+            "function": "health_result",
+            "args": [],
+            "expected": {
+              "status": 200,
+              "body": "todo ready"
+            }
+          }
+        ],
+        "result_type": "persistent local API",
+        "requirements": [
+          "Actual named SQLite statements, explicit editor credential and local server."
+        ]
+      }
     }
   },
   {
@@ -1987,6 +2155,52 @@
           "text": "updated"
         }
       ]
+    },
+    "variants": {
+      "note-app": {
+        "kind": "app",
+        "source": "Program __MODULE_TITLE__\nFunction MOD_NOTES with data as Map returns Any\n    Assert contains([\"save\",\"remove\"],data.action),\"Invalid note action\"\n    Assert length(data.body) is at most 8000,\"Note too large\"\n    Let rows is []\n    Let found is false\n    For each row in data.notes\n        If row.id is data.id\n            Set found to true\n            If data.action is \"save\"\n                Set rows to append(rows,{\"id\":data.id,\"text\":data.body})\n        Else\n            Set rows to append(rows,row)\n    If data.action is \"save\" and not found\n        Set rows to append(rows,{\"id\":data.id,\"text\":data.body})\n    Return rows\n\nFunction MODULE_CONFIG returns Map\n    Return __MODULE_CONFIG__\nFunction APP_INIT returns Map\n    Return {\"notes\":MODULE_CONFIG().notes,\"id\":\"starter\",\"body\":\"\",\"message\":\"\"}\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Choose event.action\n        When \"id\"\n            Set state.id to event.value\n        When \"edit\"\n            Set state.body to event.value\n        When \"save\"\n            Assert length(trim(state.id)) is above 0,\"Enter note ID\"\n            Set state.notes to MOD_NOTES({\"notes\":state.notes,\"id\":state.id,\"body\":state.body,\"action\":\"save\"})\n            Set state.message to \"Saved\"\n        When \"remove\"\n            Set state.notes to MOD_NOTES({\"notes\":state.notes,\"id\":event.value,\"body\":\"\",\"action\":\"remove\"})\n        Otherwise\n            Fail \"Unknown action\"\n    Return state\nFunction APP_VIEW with state as Map returns Map\n    Let nodes is [{\"kind\":\"heading\",\"text\":__MODULE_TITLE__},{\"kind\":\"input\",\"key\":\"id\",\"label\":\"Note ID\",\"action\":\"id\",\"value\":state.id},{\"kind\":\"input\",\"key\":\"body\",\"label\":\"Note content\",\"action\":\"edit\",\"input_type\":\"textarea\",\"value\":state.body},{\"kind\":\"button\",\"key\":\"save\",\"label\":\"Save note\",\"action\":\"save\"}]\n    For each note in state.notes\n        Set nodes to append(nodes,{\"kind\":\"text\",\"text\":note.id plus \": \" plus note.text})\n        Set nodes to append(nodes,{\"kind\":\"button\",\"key\":\"remove-\" plus note.id,\"label\":\"Delete \" plus note.id,\"action\":\"remove\",\"payload\":note.id})\n    Set nodes to append(nodes,{\"kind\":\"status\",\"text\":state.message})\n    Return {\"kind\":\"column\",\"children\":nodes,\"style\":{\"background\":\"__MODULE_BACKGROUND__\",\"color\":\"__MODULE_FOREGROUND__\",\"radius\":16,\"padding\":16,\"gap\":10}}\n",
+        "input": {
+          "notes": [
+            {
+              "id": "starter",
+              "text": "Write something"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "function": "APP_UPDATE",
+            "args": [
+              {
+                "notes": [],
+                "id": "one",
+                "body": "Hi",
+                "message": ""
+              },
+              {
+                "action": "save",
+                "value": null,
+                "key": "x",
+                "params": {},
+                "kind": "button"
+              }
+            ],
+            "subset": {
+              "notes": [
+                {
+                  "id": "one",
+                  "text": "Hi"
+                }
+              ]
+            }
+          }
+        ],
+        "result_type": "interactive app",
+        "requirements": [
+          "Reuses the canonical Alpha function; browser state is local."
+        ]
+      }
     }
   },
   {
@@ -2170,6 +2384,52 @@
           "Travel": 30
         }
       }
+    },
+    "variants": {
+      "expense-app": {
+        "kind": "app",
+        "source": "Program __MODULE_TITLE__\nFunction MOD_EXPENSE_TRACKER with data as Map returns Any\n    Let totals is {}\n    Let total is 0\n    For each row in data.expenses\n        Assert row.amount is at least 0,\"Negative expense\"\n        Set total to total plus row.amount\n        Set totals[row.category] to (get(totals,row.category) or default 0) plus row.amount\n    Return {\"total\":total,\"categories\":totals}\n\nFunction MODULE_CONFIG returns Map\n    Return __MODULE_CONFIG__\nFunction APP_INIT returns Map\n    Return {\"expenses\":MODULE_CONFIG().expenses,\"category\":\"Food\",\"amount\":\"0\",\"message\":\"\"}\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Choose event.action\n        When \"category\"\n            Set state.category to event.value\n        When \"amount\"\n            Set state.amount to event.value\n        When \"add\"\n            Let amount_text is state.amount\n            If length(amount_text) is 0 or length(amount_text) is above 10\n                Set state.message to \"Invalid amount\"\n                Return state\n            For each c in amount_text\n                If not contains(\"0123456789\",c)\n                    Set state.message to \"Enter whole units\"\n                    Return state\n            Set state.expenses to append(state.expenses,{\"category\":state.category,\"amount\":integer(amount_text)})\n            Set state.message to \"Added\"\n        Otherwise\n            Fail \"Unknown action\"\n    Return state\nFunction APP_VIEW with state as Map returns Map\n    Let totals is MOD_EXPENSE_TRACKER({\"expenses\":state.expenses})\n    Let nodes is [{\"kind\":\"heading\",\"text\":__MODULE_TITLE__},{\"kind\":\"input\",\"key\":\"category\",\"label\":\"Category\",\"action\":\"category\",\"value\":state.category},{\"kind\":\"input\",\"key\":\"amount\",\"label\":\"Amount\",\"action\":\"amount\",\"value\":state.amount},{\"kind\":\"button\",\"key\":\"add\",\"label\":\"Add expense\",\"action\":\"add\"},{\"kind\":\"heading\",\"text\":\"Total \" plus text(totals.total)},{\"kind\":\"text\",\"text\":text(totals.categories)}]\n    Return {\"kind\":\"column\",\"children\":nodes,\"style\":{\"background\":\"__MODULE_BACKGROUND__\",\"color\":\"__MODULE_FOREGROUND__\",\"radius\":16,\"padding\":16,\"gap\":10}}\n",
+        "input": {
+          "expenses": [
+            {
+              "category": "Food",
+              "amount": 20
+            }
+          ]
+        },
+        "tests": [
+          {
+            "function": "APP_UPDATE",
+            "args": [
+              {
+                "expenses": [],
+                "category": "Food",
+                "amount": "15",
+                "message": ""
+              },
+              {
+                "action": "add",
+                "value": null,
+                "key": "x",
+                "params": {},
+                "kind": "button"
+              }
+            ],
+            "subset": {
+              "expenses": [
+                {
+                  "category": "Food",
+                  "amount": 15
+                }
+              ]
+            }
+          }
+        ],
+        "result_type": "interactive app",
+        "requirements": [
+          "Reuses the canonical Alpha function; browser state is local."
+        ]
+      }
     }
   },
   {
@@ -2242,6 +2502,90 @@
       "expected": {
         "A": 2,
         "B": 1
+      }
+    },
+    "variants": {
+      "survey-page": {
+        "kind": "app",
+        "source": "Program __MODULE_TITLE__\nFunction MOD_SURVEY with data as Map returns Any\n    Let totals is {}\n    For each option in data.options\n        Set totals[option] to 0\n    For each choice in data.answers\n        Assert contains(totals,choice),\"Invalid option\"\n        Set totals[choice] to totals[choice] plus 1\n    Return totals\n\nFunction MODULE_CONFIG returns Map\n    Return __MODULE_CONFIG__\nFunction APP_INIT returns Map\n    Return {\"answers\":[],\"counts\":MOD_SURVEY({\"options\":MODULE_CONFIG().options,\"answers\":[]})}\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Set state.answers to append(state.answers,event.value)\n    Set state.counts to MOD_SURVEY({\"options\":MODULE_CONFIG().options,\"answers\":state.answers})\n    Return state\nFunction APP_VIEW with state as Map returns Map\n    Let nodes is [{\"kind\":\"heading\",\"text\":__MODULE_TITLE__}]\n    For each i in range(0,length(MODULE_CONFIG().options))\n        Let option is MODULE_CONFIG().options[i]\n        Set nodes to append(nodes,{\"kind\":\"button\",\"key\":\"option-\" plus text(i),\"label\":option,\"action\":\"vote\",\"payload\":option})\n        Set nodes to append(nodes,{\"kind\":\"text\",\"text\":option plus \": \" plus text(state.counts[option])})\n    Return {\"kind\":\"column\",\"children\":nodes,\"style\":{\"background\":\"__MODULE_BACKGROUND__\",\"color\":\"__MODULE_FOREGROUND__\",\"radius\":16,\"padding\":16,\"gap\":10}}\n",
+        "input": {
+          "options": [
+            "Option A",
+            "Option B"
+          ]
+        },
+        "tests": [
+          {
+            "function": "APP_UPDATE",
+            "args": [
+              {
+                "answers": [],
+                "counts": {
+                  "Option A": 0,
+                  "Option B": 0
+                }
+              },
+              {
+                "action": "vote",
+                "value": "Option A",
+                "key": "x",
+                "params": {},
+                "kind": "button"
+              }
+            ],
+            "subset": {
+              "counts": {
+                "Option A": 1,
+                "Option B": 0
+              }
+            }
+          }
+        ],
+        "result_type": "interactive app",
+        "requirements": [
+          "Reuses the canonical Alpha function; browser state is local."
+        ]
+      },
+      "poll-app": {
+        "kind": "app",
+        "source": "Program __MODULE_TITLE__\nFunction MOD_SURVEY with data as Map returns Any\n    Let totals is {}\n    For each option in data.options\n        Set totals[option] to 0\n    For each choice in data.answers\n        Assert contains(totals,choice),\"Invalid option\"\n        Set totals[choice] to totals[choice] plus 1\n    Return totals\n\nFunction MODULE_CONFIG returns Map\n    Return __MODULE_CONFIG__\nFunction APP_INIT returns Map\n    Return {\"answers\":[],\"counts\":MOD_SURVEY({\"options\":MODULE_CONFIG().options,\"answers\":[]})}\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Set state.answers to append(state.answers,event.value)\n    Set state.counts to MOD_SURVEY({\"options\":MODULE_CONFIG().options,\"answers\":state.answers})\n    Return state\nFunction APP_VIEW with state as Map returns Map\n    Let nodes is [{\"kind\":\"heading\",\"text\":__MODULE_TITLE__}]\n    For each i in range(0,length(MODULE_CONFIG().options))\n        Let option is MODULE_CONFIG().options[i]\n        Set nodes to append(nodes,{\"kind\":\"button\",\"key\":\"option-\" plus text(i),\"label\":option,\"action\":\"vote\",\"payload\":option})\n        Set nodes to append(nodes,{\"kind\":\"text\",\"text\":option plus \": \" plus text(state.counts[option])})\n    Return {\"kind\":\"column\",\"children\":nodes,\"style\":{\"background\":\"__MODULE_BACKGROUND__\",\"color\":\"__MODULE_FOREGROUND__\",\"radius\":16,\"padding\":16,\"gap\":10}}\n",
+        "input": {
+          "options": [
+            "Option A",
+            "Option B"
+          ]
+        },
+        "tests": [
+          {
+            "function": "APP_UPDATE",
+            "args": [
+              {
+                "answers": [],
+                "counts": {
+                  "Option A": 0,
+                  "Option B": 0
+                }
+              },
+              {
+                "action": "vote",
+                "value": "Option A",
+                "key": "x",
+                "params": {},
+                "kind": "button"
+              }
+            ],
+            "subset": {
+              "counts": {
+                "Option A": 1,
+                "Option B": 0
+              }
+            }
+          }
+        ],
+        "result_type": "interactive app",
+        "requirements": [
+          "Reuses the canonical Alpha function; browser state is local."
+        ]
       }
     }
   },
@@ -2701,6 +3045,33 @@
       },
       "result_type": "NoneType",
       "requirements": []
+    },
+    "variants": {
+      "blog-crud": {
+        "kind": "bundle",
+        "source": "Program \"Modular blog API\"\nFunction list_records with request as Map returns Map\n    Return {\"status\":200,\"body\":host_db_query(\"list\",[])}\nFunction save_record with request as Map returns Map\n    Let data is request.body\n    Assert length(data.id) is above 0 and length(data.title) is above 0,\"Missing fields\"\n    Let result is host_db_execute(\"save\",[data.id,data.title,data.body])\n    Return {\"status\":200,\"body\":{\"saved\":result}}\nFunction delete_record with request as Map returns Map\n    Return {\"status\":200,\"body\":{\"deleted\":host_db_execute(\"delete\",[request.body.id])}}\nFunction health_result returns Map\n    Return {\"status\":200,\"body\":\"blog ready\"}\n",
+        "input": {},
+        "files": {
+          "server.alpha": "Program \"Modular blog API\"\nFunction list_records with request as Map returns Map\n    Return {\"status\":200,\"body\":host_db_query(\"list\",[])}\nFunction save_record with request as Map returns Map\n    Let data is request.body\n    Assert length(data.id) is above 0 and length(data.title) is above 0,\"Missing fields\"\n    Let result is host_db_execute(\"save\",[data.id,data.title,data.body])\n    Return {\"status\":200,\"body\":{\"saved\":result}}\nFunction delete_record with request as Map returns Map\n    Return {\"status\":200,\"body\":{\"deleted\":host_db_execute(\"delete\",[request.body.id])}}\nFunction health_result returns Map\n    Return {\"status\":200,\"body\":\"blog ready\"}\n",
+          "server.json": "{\n  \"routes\": [\n    {\n      \"method\": \"GET\",\n      \"path\": \"/records\",\n      \"handler\": \"list_records\",\n      \"host_policy\": \"host.json\",\n      \"roles\": [\n        \"editor\"\n      ]\n    },\n    {\n      \"method\": \"POST\",\n      \"path\": \"/records\",\n      \"handler\": \"save_record\",\n      \"host_policy\": \"host.json\",\n      \"roles\": [\n        \"editor\"\n      ],\n      \"body_schema\": {\n        \"record\": {\n          \"id\": \"TEXT\",\n          \"title\": \"TEXT\",\n          \"body\": \"TEXT\"\n        }\n      }\n    },\n    {\n      \"method\": \"DELETE\",\n      \"path\": \"/records\",\n      \"handler\": \"delete_record\",\n      \"host_policy\": \"host.json\",\n      \"roles\": [\n        \"editor\"\n      ],\n      \"body_schema\": {\n        \"record\": {\n          \"id\": \"TEXT\"\n        }\n      }\n    }\n  ],\n  \"identities\": [\n    {\n      \"id\": \"editor\",\n      \"role\": \"editor\",\n      \"bearer_env\": \"ALPHA_MODULE_EDITOR_KEY\"\n    }\n  ]\n}",
+          "host.json": "{\n  \"migrations\": [\n    {\n      \"alias\": \"v1\",\n      \"path\": \"records.sqlite\",\n      \"statements\": [\n        \"CREATE TABLE module_blog(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL)\"\n      ]\n    }\n  ],\n  \"database\": [\n    {\n      \"alias\": \"list\",\n      \"path\": \"records.sqlite\",\n      \"mode\": \"query\",\n      \"sql\": \"SELECT id,title,body FROM module_blog ORDER BY id LIMIT 100\"\n    },\n    {\n      \"alias\": \"save\",\n      \"path\": \"records.sqlite\",\n      \"mode\": \"execute\",\n      \"sql\": \"INSERT INTO module_blog(id,title,body) VALUES(?1,?2,?3) ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body\"\n    },\n    {\n      \"alias\": \"delete\",\n      \"path\": \"records.sqlite\",\n      \"mode\": \"execute\",\n      \"sql\": \"DELETE FROM module_blog WHERE id=?1\"\n    }\n  ]\n}",
+          "README.md": "Create empty records.sqlite; alpha database migrate host.json v1. Configure an operator-owned ALPHA_MODULE_EDITOR_KEY; run alpha server serve core server.alpha server.json 127.0.0.1:8080. GET/POST/DELETE /records with explicit editor bearer. Data is persistent SQLite, no external service."
+        },
+        "tests": [
+          {
+            "function": "health_result",
+            "args": [],
+            "expected": {
+              "status": 200,
+              "body": "blog ready"
+            }
+          }
+        ],
+        "result_type": "persistent local API",
+        "requirements": [
+          "Actual named SQLite statements, explicit editor credential and local server."
+        ]
+      }
     }
   },
   {
@@ -3092,6 +3463,18 @@
       "result_type": "int",
       "requirements": [],
       "preferred": "app"
+    },
+    "presets": {
+      "temperature-converter": {
+        "value": 0,
+        "from_unit": "C",
+        "to_unit": "F"
+      },
+      "length-weight-converter": {
+        "value": 100,
+        "from_unit": "cm",
+        "to_unit": "m"
+      }
     }
   },
   {

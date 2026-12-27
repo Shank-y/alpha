@@ -112,3 +112,47 @@ fn actual_permissioned_module_formats_and_excel() {
     .is_err());
     std::fs::remove_dir_all(p).unwrap();
 }
+
+#[cfg(feature = "server")]
+#[test]
+fn generated_projects_run_real_tests_and_inventory_bundle_is_complete() {
+    let root = std::env::temp_dir().join(format!("alpha-module-project-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir(&root).unwrap();
+    let scaffold = root.join("tests");
+    modules::create("test-scaffold", &scaffold, &json!({}), None, "light", false).unwrap();
+    let alpha = env!("CARGO_BIN_EXE_alpha");
+    for command in ["lock", "test"] {
+        let out = std::process::Command::new(alpha)
+            .args(["project", command, "alpha.project"])
+            .current_dir(&scaffold)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    let inventory = root.join("inventory");
+    modules::create(
+        "mini-inventory",
+        &inventory,
+        &json!({}),
+        None,
+        "light",
+        false,
+    )
+    .unwrap();
+    for file in [
+        "client.alpha",
+        "server.alpha",
+        "client.api.json",
+        "server.json",
+        "host.json",
+        "seed.alpha",
+    ] {
+        assert!(inventory.join(file).is_file());
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
