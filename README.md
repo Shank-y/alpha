@@ -15,6 +15,16 @@ Function factorial with n
 Show factorial(6)
 ```
 
+## Ready-made modules
+
+This development branch includes a 168-entry [module catalog](modules/README.md).
+Use alpha module search calculator, alpha module inspect calculator, and
+alpha module create calculator calculator.alpha to select prewritten Alpha
+logic and a configurable browser app without regenerating it. Project
+bundles use a new directory; host adapters remain explicitly permissioned.
+Use alpha module check for executable fixture validation. Token savings
+remain an open benchmark, not a proven claim.
+
 ## Start here: try Alpha with your AI
 
 **Alpha v0.15 is a developer preview.** Anyone can try it for free from this

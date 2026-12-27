@@ -89,3 +89,17 @@ Read [Phase 1 foundation](docs/phase1-foundation.md) for typed schemas, results,
 
 ## Developer preview tools (v0.13)
 Use alpha ai plan QUERY to retrieve a bounded list of exact catalog addresses, then inspect only the required contracts. Use alpha ide complete|definition SOURCE NAME, alpha ide lint SOURCE, and alpha format SOURCE NEW_FILE for checked editing. The local alpha preview SOURCE WASM LOOPBACK_BIND requires server,browser features; alpha app audit FORMAT INPUT checks the initial view, not full accessibility compliance. Package installation requires a trusted SHA-256 pin. Benchmark reports are deterministic task correctness and local runtime measurements; do not claim AI token savings unless actual caller-provided usage reports are available.
+
+## Ready-made reusable modules
+
+Before writing an application from scratch, use alpha module search QUERY or
+alpha ai browse MODULE, then alpha module inspect MODULE.EXACT_ID. The 168
+canonical modules include pre-authored logic, interactive apps, view components,
+permissioned host adapters, and multi-file project bundles. Generation selects
+stored Alpha source, not an AI call. Use alpha module create ID NEW_OUTPUT
+with optional --config JSON, --title TITLE and --theme light|dark where
+supported. A bundle target is a new directory; a single-source module target
+is an Alpha source file. Use compose manifests for ready logic/view modules;
+standalone app state or external host permissions are not silently merged.
+See modules/README.md. Explicitly distinguish a provider contract tested on
+fictional fixtures from a live integration.

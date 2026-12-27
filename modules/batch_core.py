@@ -10,7 +10,7 @@ def add(name,config,expected,body,preferred=False):
     i={'kind':'logic','function':fn,'source':source,'input':config,'expected':expected,'result_type':type(expected).__name__,'requirements':[]}
     if preferred:i['preferred']='app'
     index[name]['implementation']=i
-add("calculator",{"a":12,"b":3,"operation":"divide"},4,'''
+add("calculator",{"a":12.0,"b":3.0,"operation":"divide"},4,'''
 Choose data.operation
     When "add"
         Return data.a plus data.b
@@ -377,5 +377,6 @@ For each row in data.rows
         Set clean to append(clean,item)
 Return clean
 ''')
+index["calculator"]["implementation"]["choices"]={"operation":["add","subtract","multiply","divide","power"]}
 p.write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n")
 print(sum(r["implementation"] is not None for r in rows),"implemented")

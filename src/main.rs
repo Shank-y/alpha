@@ -433,7 +433,7 @@ fn run_modules(args: &[&str]) -> CliResult {
                     _=>return Err("unknown module option".into()),
                 }
             }
-            modules::write_new(Path::new(out),&modules::generate(id,&cfg,title,theme,app)?)?;
+            modules::create(id,Path::new(out),&cfg,title,theme,app)?;
             println!("Created Alpha module: {out}");
         }
         _=>return Err("use alpha module list|search QUERY|inspect ID|source ID|check|create ID OUTPUT [--config JSON --title TITLE --theme light|dark --app]|compose MANIFEST OUTPUT".into())

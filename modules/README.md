@@ -34,3 +34,28 @@ views. AI may look up an exact module ID and use the pre-authored code rather
 than regenerating the whole application. Real AI token savings must still be
 measured. This is a developer-preview module system, not production security
 or a guarantee that every app is deployable.
+
+## Entry types and verification
+
+- Logic/view modules provide actual Alpha functions with typed sample
+  configuration and expected runtime results. Interactive scalar forms are
+  created from those functions; structured lists/maps can be customized in
+  the JSON configuration. Standalone browser apps have pre-authored event
+  handlers, and a title/theme or explicitly supported fields can be changed.
+- Host modules execute the actual Alpha host builtin or exact versioned
+  extension alias; without a caller permission policy they fail. All 21
+  have checked request/response fixtures; local CSV, text-file and XLSX
+  recipes also exercise the actual file/format adapter. OAuth, account
+  enrollment, MFA, password reset, email, payment and remote APIs require
+  a trusted configured provider. They do not silently simulate successful
+  live actions. Never put real passwords, codes or keys in generated source.
+- Multi-file bundles create a new directory, for example
+  alpha module create login my-login. Follow its README; Alpha's existing
+  real server auth/role/session runtime implements the backend. Other bundles
+  prepare upload endpoints, migrations, HTTP APIs, PDF downloads, project tests
+  and a cloud-container recipe. Selecting a deployment bundle does not deploy.
+- Composition combines ready logic and view modules into one generated
+  page; independent stateful apps or host policies are not arbitrarily
+  joined. The module API exposes these boundaries instead of inventing
+  support. Full production account lifecycle, media services and paid
+  integrations need explicit choices and separate review.

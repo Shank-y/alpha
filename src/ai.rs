@@ -15,6 +15,27 @@ pub struct Node {
 }
 const NODES: &[Node] = &[
     Node { id: "ALPHA", parent: "", title: "Alpha capabilities", description: "Choose core logic, reusable libraries, controlled host operations, static web, interactive apps, or recipes." },
+    Node { id: "MODULE", parent: "ALPHA", title: "Ready-made modules", description: "Select a tested reusable function, interactive app or permissioned project bundle by stable ID; customize configuration without regenerating its logic." },
+    Node { id: "MODULE.GROUP.LAYOUT", parent: "MODULE", title: "Layout", description: "Reusable module catalog: layout." },
+    Node { id: "MODULE.GROUP.INTERACTION", parent: "MODULE", title: "Interaction", description: "Reusable module catalog: interaction." },
+    Node { id: "MODULE.GROUP.IDENTITY", parent: "MODULE", title: "Identity", description: "Reusable module catalog: identity." },
+    Node { id: "MODULE.GROUP.BACKEND", parent: "MODULE", title: "Backend", description: "Reusable module catalog: backend." },
+    Node { id: "MODULE.GROUP.COMMERCE", parent: "MODULE", title: "Commerce", description: "Reusable module catalog: commerce." },
+    Node { id: "MODULE.GROUP.BUSINESS", parent: "MODULE", title: "Business", description: "Reusable module catalog: business." },
+    Node { id: "MODULE.GROUP.REPORTING", parent: "MODULE", title: "Reporting", description: "Reusable module catalog: reporting." },
+    Node { id: "MODULE.GROUP.CONTENT", parent: "MODULE", title: "Content", description: "Reusable module catalog: content." },
+    Node { id: "MODULE.GROUP.UTILITIES", parent: "MODULE", title: "Utilities", description: "Reusable module catalog: utilities." },
+    Node { id: "MODULE.GROUP.RELIABILITY", parent: "MODULE", title: "Reliability", description: "Reusable module catalog: reliability." },
+    Node { id: "MODULE.GROUP.FUNDAMENTALS", parent: "MODULE", title: "Fundamentals", description: "Reusable module catalog: fundamentals." },
+    Node { id: "MODULE.GROUP.CALCULATIONS", parent: "MODULE", title: "Calculations", description: "Reusable module catalog: calculations." },
+    Node { id: "MODULE.GROUP.TEXT", parent: "MODULE", title: "Text", description: "Reusable module catalog: text." },
+    Node { id: "MODULE.GROUP.DATA", parent: "MODULE", title: "Data", description: "Reusable module catalog: data." },
+    Node { id: "MODULE.GROUP.WEBSITES", parent: "MODULE", title: "Websites", description: "Reusable module catalog: websites." },
+    Node { id: "MODULE.GROUP.INTERFACE", parent: "MODULE", title: "Interface", description: "Reusable module catalog: interface." },
+    Node { id: "MODULE.GROUP.GAMES", parent: "MODULE", title: "Games", description: "Reusable module catalog: games." },
+    Node { id: "MODULE.GROUP.PRODUCTIVITY", parent: "MODULE", title: "Productivity", description: "Reusable module catalog: productivity." },
+    Node { id: "MODULE.GROUP.API_PROJECTS", parent: "MODULE", title: "Api Projects", description: "Reusable module catalog: api-projects." },
+    Node { id: "MODULE.GROUP.FULLSTACK", parent: "MODULE", title: "Fullstack", description: "Reusable module catalog: fullstack." },
     Node { id: "CORE", parent: "ALPHA", title: "Core programs", description: "Structured English or compact models; deterministic business and algorithmic logic." },
     Node { id: "CORE.PROGRAM", parent: "CORE", title: "Declarations and functions", description: "Program structure, variables, functions, input, output, imports." },
     Node { id: "CORE.FLOW", parent: "CORE", title: "Control flow", description: "If, choices, loops, validation and errors." },
@@ -929,6 +950,31 @@ Function SESSION_UPDATE with state as Map,event as Map returns Map
         ] {
             let mut e=Entry::new(id,"RECIPE",name,"recipe",dialect);e.description=desc.into();e.example=example.into();e.related=related.iter().map(|s|s.to_string()).collect();e.returns="example program".into();e.constraints=conditions.into();e.keywords="workflow example tutorial".into();c.add(e)?;
         }
+        let ready_modules = crate::modules::list(None).map_err(|e| e.to_string())?;
+        for row in ready_modules["modules"]
+            .as_array()
+            .ok_or("invalid module listing")?
+        {
+            let id = row["id"].as_str().ok_or("missing module ID")?;
+            let title = row["title"].as_str().ok_or("missing title")?;
+            let name = row["name"].as_str().ok_or("missing name")?;
+            let group = row["group"].as_str().ok_or("missing group")?;
+            let parent = format!(
+                "MODULE.GROUP.{}",
+                group.to_ascii_uppercase().replace('-', "_")
+            );
+            let mut e = Entry::new(id, &parent, title, "module", "core");
+            e.description=format!("Pre-authored {} module ({}) with checked fixtures. Select by stable MODULE ID instead of generating it from scratch.",title,row["kind"].as_str().unwrap_or("planned"));
+            e.example = format!("Show {:?}", format!("alpha module create {name} OUTPUT"));
+            e.parameters = vec![
+                "configuration: JSON object of known typed fields".into(),
+                "optional title/theme for app source".into(),
+            ];
+            e.returns = "checked Alpha source or project bundle".into();
+            e.constraints=format!("Run alpha module inspect {id} for exact defaults, mode and permission requirements, then alpha module create {name} NEW_OUTPUT. Use source for reusable function code; compose ready logic/view entries with a manifest. Host/provider modules require explicit caller grants; no implicit external execution.");
+            e.keywords = format!("{} {} {}", name, title, row["aliases"]);
+            c.add(e)?;
+        }
         for (id, related) in [
             ("CORE.DATA.GET", &["CORE.DATA.MAP", "CORE.DATA.LIST"][..]),
             ("CORE.MATH.SUM", &["LIBRARY.DATA.SUM_FIELD"][..]),
@@ -1320,14 +1366,14 @@ pub fn guide() -> String {
         ("compact_rules", quote("A1 NEXT name; statements (ID opcode args); $ ID invokes native/host, @ NAME invokes library/user; j imports. Inspect supplies compiler-generated compact examples.")),
         ("patch_template", quote("P1 CURRENT_FINGERPRINT\n(= 1 p ($ 3 [2 4]))")),
         ("workflow", array([
-            "Choose Core, static Web, interactive APP, or SERVER; browse exact contracts.",
+            "First check MODULE for a pre-authored solution; otherwise choose Core, static Web, interactive APP, or SERVER.",
             "Browse one branch or search concise English words; inspect exact Alpha address.",
             "Write structured English or compact .alm; validate before running.",
             "For edits, read the current fingerprint and apply a leaf patch to a new file.",
             "Never guess a capability or grant. Host execution requires caller policy."
         ].iter().map(|s|quote(s)).collect())),
         ("commands", array([
-            "ai browse ALPHA", "ai plan QUERY", "ai search QUERY [--limit N]", "ai inspect ADDRESS", "ai validate core|model|web|portable FILE", "ai patch MODEL PATCH NEW_MODEL", "model fingerprint MODEL", "model run MODEL", "run SOURCE", "compile WEB_SOURCE HTML", "app check FORMAT INPUT", "app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY]", "server check FORMAT INPUT CONFIG", "server serve FORMAT INPUT CONFIG BIND", "database migrate POLICY ALIAS", "database queue-init POLICY ALIAS"
+            "ai browse ALPHA", "ai plan QUERY", "ai search QUERY [--limit N]", "ai inspect ADDRESS", "ai validate core|model|web|portable FILE", "ai patch MODEL PATCH NEW_MODEL", "model fingerprint MODEL", "model run MODEL", "run SOURCE", "compile WEB_SOURCE HTML", "app check FORMAT INPUT", "app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY]", "server check FORMAT INPUT CONFIG", "server serve FORMAT INPUT CONFIG BIND", "database migrate POLICY ALIAS", "database queue-init POLICY ALIAS", "module search QUERY", "module inspect ID", "module create ID NEW_OUTPUT", "module compose MANIFEST OUTPUT"
         ].iter().map(|s|quote(s)).collect())),
         ("boundaries", quote("No unrestricted English or arbitrary host access. Interactive apps use Core view contracts and a browser runtime; static Web remains separate. Local projects use explicit manifests; typed schemas and result/try-invoke contracts are searchable. No measured token savings yet.")),
     ])

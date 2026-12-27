@@ -135,6 +135,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/browser/wasm.cjs target/phase2-browser/game.html target/phase2-browser/notebook.html
           node tests/browser/phase2.cjs target/phase2-browser
+          node tests/browser/modules.cjs target/debug/alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm
           node tests/browser/phase3.cjs target/phase2-browser
           cargo run --locked --features browser -- app build core examples/apps/data-demo.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase2-browser/data-demo.html
           node tests/browser/phase5.cjs target/phase2-browser/data-demo.html

@@ -174,10 +174,12 @@ fn literal(j: &Json) -> Result<String> {
                     .as_f64()
                     .filter(|v| v.is_finite() && v.abs() <= 1e12)
                     .ok_or_else(|| bad("number outside configuration bounds"))?;
-                format!("{n:.12}")
-                    .trim_end_matches('0')
-                    .trim_end_matches('.')
-                    .to_owned()
+                let v = n.to_string();
+                if v.contains('.') {
+                    v
+                } else {
+                    format!("{v}.0")
+                }
             } else {
                 return Err(bad("integer configuration exceeds i64"));
             }
@@ -265,7 +267,19 @@ fn action_app(title: &str, theme: &str, config: &Json, row: &Json) -> Result<Str
             cases.push_str(&format!(
                 "        When \"{action}\"\n            Set state.fields[\"{k}\"] to event.value\n"
             ));
-            fields.push_str(&format!("    Set nodes to append(nodes,{{\"kind\":\"input\",\"key\":\"{action}\",\"label\":{label},\"action\":\"{action}\",\"value\":state.fields[\"{k}\"]}})\n"));
+            if let Some(choices) = row["implementation"]["choices"]
+                .get(k)
+                .and_then(Json::as_array)
+            {
+                let opts = choices
+                    .iter()
+                    .map(|v| json!({"label":v,"value":v}))
+                    .collect::<Vec<_>>();
+                let opts = literal(&Json::Array(opts))?;
+                fields.push_str(&format!("    Set nodes to append(nodes,{{\"kind\":\"select\",\"key\":\"{action}\",\"label\":{label},\"action\":\"{action}\",\"value\":state.fields[\"{k}\"],\"options\":{opts}}})\n"));
+            } else {
+                fields.push_str(&format!("    Set nodes to append(nodes,{{\"kind\":\"input\",\"key\":\"{action}\",\"label\":{label},\"action\":\"{action}\",\"value\":state.fields[\"{k}\"]}})\n"));
+            }
         }
     }
     let mut conversion = String::new();
@@ -278,7 +292,8 @@ fn action_app(title: &str, theme: &str, config: &Json, row: &Json) -> Result<Str
             } else {
                 "number"
             };
-            conversion.push_str(&format!("    Let field_{k} is fields[\"{k}\"]\n    Assert length(field_{k}) is above 0 and length(field_{k}) is at most 14, \"Enter a valid number\"\n    For each char_{k} in field_{k}\n        Assert contains(\"0123456789.-\",char_{k}), \"Invalid number\"\n    Set data[\"{k}\"] to {convert}(field_{k})\n"));
+            let dot_limit = if v.as_i64().is_some() { 0 } else { 1 };
+            conversion.push_str(&format!("    Let field_{k} is fields[\"{k}\"]\n    Assert length(field_{k}) is above 0 and length(field_{k}) is at most 14, \"Enter a valid number\"\n    Let dots_{k} is 0\n    Let digits_{k} is 0\n    For each pos_{k} in range(0,length(field_{k}))\n        Let char_{k} is field_{k}[pos_{k}]\n        If contains(\"0123456789\",char_{k})\n            Add 1 to digits_{k}\n        Else if char_{k} is \".\"\n            Add 1 to dots_{k}\n        Else\n            Assert char_{k} is \"-\" and pos_{k} is 0, \"Invalid number\"\n    Assert dots_{k} is at most {dot_limit} and digits_{k} is above 0, \"Invalid number\"\n    Set data[\"{k}\"] to {convert}(field_{k})\n"));
         } else if v.is_boolean() {
             conversion.push_str(&format!("    Assert fields[\"{k}\"] is \"true\" or fields[\"{k}\"] is \"false\", \"Enter true or false\"\n    Set data[\"{k}\"] to fields[\"{k}\"] is \"true\"\n"));
         }
@@ -311,6 +326,7 @@ Function APP_UPDATE with state as Map,event as Map returns Map
                 Set state.message to "Check inputs"
         Otherwise
             Set state.last to event.action
+            Set state.message to "Action: " plus event.action
     Return state
 Function APP_VIEW with state as Map returns Map
     Let nodes is [{{"kind":"heading","level":1,"text":{title}}}]
@@ -336,15 +352,37 @@ pub fn generate(
     validate_theme(theme)?;
     let kind = row["implementation"]["kind"].as_str().unwrap_or("");
     let app = app || row["implementation"]["preferred"] == "app";
-    let out = if kind == "app" {
-        if !overrides.as_object().is_some_and(|o| o.is_empty()) {
-            return Err(bad("this standalone app template does not accept arbitrary config; edit generated Alpha source"));
+    let out = if kind == "bundle" {
+        code(&row)?.to_owned()
+    } else if kind == "app" {
+        if !overrides.as_object().is_some_and(|o| o.is_empty())
+            && !code(&row)?.contains("__MODULE_CONFIG__")
+        {
+            return Err(bad(
+                "this standalone app has no configurable fields; edit generated Alpha source",
+            ));
         }
         let (bg, fg) = validate_theme(theme)?;
-        code(&row)?
-            .replace("__MODULE_TITLE__", &quote(title)?)
-            .replace("__MODULE_BACKGROUND__", bg)
-            .replace("__MODULE_FOREGROUND__", fg)
+        let replacements = [
+            ("__MODULE_TITLE__", quote(title)?),
+            ("__MODULE_CONFIG__", literal(&cfg)?),
+            ("__MODULE_BACKGROUND__", bg.to_owned()),
+            ("__MODULE_FOREGROUND__", fg.to_owned()),
+        ];
+        let mut remaining = code(&row)?;
+        let mut output = String::new();
+        while let Some((start, index)) = replacements
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (token, _))| remaining.find(token).map(|pos| (pos, i)))
+            .min()
+        {
+            output.push_str(&remaining[..start]);
+            output.push_str(&replacements[index].1);
+            remaining = &remaining[start + replacements[index].0.len()..];
+        }
+        output.push_str(remaining);
+        output
     } else if kind == "host" {
         if app {
             return Err(bad(
@@ -449,6 +487,142 @@ fn equivalent(a: &Value, b: &Value) -> bool {
         _ => a == b,
     }
 }
+fn subset(actual: &Value, expected: &Value) -> bool {
+    if let (Value::Map(a), Value::Map(e)) = (actual, expected) {
+        e.iter()
+            .all(|(k, v)| a.get(k).is_some_and(|a| subset(a, v)))
+    } else {
+        equivalent(actual, expected)
+    }
+}
+struct FixtureHost {
+    calls: Vec<(core::ir::Builtin, Vec<Value>, Value)>,
+    index: usize,
+}
+impl core::host::Host for FixtureHost {
+    fn call(
+        &mut self,
+        op: core::ir::Builtin,
+        args: &[Value],
+    ) -> std::result::Result<Value, String> {
+        let Some((expected, params, value)) = self.calls.get(self.index) else {
+            return Err("unexpected host call".into());
+        };
+        if op != *expected || args != params {
+            return Err("unexpected fixture host capability".into());
+        }
+        self.index += 1;
+        Ok(value.clone())
+    }
+}
+fn test_host(row: &Json) -> Result<()> {
+    let i = &row["implementation"];
+    let calls = i["calls"]
+        .as_array()
+        .ok_or_else(|| bad("host fixture missing calls"))?;
+    let calls = calls
+        .iter()
+        .map(|c| {
+            Ok((
+                core::ir::Builtin::named(
+                    c["builtin"]
+                        .as_str()
+                        .ok_or_else(|| bad("host fixture builtin"))?,
+                )
+                .ok_or_else(|| bad("unknown fixture builtin"))?,
+                c["args"]
+                    .as_array()
+                    .ok_or_else(|| bad("host fixture args"))?
+                    .iter()
+                    .map(val)
+                    .collect::<Result<Vec<_>>>()?,
+                val(&c["result"])?,
+            ))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let mut host = FixtureHost { calls, index: 0 };
+    let program = core::compile(code(row)?)?;
+    let args = vec![val(&i["input"])?];
+    if core::execute_function(&program, function(row)?, args.clone(), Limits::default()).is_ok() {
+        return Err(bad("host module succeeded without grants"));
+    }
+    let result = core::execute_function_with_host(
+        &program,
+        function(row)?,
+        args,
+        Limits::default(),
+        &mut host,
+    )?;
+    if host.index != host.calls.len() || !equivalent(&result.return_value, &val(&i["expected"])?) {
+        return Err(bad("host fixture result mismatch"));
+    }
+    Ok(())
+}
+fn bundle_files(row: &Json) -> Result<&serde_json::Map<String, Json>> {
+    let files = row["implementation"]["files"]
+        .as_object()
+        .ok_or_else(|| bad("bundle files missing"))?;
+    if files.is_empty() || files.len() > 24 {
+        return Err(bad("bundle file limit"));
+    }
+    for (path, content) in files {
+        if path.starts_with('.')
+            || path.contains('/')
+            || path.contains('\\')
+            || path.len() > 80
+            || !path
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+        {
+            return Err(bad("unsafe bundle filename"));
+        }
+        let content = content
+            .as_str()
+            .ok_or_else(|| bad("bundle content must be text"))?;
+        if content.len() > 65536 {
+            return Err(bad("bundle file too large"));
+        }
+        if path.ends_with(".alpha") {
+            core::compile(content)?;
+        }
+        if path.ends_with(".json") {
+            serde_json::from_str::<Json>(content).map_err(|_| bad("invalid bundle JSON"))?;
+        }
+    }
+    Ok(files)
+}
+pub fn create(
+    id: &str,
+    path: &Path,
+    overrides: &Json,
+    title: Option<&str>,
+    theme: &str,
+    app: bool,
+) -> Result<()> {
+    let row = find(id)?;
+    if row["implementation"]["kind"] != "bundle" {
+        return write_new(path, &generate(id, overrides, title, theme, app)?);
+    }
+    if app
+        || title.is_some()
+        || theme != "light"
+        || !overrides.as_object().is_some_and(|m| m.is_empty())
+    {
+        return Err(bad(
+            "bundle has multiple files: customize generated Alpha and policy files after creation",
+        ));
+    }
+    let files = bundle_files(&row)?;
+    fs::create_dir(path)
+        .map_err(|_| bad("bundle directory already exists or cannot be created"))?;
+    for (file, content) in files {
+        if let Err(e) = write_new(&path.join(file), content.as_str().unwrap()) {
+            let _ = fs::remove_dir_all(path);
+            return Err(e);
+        }
+    }
+    Ok(())
+}
 pub fn check() -> Result<Json> {
     let rows = entries()?;
     let mut count = 0;
@@ -473,6 +647,15 @@ pub fn check() -> Result<Json> {
                         "{id}: expected {expected}, got {}",
                         result.return_value
                     )));
+                }
+            } else if let Some(contains) = i["contains"].as_array() {
+                let Value::Text(result) = result.return_value else {
+                    return Err(bad(format!("{id}: expected text")));
+                };
+                for part in contains {
+                    if !result.contains(part.as_str().ok_or_else(|| bad("invalid text fixture"))?) {
+                        return Err(bad(format!("{id}: text fixture missing")));
+                    }
                 }
             } else if kind == "view" {
                 let Value::Map(v) = result.return_value else {
@@ -504,11 +687,41 @@ pub fn check() -> Result<Json> {
                     args,
                     Limits::default(),
                 )?;
-                if !equivalent(&result.return_value, &val(&test["expected"])?) {
+                if !(if let Some(expected) = test.get("subset") {
+                    subset(&result.return_value, &val(expected)?)
+                } else {
+                    equivalent(&result.return_value, &val(&test["expected"])?)
+                }) {
                     return Err(bad(format!("{id}: app test mismatch")));
                 }
             }
+        } else if kind == "bundle" {
+            bundle_files(row)?;
+            let program = core::compile(code(row)?)?;
+            for test in i["tests"]
+                .as_array()
+                .ok_or_else(|| bad("bundle tests missing"))?
+            {
+                let args = test["args"]
+                    .as_array()
+                    .ok_or_else(|| bad("invalid bundle args"))?
+                    .iter()
+                    .map(val)
+                    .collect::<Result<Vec<_>>>()?;
+                let result = core::execute_function(
+                    &program,
+                    test["function"]
+                        .as_str()
+                        .ok_or_else(|| bad("invalid function"))?,
+                    args,
+                    Limits::default(),
+                )?;
+                if !equivalent(&result.return_value, &val(&test["expected"])?) {
+                    return Err(bad(format!("{id} bundle fixture mismatch")));
+                }
+            }
         } else if kind == "host" {
+            test_host(row).map_err(|e| bad(format!("{id}: {e}")))?;
             hosts += 1;
         } else {
             return Err(bad("unknown implementation mode"));
@@ -516,7 +729,7 @@ pub fn check() -> Result<Json> {
         count += 1;
     }
     Ok(
-        json!({"total":rows.len(),"ready":count,"planned":rows.len()-count,"host_templates_requiring_fixtures":hosts}),
+        json!({"total":rows.len(),"ready":count,"planned":rows.len()-count,"permissioned_host_templates_checked_with_fixtures":hosts}),
     )
 }
 pub fn read_json(path: &Path) -> Result<Json> {

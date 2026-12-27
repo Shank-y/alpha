@@ -265,7 +265,7 @@
     if(["input","checkbox","select"].includes(kind)){
       const wrap=element("div","alpha-field");
       const label=element("label","",n.label);
-      const el=element(kind==="select"?"select":"input","");
+      const el=element(kind==="select"?"select":n.input_type==="textarea"?"textarea":"input","");
       el.id="alpha-control-"+n.key; label.htmlFor=el.id; el.disabled=n.disabled;
       if(kind==="select"){
         for(const opt of n.options){const o=element("option","",opt.label);o.value=opt.value;el.append(o);}
@@ -273,7 +273,7 @@
       } else if(kind==="checkbox"){
         el.type="checkbox"; el.checked=n.value;
       } else {
-        el.type=n.input_type; if(n.input_type==="password")el.autocomplete="off"; el.value=n.value; el.required=n.required; el.readOnly=n.readonly;
+        if(n.input_type!=="textarea")el.type=n.input_type; if(n.input_type==="password")el.autocomplete="off"; el.value=n.value; el.required=n.required; el.readOnly=n.readonly;
         if(n.error){const msg=element("p","alpha-field-error",n.error);msg.id="alpha-field-error-"+n.key;el.setAttribute("aria-describedby",msg.id);el.setAttribute("aria-invalid","true");wrap.append(msg);}
       }
       wrap.prepend(label,el);
