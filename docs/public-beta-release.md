@@ -70,7 +70,7 @@ testing future changes.
 - [ ] Clear license, contribution, bug/feedback and vulnerability reporting paths.
 - [ ] Verify full release-candidate regression suite and security acceptance gates.
 
-## 6. Final mobile and launch verification
+## 6. Final mobile and launch verification (prepared; onboarding CI pending)
 
 - [ ] Responsive browser editor and module flow, keyboard/touch, readable diagnostics,
   accessibility checks, small viewport performance and real device check where available.
@@ -248,3 +248,21 @@ The desktop-specific GitHub job in run [52086402806](https://github.com/Shank-y/
 ### Human and AI onboarding checkpoint
 
 The first-10-minutes guide now explains the three realistic entry routes, source and compact forms, calculator generation/export, actual AI contract lookup and repair, feedback reporting and the unsupported features. Historical catalog count and browser descriptions were corrected; the source checkout command selects the candidate branch. A clean-directory deterministic newcomer test against the real CLI passed locally: first readable program and compact conversion, compact guide example, bounded module lookup, exact module generation and validation, structured unknown-operation error and exact contract repair. The same walkthrough is added to native package smoke tests. This is not an independent human/user or LLM benchmark. Exact integrated CI is still required.
+
+
+### Final mobile compatibility checkpoint
+
+The desktop architecture stays unchanged on large viewports. The phone
+workspace uses visible Code, Modules and Results controls with labeled
+regions, 44px touch targets, readable editor inputs, responsive preview, and
+explicit Stop. Run/validate open Results, module generation returns to Code;
+conversion leaves the edited source in Code. Input editing is locked during
+active requests to avoid stale or overwritten source. No browser or VM
+permissions were added. Local Chromium touch emulation passed at 390×844 and
+320×640, including actual Wasm compilation, source/model conversion,
+diagnostic, pre-authored calculator with decimal input, real HTML export,
+stop/restart, keyboard section navigation, and viewport switching including
+667×375 landscape. The desktop regression passed locally.
+The candidate adds hosted Chromium and WebKit mobile-emulation acceptance.
+Physical phone and assistive-technology testing remain unverified, and the
+public sharing/merge gate requires maintainer approval.

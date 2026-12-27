@@ -1,4 +1,4 @@
-# Alpha Studio browser-local playground (desktop candidate)
+# Alpha Studio browser-local playground (release candidate)
 
 This is a repository-native static tool, not a deployed public service. The
 reviewed candidate CI artifact `alpha-browser-playground-preview` contains
@@ -23,7 +23,7 @@ Open `http://127.0.0.1:8080`. The static output is self-contained, with no
 backing server execution, backend credentials, AI API or database. Candidate CI
 packages this as an artifact, not a public rollout.
 
-## Use the desktop playground
+## Use Alpha Studio
 
 Write readable Alpha or compact A1 model, add inputs (one per line), validate
 without running, execute to see output and diagnostics, or convert between the
@@ -73,5 +73,18 @@ The preview's native host, APIs, storage and platform access are all absent.
 Desktop acceptance exercises actual Wasm compile/run, model conversion,
 diagnostics, denied host calls, infinite-loop bounds, real calculator module
 generation/configuration, interactive preview, form actions, export and
-stop/restart, and the Wasm memory ceiling. Actual phone/mobile accessibility
-and responsive verification remain the final release milestone.
+stop/restart, and the Wasm memory ceiling. On phone-sized viewports (700 CSS pixels or narrower), Code, Modules and
+Results are separate workspace sections, with large labeled navigation controls.
+Run and validate open Results, conversion stays in Code, and generated module
+source returns to Code. Build & preview opens Results and scrolls to the app.
+The source editor and inputs are locked during an active request, and Stop is
+available in Results. Program state stays in memory when switching sections;
+explicitly download source before leaving or replacing your work. Browser zoom
+is not disabled. The viewport does not prove physical device compatibility.
+
+Local Chromium touch emulation tested 390×844 and 320×640 viewports, including
+real code, module selection, calculator preview, download, stop/reset and
+keyboard section navigation, and viewport switching (including 667×375
+landscape) without page horizontal overflow. Hosted Chromium and
+WebKit checks are required for the exact integrated release candidate. No
+physical handset, screen reader or public network rollout has been verified.

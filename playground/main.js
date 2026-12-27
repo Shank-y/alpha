@@ -5,6 +5,26 @@ const examples={hello:'Program "Hello"\nShow "Hello, Alpha!"',
   factorial:'Function factorial with n\n    If n below 2 return 1\n    Return n times factorial(n - 1)\nShow factorial(6)'};
 let worker=null, ready=null, seq=0, pending=new Map(), busy=0, module=null, selectedAddress=null, exported=null;
 let startupTimer=null,startupReject=null;
+const smallScreen=window.matchMedia("(max-width:700px)");
+const panelIds=["work-panel","library-panel","output-panel"];
+const panelHeadings={"work-panel":"work-heading","library-panel":"library-heading","output-panel":"output-heading"};
+let activePanel="work-panel";
+function syncPanels(){
+  $("mobile-nav").hidden=!smallScreen.matches;
+  for(const id of panelIds)$(id).hidden=smallScreen.matches&&id!==activePanel;
+  for(const button of $("mobile-nav").querySelectorAll("button"))
+    button.setAttribute("aria-pressed",String(button.dataset.panel===activePanel));
+}
+function mobilePanel(id,focus=false){
+  if(!smallScreen.matches||!panelIds.includes(id))return;
+  activePanel=id;syncPanels();
+  if(focus)$(panelHeadings[id]).focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+for(const button of $("mobile-nav").querySelectorAll("button"))
+  button.addEventListener("click",()=>mobilePanel(button.dataset.panel));
+smallScreen.addEventListener("change",syncPanels);syncPanels();
+
 function runtimeStatus(text,kind=""){$("runtime-status").textContent=text;$("lamp").className="status-lamp "+kind}
 function clearWorker(reason){
   if(worker)worker.terminate();worker=null;ready=null;clearTimeout(startupTimer);
@@ -41,7 +61,15 @@ async function request(payload){
     active.postMessage({id,request:payload});
   });
 }
-function setBusy(delta){busy+=delta;$("stop").disabled=busy===0;for(const id of ["run","validate","convert","preview"])$(id).disabled=busy>0;$("generate").disabled=busy>0||!module||module.kind==="bundle"}
+function setBusy(delta){
+  busy+=delta;const locked=busy>0;
+  $("stop").disabled=!locked;$("mobile-stop").disabled=!locked;
+  for(const id of ["run","validate","convert","preview","mobile-preview","format","example","theme","module-search"])$(id).disabled=locked;
+  for(const id of ["source","inputs","module-config","module-name"])$(id).readOnly=locked;
+  $("module-app").disabled=locked||module?.kind==="host"||module?.kind==="bundle";
+  for(const b of $("module-results").children)b.disabled=locked;
+  $("generate").disabled=locked||!module||module.kind==="bundle";
+}
 function status(message,error=false){$("result-status").textContent=message;$("result-status").className="result-status"+(error?" error":"")}
 function showError(e){status(String(e.message||e),true)}
 function result(reply){if(!reply.ok){const d=reply.diagnostic||{};throw Error("Line "+(d.line??1)+": "+(d.message||"Request rejected"))}return reply.result}
@@ -50,39 +78,43 @@ function updateSize(){const s=$("source").value;$("source-size").textContent=s.s
 function setSource(source,format,keepExample=false){
   $("source").value=source;$("format").value=format;if(!keepExample)$("example").value="";
   updateSize();$("output").textContent="";$("steps").textContent="– steps";$("inputs-used").textContent="– inputs";
-  status("Source updated. Validate or run it.");
+  status("Source updated. Validate or run it.");$("editor-message").textContent="Source updated. Validate or run it.";
   if(exported){closePreview();$("preview-state").textContent="Source changed. Build a fresh preview."}
 }
 function download(name,body,type){const u=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
 async function execute(action){
   setBusy(1);status(action==="run"?"Running in local worker…":action==="validate"?"Validating…":"Converting…");$("output").textContent="";$("steps").textContent="– steps";$("inputs-used").textContent="– inputs";
+  if(action!=="convert")mobilePanel("output-panel",true);
   try{
     const payload=editorPayload(action);
     if(action==="run")payload.inputs=$("inputs").value?$("inputs").value.split(/\r?\n/):[];
     const r=result(await request(payload));
     if(action==="run"){$("output").textContent=(r.output||"(No printed output)")+(r.return!=="NOTHING"?"\nReturn: "+r.return:"");$("steps").textContent=r.steps+" steps";$("inputs-used").textContent=r.inputs_consumed+" inputs";status("Execution complete");}
     if(action==="validate"){$("output").textContent="Valid Alpha program.\n"+r.functions+" functions · "+r.instructions+" main instructions";status("Validation passed; not executed")}
-    if(action==="convert"){setSource(r.source,r.format);$("output").textContent="Converted using Alpha's semantic model.";status("Conversion complete")}
-  }catch(e){showError(e)}finally{setBusy(-1)}
+    if(action==="convert"){setSource(r.source,r.format);$("output").textContent="Converted using Alpha's semantic model.";status("Conversion complete");$("editor-message").textContent="Converted using Alpha’s semantic model."}
+  }catch(e){showError(e);mobilePanel("output-panel",true)}finally{setBusy(-1)}
 }
-$("source").addEventListener("input",()=>{updateSize();$("example").value="";if(exported)$("preview-state").textContent="Editor changed. Rebuild to preview this version.";if($("output").textContent)status("Editor changed. Run again for current output.")});updateSize();
+$("source").addEventListener("input",()=>{updateSize();$("example").value="";$("editor-message").textContent="";if(exported)$("preview-state").textContent="Editor changed. Rebuild to preview this version.";if($("output").textContent)status("Editor changed. Run again for current output.")});updateSize();
 $("example").addEventListener("change",()=>{const s=examples[$("example").value];if(s)setSource(s,"core",true)});
 for(const [id,action] of [["run","run"],["validate","validate"],["convert","convert"]])$(id).addEventListener("click",()=>execute(action));
-$("stop").addEventListener("click",()=>clearWorker("Stopped. Run again to restart."));
+for(const id of ["stop","mobile-stop"])$(id).addEventListener("click",()=>clearWorker("Stopped. Run again to restart."));
 $("save-source").addEventListener("click",()=>download($("format").value==="core"?"program.alpha":"program.alm",$("source").value,"text/plain;charset=utf-8"));
 function closePreview(){exported=null;$("preview-shell").replaceChildren();const p=document.createElement("p");p.textContent="No preview running."; $("preview-shell").append(p);$("clear-preview").disabled=true;$("download-app").disabled=true}
 $("clear-preview").addEventListener("click",closePreview);
 $("download-app").addEventListener("click",()=>{if(exported)download("alpha-app.html",exported,"text/html;charset=utf-8")});
-$("preview").addEventListener("click",async()=>{
-  setBusy(1);$("preview-state").textContent="Building actual Alpha/Wasm app…";
+async function buildPreview(){
+  setBusy(1);$("preview-state").textContent="Building actual Alpha/Wasm app…";mobilePanel("output-panel",true);
   try{
     const data=result(await request(editorPayload("app_export")));closePreview();exported=data.html;
     const frame=document.createElement("iframe");frame.title="Alpha interactive app preview";
     frame.setAttribute("sandbox","allow-scripts allow-forms");frame.referrerPolicy="no-referrer";frame.srcdoc=data.html;
     $("preview-shell").replaceChildren(frame);$("clear-preview").disabled=false;$("download-app").disabled=false;
     $("preview-state").textContent="Isolated preview. No storage or API grants; close or download the generated app.";
+    if(!$("output").textContent)status("App preview ready");
+    if(smallScreen.matches&&activePanel==="output-panel"){$("preview-heading").focus({preventScroll:true});$("preview-heading").scrollIntoView({block:"start"})}
   }catch(e){$("preview-state").textContent=String(e.message||e)}finally{setBusy(-1)}
-});
+}
+for(const id of ["preview","mobile-preview"])$(id).addEventListener("click",buildPreview);
 let searchGen=0,searchTimer=null;
 async function searchModules(){
   const generation=++searchGen;
@@ -94,7 +126,7 @@ async function searchModules(){
     $("module-count").textContent=data.matched+" matches · "+data.total+" modules";
     $("module-results").replaceChildren();
     for(const m of data.modules){
-      const b=document.createElement("button");b.type="button";b.className="module-row";b.setAttribute("aria-pressed",String(module?.id===m.id));
+      const b=document.createElement("button");b.type="button";b.className="module-row";b.disabled=busy>0;b.setAttribute("aria-pressed",String(module?.id===m.id));
       const title=document.createElement("span");title.textContent=m.title;const kind=document.createElement("span");kind.className="kind";kind.textContent=m.kind;
       b.append(title,kind);b.addEventListener("click",()=>{const match=(m.aliases||[]).find(a=>a.toLowerCase()===q.toLowerCase().replace(/\s+/g,"-"));selectModule(match||m.id)});$("module-results").append(b);
     }
@@ -102,13 +134,14 @@ async function searchModules(){
 }
 $("module-search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchModules,180)});
 async function selectModule(id){
+  if(busy)return;
   try{
     module=result(await request({action:"module_inspect",id}));selectedAddress=id;$("module-details").hidden=false;
     $("module-id").textContent=module.id+(module.selected_as?" · "+module.selected_as:"");$("module-title").textContent=module.title;
     $("module-scope").textContent=module.browser_scope;$("module-requirements").textContent=JSON.stringify(module.requirements??[],null,2);
     $("module-config").value=JSON.stringify(module.default_config??{},null,2);$("module-name").value="";
     $("module-app").checked=module.kind==="app"||module.kind==="view"||module.id==="MODULE.CALCULATOR";
-    $("module-app").disabled=module.kind==="host"||module.kind==="bundle";
+    $("module-app").disabled=busy>0||module.kind==="host"||module.kind==="bundle";
     $("generate").disabled=busy>0||module.kind==="bundle";
     $("module-message").textContent=module.kind==="bundle"?"Use the installed CLI to generate all project files.":"";
     for(const b of $("module-results").children)b.setAttribute("aria-pressed",String(b.firstChild?.textContent===module.title));
@@ -121,6 +154,7 @@ $("generate").addEventListener("click",async()=>{
     if($("module-name").value)req.title=$("module-name").value;
     const r=result(await request(req));setSource(r.source,r.format);
     $("module-message").textContent=r.native_only?"Generated native-only source; permissioned operations cannot run here.":"Real Alpha source generated into the editor.";
+    $("editor-message").textContent=$("module-message").textContent;mobilePanel("work-panel",true);
   }catch(e){$("module-message").textContent=String(e.message||e)}finally{setBusy(-1);if(module?.kind==="bundle")$("generate").disabled=true}
 });
 (async()=>{try{const info=result(await request({action:"info"}));$("version").textContent=info.version;await searchModules()}catch(e){showError(e)}})();
