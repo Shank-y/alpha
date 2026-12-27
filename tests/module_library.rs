@@ -156,3 +156,19 @@ fn generated_projects_run_real_tests_and_inventory_bundle_is_complete() {
     }
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn json_roundtrip_keeps_decimal_capable_module_fields() {
+    let generated = modules::generate(
+        "calculator",
+        &json!({"a":12,"b":3,"operation":"divide"}),
+        None,
+        "light",
+        true,
+    )
+    .unwrap();
+    assert!(generated.contains("Set data[\"a\"] to number(field_a)"));
+    assert!(generated.contains("Set data[\"b\"] to number(field_b)"));
+    assert!(generated.contains("Assert dots_a is at most 1"));
+    core::compile(&generated).unwrap();
+}

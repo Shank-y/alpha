@@ -252,6 +252,29 @@ jobs:
           cargo run --locked --features server,browser -- app audit core examples/apps/tictactoe-styled.alpha
           cargo run --locked -- benchmark benchmarks/tasks.json
           python3 benchmarks/compare.py target/debug/alpha
+  desktop_playground:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test browser-local compiler boundary
+        run: |
+          cargo test --locked --features playground --test playground --test module_library
+          cargo clippy --locked --all-targets --features playground -- -D warnings
+      - name: Build static browser-local tools with pinned Wasm memory ceiling
+        run: |
+          rustup toolchain install 1.89.0 --profile minimal --target wasm32-unknown-unknown
+          python3 scripts/build_playground.py
+      - name: Run real desktop Chromium acceptance
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/browser/playground.cjs target/playground
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha-browser-playground-preview
+          path: target/playground/
+          if-no-files-found: error
+          retention-days: 14
   dependency_audit:
     runs-on: ubuntu-24.04
     steps:

@@ -1,0 +1,126 @@
+"use strict";
+const $=id=>document.getElementById(id);
+const examples={hello:'Program "Hello"\nShow "Hello, Alpha!"',
+  math:'Show integer(input()) times 2',
+  factorial:'Function factorial with n\n    If n below 2 return 1\n    Return n times factorial(n - 1)\nShow factorial(6)'};
+let worker=null, ready=null, seq=0, pending=new Map(), busy=0, module=null, selectedAddress=null, exported=null;
+let startupTimer=null,startupReject=null;
+function runtimeStatus(text,kind=""){$("runtime-status").textContent=text;$("lamp").className="status-lamp "+kind}
+function clearWorker(reason){
+  if(worker)worker.terminate();worker=null;ready=null;clearTimeout(startupTimer);
+  for(const {reject,timer} of pending.values()){clearTimeout(timer);reject(Error(reason))}
+  pending.clear();if(startupReject){const reject=startupReject;startupReject=null;reject(Error(reason))}runtimeStatus(reason,"failed");
+}
+function ensureWorker(){
+  if(ready)return ready;
+  worker=new Worker("worker.js");
+  const active=worker;
+  runtimeStatus("Starting local compiler…");
+  ready=new Promise((resolve,reject)=>{
+    startupReject=reject;
+    startupTimer=setTimeout(()=>{if(worker===active){clearWorker("Compiler startup timed out");reject(Error("Compiler startup timed out"))}},15000);
+    active.onmessage=e=>{
+      if(worker!==active)return;
+      const m=e.data;
+      if(m.type==="ready"){clearTimeout(startupTimer);startupReject=null;runtimeStatus("Local compiler ready","ready");resolve();return}
+      if(m.type==="fatal"){const reason=m.message||"Runtime stopped";clearWorker(reason);reject(Error(reason));return}
+      const call=pending.get(m.id);
+      if(m.type==="result"&&call){pending.delete(m.id);clearTimeout(call.timer);call.resolve(m.reply)}
+    };
+    active.onerror=e=>{if(worker===active){const message=e.message||"Worker unavailable";clearWorker(message);reject(Error(message))}};
+  });
+  return ready;
+}
+async function request(payload){
+  await ensureWorker();
+  const active=worker,id=++seq;
+  if(!active)throw Error("Compiler stopped");
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{if(worker===active)clearWorker("Execution timed out. Start again.")},8000);
+    pending.set(id,{resolve,reject,timer});
+    active.postMessage({id,request:payload});
+  });
+}
+function setBusy(delta){busy+=delta;$("stop").disabled=busy===0;for(const id of ["run","validate","convert","preview"])$(id).disabled=busy>0;$("generate").disabled=busy>0||!module||module.kind==="bundle"}
+function status(message,error=false){$("result-status").textContent=message;$("result-status").className="result-status"+(error?" error":"")}
+function showError(e){status(String(e.message||e),true)}
+function result(reply){if(!reply.ok){const d=reply.diagnostic||{};throw Error("Line "+(d.line??1)+": "+(d.message||"Request rejected"))}return reply.result}
+function editorPayload(action){return {action,format:$("format").value,source:$("source").value}}
+function updateSize(){const s=$("source").value;$("source-size").textContent=s.split("\n").length+" lines · "+new TextEncoder().encode(s).length+" bytes"}
+function setSource(source,format,keepExample=false){
+  $("source").value=source;$("format").value=format;if(!keepExample)$("example").value="";
+  updateSize();$("output").textContent="";$("steps").textContent="– steps";$("inputs-used").textContent="– inputs";
+  status("Source updated. Validate or run it.");
+  if(exported){closePreview();$("preview-state").textContent="Source changed. Build a fresh preview."}
+}
+function download(name,body,type){const u=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+async function execute(action){
+  setBusy(1);status(action==="run"?"Running in local worker…":action==="validate"?"Validating…":"Converting…");$("output").textContent="";$("steps").textContent="– steps";$("inputs-used").textContent="– inputs";
+  try{
+    const payload=editorPayload(action);
+    if(action==="run")payload.inputs=$("inputs").value?$("inputs").value.split(/\r?\n/):[];
+    const r=result(await request(payload));
+    if(action==="run"){$("output").textContent=(r.output||"(No printed output)")+(r.return!=="NOTHING"?"\nReturn: "+r.return:"");$("steps").textContent=r.steps+" steps";$("inputs-used").textContent=r.inputs_consumed+" inputs";status("Execution complete");}
+    if(action==="validate"){$("output").textContent="Valid Alpha program.\n"+r.functions+" functions · "+r.instructions+" main instructions";status("Validation passed; not executed")}
+    if(action==="convert"){setSource(r.source,r.format);$("output").textContent="Converted using Alpha's semantic model.";status("Conversion complete")}
+  }catch(e){showError(e)}finally{setBusy(-1)}
+}
+$("source").addEventListener("input",()=>{updateSize();$("example").value="";if(exported)$("preview-state").textContent="Editor changed. Rebuild to preview this version.";if($("output").textContent)status("Editor changed. Run again for current output.")});updateSize();
+$("example").addEventListener("change",()=>{const s=examples[$("example").value];if(s)setSource(s,"core",true)});
+for(const [id,action] of [["run","run"],["validate","validate"],["convert","convert"]])$(id).addEventListener("click",()=>execute(action));
+$("stop").addEventListener("click",()=>clearWorker("Stopped. Run again to restart."));
+$("save-source").addEventListener("click",()=>download($("format").value==="core"?"program.alpha":"program.alm",$("source").value,"text/plain;charset=utf-8"));
+function closePreview(){exported=null;$("preview-shell").replaceChildren();const p=document.createElement("p");p.textContent="No preview running."; $("preview-shell").append(p);$("clear-preview").disabled=true;$("download-app").disabled=true}
+$("clear-preview").addEventListener("click",closePreview);
+$("download-app").addEventListener("click",()=>{if(exported)download("alpha-app.html",exported,"text/html;charset=utf-8")});
+$("preview").addEventListener("click",async()=>{
+  setBusy(1);$("preview-state").textContent="Building actual Alpha/Wasm app…";
+  try{
+    const data=result(await request(editorPayload("app_export")));closePreview();exported=data.html;
+    const frame=document.createElement("iframe");frame.title="Alpha interactive app preview";
+    frame.setAttribute("sandbox","allow-scripts allow-forms");frame.referrerPolicy="no-referrer";frame.srcdoc=data.html;
+    $("preview-shell").replaceChildren(frame);$("clear-preview").disabled=false;$("download-app").disabled=false;
+    $("preview-state").textContent="Isolated preview. No storage or API grants; close or download the generated app.";
+  }catch(e){$("preview-state").textContent=String(e.message||e)}finally{setBusy(-1)}
+});
+let searchGen=0,searchTimer=null;
+async function searchModules(){
+  const generation=++searchGen;
+  try{
+    const q=$("module-search").value.trim();
+    let data=result(await request({action:"module_search",query:q}));
+    if(!data.matched&&q.includes(" "))data=result(await request({action:"module_search",query:q.replace(/\s+/g,"-")}));
+    if(generation!==searchGen)return;
+    $("module-count").textContent=data.matched+" matches · "+data.total+" modules";
+    $("module-results").replaceChildren();
+    for(const m of data.modules){
+      const b=document.createElement("button");b.type="button";b.className="module-row";b.setAttribute("aria-pressed",String(module?.id===m.id));
+      const title=document.createElement("span");title.textContent=m.title;const kind=document.createElement("span");kind.className="kind";kind.textContent=m.kind;
+      b.append(title,kind);b.addEventListener("click",()=>{const match=(m.aliases||[]).find(a=>a.toLowerCase()===q.toLowerCase().replace(/\s+/g,"-"));selectModule(match||m.id)});$("module-results").append(b);
+    }
+  }catch(e){if(generation===searchGen)$("module-count").textContent=String(e.message||e)}
+}
+$("module-search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchModules,180)});
+async function selectModule(id){
+  try{
+    module=result(await request({action:"module_inspect",id}));selectedAddress=id;$("module-details").hidden=false;
+    $("module-id").textContent=module.id+(module.selected_as?" · "+module.selected_as:"");$("module-title").textContent=module.title;
+    $("module-scope").textContent=module.browser_scope;$("module-requirements").textContent=JSON.stringify(module.requirements??[],null,2);
+    $("module-config").value=JSON.stringify(module.default_config??{},null,2);$("module-name").value="";
+    $("module-app").checked=module.kind==="app"||module.kind==="view"||module.id==="MODULE.CALCULATOR";
+    $("module-app").disabled=module.kind==="host"||module.kind==="bundle";
+    $("generate").disabled=busy>0||module.kind==="bundle";
+    $("module-message").textContent=module.kind==="bundle"?"Use the installed CLI to generate all project files.":"";
+    for(const b of $("module-results").children)b.setAttribute("aria-pressed",String(b.firstChild?.textContent===module.title));
+  }catch(e){$("module-message").textContent=String(e.message||e)}
+}
+$("generate").addEventListener("click",async()=>{
+  if(!module)return;setBusy(1);$("module-message").textContent="Generating stored Alpha source…";
+  try{
+    const req={action:"module_generate",id:selectedAddress||module.id,config:JSON.parse($("module-config").value),theme:$("theme").value,app:$("module-app").checked};
+    if($("module-name").value)req.title=$("module-name").value;
+    const r=result(await request(req));setSource(r.source,r.format);
+    $("module-message").textContent=r.native_only?"Generated native-only source; permissioned operations cannot run here.":"Real Alpha source generated into the editor.";
+  }catch(e){$("module-message").textContent=String(e.message||e)}finally{setBusy(-1);if(module?.kind==="bundle")$("generate").disabled=true}
+});
+(async()=>{try{const info=result(await request({action:"info"}));$("version").textContent=info.version;await searchModules()}catch(e){showError(e)}})();
