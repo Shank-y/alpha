@@ -1,0 +1,88 @@
+# Alpha public beta — sequential release gates
+
+This is the release-candidate workstream, not a claim that Alpha is production-ready.
+The starting point is the tested module library (45d07650a38f9c5670fed18e6bfd25a7f1c570a4).
+Mobile usability is the final milestone, after the whole system is audited and usable.
+
+## 1. Foundation audit and corrections (in progress)
+
+- [ ] Establish repeatable test baseline at the exact candidate commit: default, host,
+  browser and server feature sets, formatting, lint, locked build, all 168 module fixtures,
+  prior source/compact/portable compatibility, Linux and Windows.
+- [ ] Exercise malformed and boundary inputs at the lexer, parser, semantic model, bytecode,
+  CLI and browser ABI; make invalid programs produce diagnostics, not panics.
+- [ ] Review actual core, host and module semantics against the docs and earlier
+  capability audit. Fix substantive mismatches before expanding the interface.
+- [ ] Confirm the declared Rust 1.80 baseline against the *locked* dependencies; raise the
+  supported minimum honestly if required, with an explicit minimum-version job.
+- [ ] Keep original 200 research entries reconciled and all 168 canonical modules
+  executable; audit catalog extensibility, alias collision checks and behavior contracts.
+- [ ] Freeze and document precise public interfaces and compatibility/versioning policy.
+
+Initial source review: the Core VM already meters instructions, call depth, stack,
+value size, output and host calls. Browser ABI currently accepts compiled bytecode,
+not raw source; the browser playground must call the actual compiler and VM, not
+translate Alpha into hand-written JavaScript. Core and legacy static Web grammar are
+different paths. The catalog currently requires exactly 168 rows/200 originals,
+so extension needs a deliberate compatibility design. README and Core specification
+have historical version/scope wording; reconcile from tested behavior. CI covers
+Linux, Windows, browser Wasm, server/PostgreSQL and native exports; audit macOS and
+minimum toolchain coverage separately. Do not mistake the previous CI result for
+testing future changes.
+
+## 2. Production safety and reliability
+
+- [ ] Audit resource accounting across compilation, data operations and execution;
+  exercise bounded failures, malformed inputs, recursion, oversized values and loops.
+- [ ] Review dependency advisories and locked supply chain; document unresolved risk.
+- [ ] Confirm default-deny and explicit grants for every host capability; no permission
+  available to untrusted browser code. Test traversal and authorization boundaries.
+- [ ] Review browser rendering, escaping, network, storage and session isolation;
+  review authentication, secret handling and provider contracts separately.
+- [ ] Explicitly distinguish prototype and provider-backed features from hardened,
+  independently tested release features. No guarantee of a sandbox for arbitrary
+  native programs or production credentials.
+
+## 3. Distribution and installation
+
+- [ ] Reproducible versioned CLI packages for supported Windows/Linux/macOS targets;
+  platform-specific build and checksums, safe installation/uninstallation, smoke tests
+  in clean runners. Do not imply code signing or notarization unless actually done.
+- [ ] CI build/test release candidate, artifact manifests, rollback and verification.
+- [ ] Offline source/compact program execution and module create/run from released
+  binaries without installing Rust, subject to supported platform requirements.
+
+## 4. Desktop and web experience
+
+- [ ] Real browser-local Alpha compiler/VM, editable source, inputs, output, diagnostic
+  location, stop and reset. Isolated worker execution, limits and no network access
+  to user programs by default; no arbitrary untrusted server execution.
+- [ ] Search, inspect and configure module catalog; generate genuine Alpha source
+  and run supported modules. Clearly label native/server/provider-only features.
+- [ ] Safe isolated app preview and export; no fake JavaScript implementation.
+- [ ] Run actual desktop browser acceptance tests.
+
+## 5. Human and AI onboarding
+
+- [ ] Straightforward setup/readme, examples, language reference and support matrix;
+  exact AI capability IDs, schema and validate/repair flow.
+- [ ] Independent fresh-client walkthrough using no assumed repo familiarity.
+- [ ] Clear license, contribution, bug/feedback and vulnerability reporting paths.
+- [ ] Verify full release-candidate regression suite and security acceptance gates.
+
+## 6. Final mobile and launch verification
+
+- [ ] Responsive browser editor and module flow, keyboard/touch, readable diagnostics,
+  accessibility checks, small viewport performance and real device check where available.
+- [ ] Verify actual mobile/desktop onboarding, first program and module-generated app
+  from a shareable, isolated preview. Distinguish viewport simulation from physical
+  device testing.
+- [ ] Report supported platforms/features and real limits; no actual AI token-savings
+  claim without a controlled benchmark.
+- [ ] Review exact tested release candidate, get maintainer approval for main merge
+  and public rollout. Preserve existing branches; no changes to other projects.
+
+Record evidence, commit IDs and CI runs here or in linked stage reports as each gate
+passes. A gate that needs a real provider, a device or release authorization stays
+open until that evidence is available; no silent substitution or blanket production
+readiness claim.
