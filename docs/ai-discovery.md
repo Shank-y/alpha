@@ -21,7 +21,8 @@ alpha ai inspect HOST.FILE.READ_TEXT
 ```
 
 The short guide contains one working compact program and a patch template. The
-root contains Core, Library, Host, Web and Recipe branches. Browse returns only
+root includes Core, Library, Host, Web, Recipe, App and Module branches;
+use the live guide and browse response for the definitive set. Browse returns only
 immediate children and supports pagination (`--limit N` in 1–20, `--offset N`).
 Search uses deterministic, case-insensitive word/prefix matching against exact
 metadata, aliases/keywords, short descriptions and examples. It ranks an exact
@@ -57,13 +58,13 @@ ALPHA
    └─ RECIPE.HOST_REPORT        (fictional workflow)
 ```
 
-The current catalog has 22 branch addresses and 100 leaf addresses (43 native
-operations, 16 library functions, eleven host operations, 27 grammar contracts and
-three runnable/compilable recipes). The original `model catalog` is still
+The original v0.8 catalog had 22 branch addresses and 100 leaf addresses.
+Later updates add app contracts, developer tools and the 168 reusable modules.
+Use the live catalog for current counts and exact contracts. The original `model catalog` is still
 available. The new address directory is indexed when initialized and exact
 lookup does not require AI to inspect or copy the full catalog. The search
 also distinguishes the existing static Web grammar from general-purpose Core;
-there is no integrated dynamic Core/Web UI yet.
+the separate Core/Wasm App path now supports dynamic UI.
 
 ## 2. Validate without running
 

@@ -1,7 +1,7 @@
 # Alpha
 
 [![Alpha checks](https://github.com/Shank-y/alpha/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Shank-y/alpha/actions/workflows/ci.yml)
-[Start here](#start-here-try-alpha-with-your-ai) · [Quick start](#run-alpha) · [Examples](examples/README.md) · [Language reference](docs/core-language.md) · [Contributing](CONTRIBUTING.md)
+[First 10 minutes](docs/first-steps.md) · [Start here](#start-here-try-alpha-with-your-ai) · [Quick start](#run-alpha) · [Examples](examples/README.md) · [Language reference](docs/core-language.md) · [Contributing](CONTRIBUTING.md)
 
 Alpha is an experimental programming language written in Rust. Write a program in
 structured English, edit individual instructions in a compact model, and run either
@@ -29,9 +29,10 @@ remain an open benchmark, not a proven claim.
 
 **Alpha v0.16.0-beta.1 is a release candidate, not a public release.** This public-beta development branch
 includes the tested Stockroom upgrades and 168 modules; it is not yet the
-released main branch. Anyone can try the repository source for free. You do not need an Alpha account or an AI API key. You do
-need Git and Rust/Cargo 1.89 or newer to run the compiler; your AI needs access
-to the repository and a terminal if it is going to test its own code.
+released main branch. Anyone can try the repository source for free. You do not need an Alpha account or an AI API key. Choose a [verified desktop package](docs/release-install.md) (no Rust required),
+a source build (Git and Rust 1.89+), or the [browser-local Alpha Studio candidate](docs/playground.md).
+Studio is not publicly hosted yet. Your coding AI needs repository access and a
+terminal to test its own code. Start with the [first 10 minutes guide](docs/first-steps.md).
 
 ### Copy this prompt into your preferred coding AI
 
@@ -65,8 +66,8 @@ terminal access or run the commands yourself.
 | Fictional CSV to SQLite/API report | Optional host adapter with explicit permissions |
 
 Start with an existing example and change it, then build your own. A browser
-can open the compiled website; it does not run arbitrary Core Alpha source
-directly. The static Web grammar and interactive Core/Wasm application compiler are separate paths. For interactive apps, follow the Core/Wasm quickstart. Full-stack examples use the optional server runtime. Report unsupported features honestly.
+can open the compiled website. Alpha Studio additionally compiles bounded Core
+source directly inside a browser worker without native host access. The static Web grammar and interactive Core/Wasm application compiler are separate paths. For interactive apps, follow the Core/Wasm quickstart. Full-stack examples use the optional server runtime. Report unsupported features honestly.
 
 ### Where to find the exact rules
 
@@ -102,8 +103,9 @@ For source builds, install [Rust and Cargo](https://rustup.rs/) (Rust 1.89 or ne
 Run these commands in a terminal, including Windows PowerShell.
 
 ```sh
-git clone https://github.com/Shank-y/alpha.git
+git clone --branch pika/public-beta https://github.com/Shank-y/alpha.git
 cd alpha
+git rev-parse HEAD
 cargo run --quiet --locked -- run examples/factorial-simple.alpha
 ```
 

@@ -1,7 +1,17 @@
 # Alpha Studio browser-local playground (desktop candidate)
 
-This is a repository-native static tool, not a separate deployed service. Build
-and test it locally:
+This is a repository-native static tool, not a deployed public service. The
+reviewed candidate CI artifact `alpha-browser-playground-preview` contains
+the compiled static files and build-info.json. Extract it to a new directory
+and serve it from that directory using Python:
+
+```sh
+python -m http.server --bind 127.0.0.1 8080
+```
+
+No Rust is needed to try a prebuilt artifact; GitHub may require sign-in.
+Verify the reviewed commit and artifact manifest first. If building from source,
+follow the pinned build steps below from the candidate checkout:
 
 ```sh
 rustup toolchain install 1.89.0 --profile minimal --target wasm32-unknown-unknown
@@ -19,7 +29,9 @@ Write readable Alpha or compact A1 model, add inputs (one per line), validate
 without running, execute to see output and diagnostics, or convert between the
 two authoring forms using Alpha's actual semantic model. Stop destroys the
 worker, including during startup; the next command starts a fresh worker.
-Download your source explicitly. Code is not saved to browser storage.
+Download your source explicitly before choosing another example or generating
+a new module: these actions replace the editor. Code is not saved to browser
+storage. Start with the [first 10 minutes guide](first-steps.md).
 
 Search the 168-entry catalog by name, exact address or alias. Inspect a
 module's defaults and requirements; configure recognised JSON fields and
