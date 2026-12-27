@@ -398,8 +398,10 @@ fn run_server(args: &[&str]) -> CliResult {
         ["hash-password"]=>{
             use std::io::Read;
             let mut password=String::new();
-            std::io::stdin().take(258).read_to_string(&mut password)?;
-            let password=password.trim_end_matches(['\n','\r']);
+            std::io::stdin().take(259).read_to_string(&mut password)?;
+            if password.len()>258{return Err("password input exceeds one 256-byte line".into());}
+            let password=password.strip_suffix("\r\n").or_else(||password.strip_suffix('\n')).unwrap_or(&password);
+            if password.contains(['\r','\n']){return Err("password input must be one line".into());}
             println!("{}",alpha_lang::server::password_hash(password)?);
         }
         ["check",format,input,config]=>{alpha_lang::server::Server::load(load(format,input)?,Path::new(config))?;println!("Valid Alpha server");}

@@ -271,3 +271,30 @@ fn input_limits_are_enforced_before_compiling_or_decoding() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("33554432 byte input limit"));
 }
+
+#[cfg(feature = "server")]
+#[test]
+fn password_hash_never_accepts_truncated_or_multiple_line_input() {
+    use std::{io::Write, process::Stdio};
+    let hash = |input: &[u8]| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_alpha"))
+            .args(["server", "hash-password"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child.stdin.take().unwrap().write_all(input).unwrap();
+        child.wait_with_output().unwrap()
+    };
+    let valid = format!("{}\r\n", "p".repeat(256));
+    assert!(hash(valid.as_bytes()).status.success());
+    let too_long = format!("{valid}extra");
+    let result = hash(too_long.as_bytes());
+    assert!(!result.status.success());
+    assert!(result.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("exceeds"));
+    let result = hash(b"fictional-password\nsecond-line");
+    assert!(!result.status.success());
+    assert!(result.stdout.is_empty());
+}

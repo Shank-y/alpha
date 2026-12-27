@@ -144,10 +144,15 @@ fn binary_pack(format: &str, value: i64) -> Result<Value> {
         _ => unreachable!(),
     }
 }
-fn regex(pattern: &str, text: &str) -> Result<regex::Regex> {
+fn regex(
+    pattern: &str,
+    text: &str,
+    mut charge: impl FnMut(u64) -> Result<()>,
+) -> Result<regex::Regex> {
     if pattern.len() > 256 || text.len() > 65536 {
         return Err("regex pattern or input limit".into());
     }
+    charge((pattern.len() as u64 + 1) * (text.len() as u64 + 1) / 8 + 1)?;
     RegexBuilder::new(pattern)
         .size_limit(1_048_576)
         .dfa_size_limit(1_048_576)
@@ -298,14 +303,35 @@ pub(super) fn execute(
         RegexFind => {
             let p = txt(&args[0])?;
             let s = txt(&args[1])?;
-            let re = regex(p, s)?;
-            charge((p.len() as u64 + 1) * (s.len() as u64 + 1) / 8 + 1)?;
+            let re = regex(p, s, &mut charge)?;
             let mut out = Vec::new();
+            let mut captured_bytes = 0usize;
+            let mut result_items = 1usize;
             for cap in re.captures_iter(s) {
                 if out.len() >= 4096 {
                     return Err("regex match limit".into());
                 }
-                charge(cap.len() as u64)?;
+                // Bound aggregate captures before materializing nested copies.
+                // Repeated/nested groups can otherwise multiply the input into
+                // a much larger temporary result before VM value validation.
+                let bytes = cap
+                    .iter()
+                    .flatten()
+                    .map(|m| m.as_str().len())
+                    .sum::<usize>();
+                captured_bytes = captured_bytes
+                    .checked_add(bytes)
+                    .ok_or("regex capture byte limit")?;
+                if captured_bytes > 1_048_576 {
+                    return Err("regex capture byte limit".into());
+                }
+                result_items = result_items
+                    .checked_add(cap.len() + 4)
+                    .ok_or("regex capture item limit")?;
+                if result_items > 65_536 {
+                    return Err("regex capture item limit".into());
+                }
+                charge(cap.len() as u64 + (bytes / 64) as u64)?;
                 let m = cap.get(0).unwrap();
                 let groups = (1..cap.len())
                     .map(|i| {
@@ -330,8 +356,7 @@ pub(super) fn execute(
             if replacement.len() > 256 {
                 return Err("regex replacement limit".into());
             }
-            let re = regex(p, s)?;
-            charge((p.len() as u64 + 1) * (s.len() as u64 + 1) / 8 + 1)?;
+            let re = regex(p, s, &mut charge)?;
             let mut out = String::new();
             let mut last = 0;
             for cap in re.captures_iter(s) {

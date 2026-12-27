@@ -167,3 +167,13 @@ Clippy style mismatch after the minimum-version change (Rust 1.100 vs local
 1.101); the candidate corrects the affected integer-divisibility checks.
 Hosted regression remains required. No production authentication certification
 or external provider binding is claimed.
+
+### Resource accounting and credential-input checkpoint
+
+Regex execution now charges bounded pattern/input work before compiling the
+expression, and checks aggregate capture bytes/items before copying capture
+results into the VM. Regression includes nested capture amplification with
+fictional input. The password-hash CLI rejects over-limit input before hashing
+and requires exactly one line, so truncation or multiple lines cannot silently
+create a hash for a different value. No credentials are logged or passed to
+an external system in these tests.

@@ -115,3 +115,14 @@ fn app_policies_reject_oversized_input() {
     assert!(api.to_string().contains("65536 byte input limit"));
     assert!(platform.to_string().contains("65536 byte input limit"));
 }
+
+#[test]
+fn regex_capture_amplification_is_rejected_before_building_results() {
+    let pattern = format!("{}a+{}", "(".repeat(30), ")".repeat(30));
+    let source = format!("Show regex_find(\"{pattern}\",\"{}\")", "a".repeat(50_000));
+    let err = core::run(&source, &[], Limits::default()).unwrap_err();
+    assert!(
+        err.to_string().contains("regex capture byte limit"),
+        "{err}"
+    );
+}
