@@ -161,6 +161,10 @@ jobs:
           cargo run --locked --features browser -- run examples/performance/exact.alpha > target/phase8-native.txt
           node target/phase8-wasm/run.mjs > target/phase8-wasm.txt
           diff -u target/phase8-native.txt target/phase8-wasm.txt
+          cargo run --locked --features browser -- wasm-export examples/performance/portable-index.alpha "$wasm" target/beta-index-wasm
+          cargo run --locked --features browser -- run examples/performance/portable-index.alpha > target/beta-index-native.txt
+          node target/beta-index-wasm/run.mjs > target/beta-index-wasm.txt
+          diff -u target/beta-index-native.txt target/beta-index-wasm.txt
           cargo run --locked --features browser -- native-export examples/performance/exact.alpha target/phase8-native
           target/phase8-native/alpha execute target/phase8-native/program.alp > target/phase8-packaged.txt
           diff -u target/phase8-native.txt target/phase8-packaged.txt

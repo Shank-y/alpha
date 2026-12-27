@@ -79,3 +79,27 @@ fn legacy_web_and_module_configuration_have_input_bounds() {
         .to_string()
         .contains("configuration byte limit"));
 }
+
+#[test]
+fn large_nonnegative_indexes_are_missing_and_strict_paths_diagnose() {
+    let source = include_str!("../examples/performance/portable-index.alpha");
+    assert_eq!(
+        core::run(source, &[], Limits::default()).unwrap().output,
+        "NOTHING NOTHING\n"
+    );
+    for (source, expected) in [
+        ("Show [1][4294967296]", "list index out of bounds"),
+        (
+            "Show \"a\"[9223372036854775807]",
+            "text index out of bounds",
+        ),
+        ("Show GET([1],-1)", "index must be nonnegative"),
+        (
+            "Show SLICE([1],4294967297,4294967296)",
+            "SLICE start is greater than end",
+        ),
+    ] {
+        let err = core::run(source, &[], Limits::default()).unwrap_err();
+        assert!(err.to_string().contains(expected), "{err}");
+    }
+}

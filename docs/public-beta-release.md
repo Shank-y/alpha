@@ -17,7 +17,7 @@ Mobile usability is the final milestone, after the whole system is audited and u
   supported minimum honestly if required, with an explicit minimum-version job.
 - [x] Keep original 200 research entries reconciled and all 168 canonical modules
   executable; audit catalog extensibility, alias collision checks and behavior contracts.
-- [ ] Freeze and document precise public interfaces and compatibility/versioning policy.
+- [x] Freeze and document public interface compatibility policy; see [support matrix](release-support.md).
 
 Initial source review: the Core VM already meters instructions, call depth, stack,
 value size, output and host calls. Browser ABI currently accepts compiled bytecode,
@@ -113,3 +113,20 @@ readiness claim.
 - Roadmap and onboarding now distinguish the integrated v0.15 main from the
   separate module-bearing release candidate. Core spec marks the earlier
   exception-recovery limitation as a historical baseline.
+
+
+- Corrected nonnegative list/text indexes outside a 32-bit target's addressable
+  range to behave consistently across native and Wasm (GET returns NOTHING;
+  strict indexes report out of range). Added an explicit native/Wasm parity
+  fixture and local boundary test. Local native and Wasm outputs matched exactly ("NOTHING NOTHING").
+  148 full local tests and lint passed; hosted regression remains required.
+
+
+### Initial dependency safety scan (stage 2 preparation)
+
+RustSec cargo-audit 0.23.0 scanned the locked dependency set on 2026-12-27.
+The report contains 17 vulnerability records (including advisory IDs repeated
+for multiple locked versions) and three informational warnings. Some may be
+unreachable or disabled by features, but no record is silently suppressed.
+Resolve or document the actual affected code path and restriction before
+release. See [dependency triage](release-dependency-triage.md).

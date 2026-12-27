@@ -12,15 +12,17 @@ pub(super) fn text(v: &Value) -> Result<&str, String> {
         Err(format!("expected TEXT, got {}", v.type_name()))
     }
 }
-fn position(v: &Value) -> Result<usize, String> {
-    usize::try_from(integer(v)?).map_err(|_| "index must be nonnegative".into())
+fn position(v: &Value) -> Result<u64, String> {
+    u64::try_from(integer(v)?).map_err(|_| "index must be nonnegative".into())
 }
 pub(super) fn lookup(v: &Value, k: &Value) -> Result<Option<Value>, String> {
     match v {
-        Value::List(xs) => Ok(xs.get(position(k)?).cloned()),
-        Value::Text(s) => Ok(s
-            .chars()
-            .nth(position(k)?)
+        Value::List(xs) => Ok(usize::try_from(position(k)?)
+            .ok()
+            .and_then(|i| xs.get(i).cloned())),
+        Value::Text(s) => Ok(usize::try_from(position(k)?)
+            .ok()
+            .and_then(|i| s.chars().nth(i))
             .map(|c| Value::text(c.to_string()))),
         Value::Map(xs) => Ok(xs.get(text(k)?).cloned()),
         _ => Err("indexing expects LIST, MAP or TEXT".into()),
@@ -59,7 +61,7 @@ pub(super) fn set_path(
     };
     match root {
         Value::List(mut xs) => {
-            let i = position(key)?;
+            let i = usize::try_from(position(key)?).map_err(|_| "list index out of bounds")?;
             let old = xs.get(i).ok_or("list index out of bounds")?;
             let new = set_path(old.clone(), tail, replacement, limits)?;
             if let Some(unique) = Arc::get_mut(&mut xs) {
@@ -99,7 +101,7 @@ pub(super) fn contains(collection: &Value, needle: &Value) -> Result<bool, Strin
 pub(super) fn remove(collection: &Value, key: &Value) -> Result<Value, String> {
     match collection {
         Value::List(xs) => {
-            let i = position(key)?;
+            let i = usize::try_from(position(key)?).map_err(|_| "list index out of bounds")?;
             if i >= xs.len() {
                 return Err("list index out of bounds".into());
             }
@@ -120,6 +122,8 @@ pub(super) fn slice(collection: &Value, start: &Value, end: &Value) -> Result<Va
     if start > end {
         return Err("SLICE start is greater than end".into());
     }
+    let start = usize::try_from(start).map_err(|_| "slice out of bounds")?;
+    let end = usize::try_from(end).map_err(|_| "slice out of bounds")?;
     match collection {
         Value::List(xs) => Ok(Value::list(
             xs.get(start..end).ok_or("slice out of bounds")?.to_vec(),
