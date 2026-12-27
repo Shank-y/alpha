@@ -1,4 +1,4 @@
-# Alpha — AI coding guide (v0.15)
+# Alpha — AI coding guide (v0.16.0-beta.1 candidate)
 
 Alpha has one source of program meaning and two authoring formats. Use the
 compact model for targeted AI edits; use English for human collaboration.

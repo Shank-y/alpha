@@ -33,6 +33,20 @@ fn version(s: &str) -> bool {
         && s.split('.')
             .all(|x| !x.is_empty() && x.bytes().all(|b| b.is_ascii_digit()))
 }
+// The project package version remains numeric; the exact compiler version
+// may include a Cargo prerelease. Accept that metadata without weakening
+// the pinned-version installation check.
+fn compiler_version(s: &str) -> bool {
+    version(s)
+        || (label(s)
+            && s.split_once('-').is_some_and(|(base, pre)| {
+                version(base)
+                    && pre.split('.').all(|part| {
+                        !part.is_empty()
+                            && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                    })
+            }))
+}
 fn path_ok(s: &str) -> bool {
     s.len() <= 256
         && s.split('/').all(|part| {
@@ -151,7 +165,7 @@ impl Package {
         let manifest = c.string()?;
         if !label(&name)
             || !version(&v)
-            || !version(&compiler)
+            || !compiler_version(&compiler)
             || !path_ok(&manifest)
             || manifest.contains('/')
         {
@@ -282,4 +296,19 @@ pub fn write_new(path: &Path, bytes: &[u8]) -> Result<(), Diagnostic> {
         return Err(bad("output write failed"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::*;
+
+    #[test]
+    fn compiler_prerelease_metadata_is_exact_and_safe() {
+        assert!(compiler_version("0.16.0-beta.1"));
+        assert!(compiler_version("0.15.0"));
+        assert!(!compiler_version("0.16.0-../beta"));
+        assert!(!compiler_version("0.16.0-"));
+        assert!(!compiler_version("0.16.0-beta..1"));
+        assert!(!version("1.0.0-beta.1"));
+    }
 }

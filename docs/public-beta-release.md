@@ -30,7 +30,7 @@ Linux, Windows, browser Wasm, server/PostgreSQL and native exports; audit macOS 
 minimum toolchain coverage separately. Do not mistake the previous CI result for
 testing future changes.
 
-## 2. Production safety and reliability (candidate checks implemented; final CI pending)
+## 2. Production safety and reliability (passed at scoped beta boundary)
 
 - [x] Audit resource accounting across compilation, data operations and execution;
   exercise bounded failures, malformed inputs, recursion, oversized values and loops.
@@ -43,7 +43,7 @@ testing future changes.
   independently tested release features. No guarantee of a sandbox for arbitrary
   native programs or production credentials.
 
-## 3. Distribution and installation
+## 3. Distribution and installation (in progress)
 
 - [ ] Reproducible versioned CLI packages for supported Windows/Linux/macOS targets;
   platform-specific build and checksums, safe installation/uninstallation, smoke tests
@@ -199,3 +199,29 @@ Prior exact commit 6d80ffcb84dfec64985fac5de65b6b0e0e43bacb passed all seven
 hosted jobs ([run 52079245803](https://github.com/Shank-y/alpha/actions/runs/52079245803)).
 The new checkpoint passed 155 combined tests plus the additional SSR regression,
 lint and direct Wasm boundary test locally; exact hosted CI remains required.
+
+Exact security checkpoint 5d3334a8d6230ea750eb6059bda178dcac9e1ec6 passed all
+seven hosted jobs, including the real browser, isolated PostgreSQL/container,
+minimum-toolchain and Linux/Windows jobs
+([run 52080332762](https://github.com/Shank-y/alpha/actions/runs/52080332762)).
+Stage 2 is closed at the documented public-beta scope; the playground's own
+isolation and the public rollout gate remain separate requirements.
+
+### Distribution checkpoint (0.16.0-beta.1)
+
+The release candidate version is bumped without changing main or existing
+public releases. Version-pinned project locks are explicitly refreshed for the
+fictional sample, while package compiler metadata accepts a safe prerelease
+suffix and still enforces the exact compiler on installation. Existing compact
+and portable compatibility tests remain in the suite.
+
+Local Linux x86-64 pinned Rust 1.89.0 release build and matching browser Wasm
+successfully generated two byte-identical 7.5 MiB candidate ZIPs from the same
+inputs. The manifest contains the native target, exact source commit/toolchain,
+file SHA-256/size, original MIT license and 237 dependency records with their
+actual license notices. Fresh-directory smoke verified archive pin and internal
+tamper rejection, existing-directory preservation, source/compact/portable
+outputs, actual pre-authored module generation, Wasm page generation and pinned
+project installation/tests. 157 combined local Rust tests and lint passed.
+This local artifact is not a public release; the five exact target-specific
+hosted builds and advisory job must complete before the distribution gate closes.

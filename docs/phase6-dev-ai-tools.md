@@ -55,11 +55,13 @@ extension/LSP server.
 The command alpha export core|model|project|web INPUT NEW_OUTPUT creates
 checked portable IR or static HTML and reports SHA-256. Existing CLI
 commands remain: run, model, project test/check/build, app build, server serve,
-and package. Linux/Windows CI creates named preview archives containing the
-matching native CLI (server/browser enabled), browser Wasm runtime, an example
-locked package, toolchain metadata and SHA-256 for all files. It performs a
-pinned archive install and version smoke check. These are CI artifacts, not
-automatically published public releases or bit-identical binaries across OSes.
+and package. The beta CI matrix builds versioned preview archives for supported Windows,
+Linux and macOS targets: native CLI (server/browser enabled), matching browser
+Wasm, examples, a locked package, toolchain/source metadata, license notices
+and SHA-256. It verifies deterministic packaging, a fresh pinned install,
+source/compact/portable execution, module generation and application build.
+These are CI artifacts, not automatically published public releases or
+bit-identical native binaries across OSes. See [install guide](release-install.md).
 
 Use python scripts/install_alpha.py ARCHIVE TRUSTED_SHA256 NEW_DIRECTORY
 to verify the archive then extract only the expected filenames, validating

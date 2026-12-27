@@ -16,7 +16,7 @@ a successful test. See [release acceptance gates](public-beta-release.md).
 | Provider connectors | Permission-gated file/HTTP/DB operations, Supabase/Firebase and module adapters | Fixtures are not live-service verification; user supplies trusted, scoped credentials and policies outside source. |
 | Desktop/mobile/embedded | Desktop/mobile export scaffolds, platform simulation, native/C ABI and embedded simulator | No physical device/hardware support guarantee; verify actual target. |
 | AI assistance | Offline catalog, search/inspect, validate, targeted editing and plan | No built-in hosted AI model; token savings remain unmeasured. |
-| Release packages | Existing native export, developer CI | First-time installation from signed release assets and public playground remain release gates. |
+| Release packages | Versioned native candidate ZIPs and matching Wasm; checksum-pinned extraction and clean-install smoke tests in CI | Only targets whose exact jobs pass are verified. No signed/notarized assets or production release yet. |
 
 ## Interface stability
 
