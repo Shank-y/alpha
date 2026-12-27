@@ -67,11 +67,28 @@
 - Locked local multi-file projects, offline project tests, exact versioned trusted host extensions.
 - [Scope and compatibility](phase1-foundation.md); no dynamic frontend yet.
 
-## Next
-- P11: real full-stack application implemented with Alpha.
-- P12: measure end-to-end correctness, development time and actual AI token use.
+## v0.9–v0.15 — integrated application platform (prototype)
 
-Richer record schemas, custom types, external package imports and recoverable exception semantics
-remain future core/library work. The current core is not a complete application
-or sandbox platform. Do not prioritize UI, deployment infrastructure or premature
-performance benchmarks until representative workloads and correctness exist.
+| Version | Implemented scope | Reference |
+|---|---|---|
+| v0.9 | Core/Wasm interactive UI, state, actions, form events, routes, local storage | [Phase 2](phase2-interactive-web.md) |
+| v0.10 | Responsive style vocabulary, semantic UI, layouts, motion | [Phase 3](phase3-responsive-ui.md) |
+| v0.11 | Loopback HTTP/WebSocket server, checked routes, roles, sessions, controlled databases and APIs | [Phase 4](phase4-backend-integrations.md) |
+| v0.12 | Decimal, dates, Unicode, data operations, CSV/XLSX reports | [Phase 5](phase5-data-automation.md) |
+| v0.13 | Locked packages, formatter, IDE/REPL, AI planning, local preview | [Phase 6](phase6-dev-ai-tools.md) |
+| v0.14 | Canvas/SVG, simple 3D, platform simulation, desktop/mobile export scaffolds, PWA | [Phase 7](phase7-platform-games.md) |
+| v0.15 | Native and Wasm export, C ABI, bounded parallel work, profiling and embedded simulation | [Phase 8](phase8-performance-embedded.md) |
+
+The eight phases are integrated in main. Native mobile/device/hardware behavior is
+not proven by simulator tests. The release candidate additionally contains the
+[Stockroom application and hardening](stockroom-hardening.md) and
+[168-module library](../modules/README.md). Provider-dependent operations require
+their own trusted configuration; prototype scope is not production certification.
+
+## Next — public beta
+
+Work through the [release acceptance gates](public-beta-release.md) from core
+and runtime correctness, safety and installation to accessible tools, onboarding
+and finally mobile usability. No public rollout or version claim before release
+gates are met and the maintainer approves. A controlled same-task comparison of
+AI token use, correctness and development cost remains future benchmark work.

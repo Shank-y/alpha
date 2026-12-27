@@ -15,7 +15,7 @@ Mobile usability is the final milestone, after the whole system is audited and u
   capability audit. Fix substantive mismatches before expanding the interface.
 - [x] Confirm the declared Rust 1.80 baseline against the *locked* dependencies; raise the
   supported minimum honestly if required, with an explicit minimum-version job.
-- [ ] Keep original 200 research entries reconciled and all 168 canonical modules
+- [x] Keep original 200 research entries reconciled and all 168 canonical modules
   executable; audit catalog extensibility, alias collision checks and behavior contracts.
 - [ ] Freeze and document precise public interfaces and compatibility/versioning policy.
 
@@ -101,6 +101,15 @@ readiness claim.
   malformed syntax and depth, deterministic bytecode truncation and mutations,
   and a bounded nonterminating loop. These are targeted tests, not a complete
   fuzzing/security audit. Full local server/browser regression and lint passed.
-- Still open: catalog extensibility/casefold ambiguity, richer malformed-input
+- Still open: richer malformed-input
   testing, docs compatibility matrix, hosted and default/other feature runs,
   then the separate production safety gate.
+
+
+- Catalog address namespace now rejects case-insensitive collisions across IDs,
+  names and aliases and preserves all 368 initial public lookup addresses using an
+  append-only reference manifest. Exact 200 original research IDs remain required;
+  new modules can be added without pretending to have old research origins.
+- Roadmap and onboarding now distinguish the integrated v0.15 main from the
+  separate module-bearing release candidate. Core spec marks the earlier
+  exception-recovery limitation as a historical baseline.

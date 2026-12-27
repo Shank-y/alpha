@@ -21,26 +21,41 @@ const CATALOG: &str = include_str!("../modules/catalog.json");
 fn entries() -> Result<Vec<Json>> {
     let rows: Vec<Json> =
         serde_json::from_str(CATALOG).map_err(|_| bad("invalid built-in module catalog"))?;
-    let mut ids = BTreeSet::new();
-    let mut names = BTreeSet::new();
+    validate_catalog(&rows)?;
+    Ok(rows)
+}
+
+/// Preserve the original research coverage without preventing future modules.
+/// Lookup is case-insensitive, so every ID, name and alias shares one namespace.
+fn validate_catalog(rows: &[Json]) -> Result<()> {
+    let mut addresses = BTreeMap::new();
     let mut originals = BTreeSet::new();
-    for row in &rows {
+    let mut insert_address = |address: &str, canonical: &str| -> Result<()> {
+        if address.is_empty() || !address.is_ascii() {
+            return Err(bad("invalid module address"));
+        }
+        if addresses
+            .insert(address.to_ascii_lowercase(), canonical.to_owned())
+            .is_some()
+        {
+            return Err(bad("duplicate module address"));
+        }
+        Ok(())
+    };
+    for row in rows {
         for field in ["id", "name", "title", "group"] {
-            if row[field].as_str().is_none() {
+            if !matches!(row[field].as_str(), Some(value) if !value.is_empty()) {
                 return Err(bad("invalid module metadata"));
             }
         }
-        if !ids.insert(row["id"].as_str().unwrap()) || !names.insert(row["name"].as_str().unwrap())
-        {
-            return Err(bad("duplicate module identifier"));
-        }
+        let canonical = row["id"].as_str().unwrap();
+        insert_address(canonical, canonical)?;
+        insert_address(row["name"].as_str().unwrap(), canonical)?;
         for v in row["aliases"]
             .as_array()
             .ok_or_else(|| bad("invalid aliases"))?
         {
-            if !names.insert(v.as_str().ok_or_else(|| bad("invalid alias"))?) {
-                return Err(bad("duplicate module alias"));
-            }
+            insert_address(v.as_str().ok_or_else(|| bad("invalid alias"))?, canonical)?;
         }
         for v in row["original"]
             .as_array()
@@ -51,12 +66,29 @@ fn entries() -> Result<Vec<Json>> {
             }
         }
     }
-    if rows.len() != 168 || originals.len() != 200 {
+    // The first release's public addresses cannot silently disappear or resolve
+    // to another module. New entries and aliases remain additive.
+    for line in include_str!("../modules/addresses-v1.tsv").lines() {
+        let (address, canonical) = line
+            .split_once('\t')
+            .ok_or_else(|| bad("invalid address manifest"))?;
+        if addresses.get(address).map(String::as_str) != Some(canonical) {
+            return Err(bad(format!("stable module address changed: {address}")));
+        }
+    }
+    // All 200 original research IDs must appear exactly once. Future modules
+    // may have no original IDs; they do not alter this historical mapping.
+    if rows.len() < 168
+        || originals.len() != 200
+        || ["common", "beginner"]
+            .into_iter()
+            .any(|kind| (1..=100).any(|n| !originals.contains(format!("{kind}:{n}").as_str())))
+    {
         return Err(bad(
-            "module catalog must reconcile 168 modules and 200 original entries",
+            "module catalog must preserve all 168 baseline modules and 200 original entries",
         ));
     }
-    Ok(rows)
+    Ok(())
 }
 fn ready(row: &Json) -> bool {
     !row["implementation"].is_null()
@@ -824,4 +856,38 @@ pub fn write_new(path: &Path, source: &str) -> Result<()> {
         return Err(bad("cannot write generated source"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod catalog_validation_tests {
+    use super::*;
+
+    #[test]
+    fn original_coverage_and_address_collisions_are_validated() {
+        let rows = entries().unwrap();
+        let mut changed = rows.clone();
+        changed[0]["original"][0] = json!("common:101");
+        assert!(validate_catalog(&changed).is_err());
+        let mut changed = rows.clone();
+        changed[1]["aliases"] = json!([rows[0]["name"].as_str().unwrap().to_ascii_uppercase()]);
+        assert!(validate_catalog(&changed).is_err());
+        let mut changed = rows.clone();
+        changed[1]["aliases"] = json!([rows[0]["id"].as_str().unwrap().to_ascii_lowercase()]);
+        assert!(validate_catalog(&changed).is_err());
+        let mut changed = rows.clone();
+        changed[0]["name"] = json!("renamed-module");
+        assert!(validate_catalog(&changed).is_err());
+    }
+
+    #[test]
+    fn catalog_can_grow_without_rewriting_historical_origins() {
+        let mut rows = entries().unwrap();
+        let mut additional = rows[0].clone();
+        additional["id"] = json!("MODULE.FUTURE_TEST_MODULE");
+        additional["name"] = json!("future-test-module");
+        additional["aliases"] = json!([]);
+        additional["original"] = json!([]);
+        rows.push(additional);
+        assert!(validate_catalog(&rows).is_ok());
+    }
 }

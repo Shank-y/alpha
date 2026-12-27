@@ -27,15 +27,17 @@ remain an open benchmark, not a proven claim.
 
 ## Start here: try Alpha with your AI
 
-**Alpha v0.15 is a developer preview.** Anyone can try it for free from this
-public repository. You do not need an Alpha account or an AI API key. You do
+**Alpha v0.15 is a developer preview.** This public-beta development branch
+includes the tested Stockroom upgrades and 168 modules; it is not yet the
+released main branch. Anyone can try the repository source for free. You do not need an Alpha account or an AI API key. You do
 need Git and Rust/Cargo 1.80 or newer to run the compiler; your AI needs access
 to the repository and a terminal if it is going to test its own code.
 
 ### Copy this prompt into your preferred coding AI
 
 > Use Alpha from https://github.com/Shank-y/alpha, not a different language
-> named Alpha. Clone the main branch and read README.md and AGENTS.md.
+> named Alpha. For this development candidate, clone branch
+> `pika/public-beta` and read README.md and AGENTS.md. Record the exact commit.
 > Run the first example to verify the compiler works. Read the machine-readable
 > guide using `cargo run --locked -- ai guide`. Use bounded search and exact
 > inspection to discover the capabilities you need; do not invent syntax.
@@ -88,9 +90,9 @@ You can share this with the maintainer or open a GitHub issue; never include
 credentials or private data.
 
 Alpha is intentionally structured rather than unrestricted natural language.
-The Core/Wasm path supports dynamic UI and authenticated same-origin APIs on the Stockroom development branch; the static Web compiler is separate. Arbitrary third-party imports and production-grade deployment are not guaranteed. See the [Stockroom trial](examples/inventory-app/README.md) for fictional data and local run instructions on this branch. Host access is optional and denied by default: use only
+The Core/Wasm path supports dynamic UI and authenticated same-origin APIs in this development candidate; the static Web compiler is separate. Arbitrary third-party imports and production-grade deployment are not guaranteed. See the [Stockroom trial](examples/inventory-app/README.md) for fictional data and local run instructions on this branch. Host access is optional and denied by default: use only
 fictional/local data and your own explicit permission policy for trials.
-Token savings are a goal, not a proven result.
+Token savings are a goal, not a proven result. See the [release acceptance gates](docs/public-beta-release.md) for the foundation-first beta work.
 
 ## Run Alpha
 

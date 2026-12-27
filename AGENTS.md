@@ -78,14 +78,14 @@ headers or function changes. Never reuse deleted IDs.
 - GET (16) plus ?? safely handles absent keys; strict indexing fails if absent.
 - Typed output, invalid references, scope, calls and runtime resource limits are checked.
 - Keep data deterministic and results testable. Do not claim a platform capability that is not implemented.
-- Core has bundled library imports. Host operations 36–45 require explicit caller permission and the host adapter; never invent paths, URLs, credentials or SQL in Alpha code. Consult [host capabilities](docs/host-capabilities.md) and `model catalog --module host --json` for contracts. Local locked projects and explicit FAIL recovery are supported; arbitrary remote packages, general exception catching and native UI remain later work.
+- Core has bundled library imports. Host operations require explicit caller permission and the host adapter; never invent paths, URLs, credentials or SQL in Alpha code. Consult [host capabilities](docs/host-capabilities.md) and `model catalog --module host --json` for contracts. Local locked projects and explicit FAIL recovery are supported; arbitrary remote packages, general exception catching and native UI remain later work.
 - When changing the compiler itself, maintain append-only opcode and capability IDs,
   test English/model/bytecode equivalence, then run `cargo fmt --check`,
   `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings`.
 
 ## v0.8 foundation
 
-Read [Phase 1 foundation](docs/phase1-foundation.md) for typed schemas, results, callback references, defaults, local project lock/test and exact extension grants. Discover IDs 46–54 through the catalog before use. Dynamic calls require all parameters; only explicit FAIL/assertion is recoverable. A project uses a caller-selected manifest; run alpha project lock/check/test and do not fabricate dependencies. Never treat a function reference or extension name as a grant.
+Read [Phase 1 foundation](docs/phase1-foundation.md) for typed schemas, results, callback references, defaults, local project lock/test and exact extension grants. Discover IDs 46–54 through the catalog before use. Dynamic calls require all parameters; only explicit FAIL/assertion is recoverable. A project uses a caller-selected manifest; run alpha project lock/check/test and do not fabricate dependencies. Never treat a function reference or extension name as a grant. For the public beta candidate, keep stable module IDs and original aliases compatible; see docs/public-beta-release.md.
 
 ## Developer preview tools (v0.13)
 Use alpha ai plan QUERY to retrieve a bounded list of exact catalog addresses, then inspect only the required contracts. Use alpha ide complete|definition SOURCE NAME, alpha ide lint SOURCE, and alpha format SOURCE NEW_FILE for checked editing. The local alpha preview SOURCE WASM LOOPBACK_BIND requires server,browser features; alpha app audit FORMAT INPUT checks the initial view, not full accessibility compliance. Package installation requires a trusted SHA-256 pin. Benchmark reports are deterministic task correctness and local runtime measurements; do not claim AI token savings unless actual caller-provided usage reports are available.

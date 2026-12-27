@@ -1,4 +1,4 @@
-# Alpha Core language specification — v0.6
+# Alpha Core language specification — v0.6 baseline with later extensions
 
 Alpha is a structured, declarative and procedural English-style language. The general-purpose core is separate from the experimental web grammar. It describes programs, not one preconfigured output.
 
@@ -138,8 +138,10 @@ its own scope. There is no fallthrough. A simple IF action can appear on the
 same line as its condition, with an optional following indented OTHERWISE.
 ASSERT requires BOOLEAN; its optional TEXT message after a comma is evaluated
 only on failure. FAIL raises an explicit TEXT diagnostic and ends execution.
-There is no catch/recovery mechanism for runtime exceptions yet; use safe
-lookups and explicit result values for recoverable outcomes.
+The v0.8 foundation adds restricted recovery of explicit failure/assertion
+through checked result contracts; it is not a general catch for every runtime
+error. See [Phase 1 foundation](phase1-foundation.md). Use safe lookups and
+explicit result values for recoverable outcomes.
 
 ## 5. Functions
 
