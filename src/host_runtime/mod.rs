@@ -351,13 +351,11 @@ impl HostRuntime {
                 }
             }
             let data = read_bounded(response.into_reader())?;
-            // Never deliver a provider credential echoed by the remote endpoint to Alpha.
-            if grant.provider.is_some()
-                && headers
-                    .iter()
-                    .any(|(_, v)| data.contains(v.strip_prefix("Bearer ").unwrap_or(v)))
-            {
-                return Err("provider response contained a credential".into());
+            // Reject literal and JSON-escaped echoes for every credential grant.
+            // This is a guardrail, not a detector for arbitrary transformations
+            // by a malicious endpoint. The operator must trust the granted origin.
+            if response_contains_credential(&data, &headers) {
+                return Err("HTTP response contained a credential".into());
             }
             return Ok(map([
                 ("status", Value::Integer(status.into())),
@@ -636,6 +634,56 @@ fn resolve(root: &Path, relative: &Path, create: bool) -> Result<PathBuf> {
     }
     Ok(path)
 }
+fn response_contains_credential(data: &str, headers: &[(&str, String)]) -> bool {
+    let secrets: Vec<&str> = headers
+        .iter()
+        .filter_map(|(name, value)| {
+            let secret = if *name == "Authorization" {
+                value.strip_prefix("Bearer ").unwrap_or(value)
+            } else {
+                value
+            };
+            (!secret.is_empty()).then_some(secret)
+        })
+        .collect();
+    if secrets.is_empty() {
+        return false;
+    }
+    if secrets.iter().any(|secret| {
+        let quoted = serde_json::to_string(secret).unwrap_or_default();
+        let escaped = quoted.strip_prefix('"').and_then(|s| s.strip_suffix('"'));
+        data.contains(secret) || escaped.is_some_and(|s| data.contains(s))
+    }) {
+        return true;
+    }
+    // Also reject secrets inside decoded JSON strings (including escaped
+    // Unicode). Response data has already passed the host byte cap.
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(data) else {
+        return false;
+    };
+    let mut pending = vec![&value];
+    while let Some(value) = pending.pop() {
+        match value {
+            serde_json::Value::String(text) => {
+                if secrets.iter().any(|secret| text.contains(secret)) {
+                    return true;
+                }
+            }
+            serde_json::Value::Array(values) => pending.extend(values),
+            serde_json::Value::Object(values) => {
+                if values
+                    .keys()
+                    .any(|key| secrets.iter().any(|secret| key.contains(secret)))
+                {
+                    return true;
+                }
+                pending.extend(values.values());
+            }
+            _ => {}
+        }
+    }
+    false
+}
 fn provider_headers(
     grant: &HttpGrant,
     lookup: impl Fn(&str) -> Result<String>,
@@ -769,6 +817,23 @@ mod provider_tests {
     use super::*;
     fn grant(raw: &str) -> HttpGrant {
         serde_json::from_str(raw).unwrap()
+    }
+    #[test]
+    fn credential_echoes_are_denied_for_generic_and_provider_headers() {
+        let token = "fictional-test-token-123456";
+        let headers = vec![("Authorization", format!("Bearer {token}"))];
+        assert!(response_contains_credential(
+            &format!("{{\"echo\":\"{token}\"}}"),
+            &headers
+        ));
+        assert!(!response_contains_credential("{\"result\":true}", &headers));
+        let unicode = r#"{"nested":["\u0066ictional-test-token-123456"]}"#;
+        assert!(response_contains_credential(unicode, &headers));
+        let escaped_token = "fictional\\token-with-quote\"";
+        let headers = vec![("apikey", escaped_token.into())];
+        let encoded = serde_json::json!({"echo": escaped_token}).to_string();
+        assert!(response_contains_credential(&encoded, &headers));
+        assert!(response_contains_credential(escaped_token, &headers));
     }
     #[test]
     fn supabase_header_permission_and_exact_origin() {

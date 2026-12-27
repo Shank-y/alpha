@@ -389,3 +389,33 @@ fn approved_pagination_get_retry_and_versioned_sdk_adapter() {
     );
     worker.join().unwrap();
 }
+
+#[cfg(unix)]
+#[test]
+fn file_grant_rechecks_symlink_substitution_at_use_time() {
+    use std::os::unix::fs::symlink;
+    let t = Temp::new();
+    let outside = Temp::new();
+    fs::write(outside.0.join("fixture.txt"), "outside").unwrap();
+    fs::create_dir(t.0.join("inside")).unwrap();
+    fs::write(t.0.join("inside/fixture.txt"), "inside").unwrap();
+    let path = t.policy(json!({"files":[{"alias":"source","path":"inside/fixture.txt","mode":"read"},{"alias":"new","path":"inside/new.txt","mode":"create"}]}));
+    let mut host = HostRuntime::load(&path).unwrap();
+    assert_eq!(
+        run(r#"Show host_read_text("source")"#, &mut host).unwrap(),
+        "inside\n"
+    );
+    fs::rename(t.0.join("inside"), t.0.join("old-inside")).unwrap();
+    symlink(&outside.0, t.0.join("inside")).unwrap();
+    denied(r#"Show host_read_text("source")"#, &mut host, "symlinks");
+    denied(
+        r#"Show host_write_text("new","unexpected")"#,
+        &mut host,
+        "symlinks",
+    );
+    assert!(!outside.0.join("new.txt").exists());
+    assert_eq!(
+        fs::read_to_string(outside.0.join("fixture.txt")).unwrap(),
+        "outside"
+    );
+}

@@ -98,3 +98,28 @@ fn styled_game_retains_alpha_logic() {
         "repeat(3,minmax(0,1fr))"
     );
 }
+
+#[test]
+fn ssr_renders_user_markup_as_inert_text() {
+    let source = r#"Function APP_INIT returns Map
+    Return {}
+Function APP_UPDATE with state as Map,event as Map returns Map
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Return {"kind":"text","text":"<script>window.fixture=1</script><img src=x onerror=fixture>"}"#;
+    let compiled = core::compile(source).unwrap();
+    let wasm = b"\0asm\x01\0\0\0";
+    let html = alpha_lang::app::bundle::build_options(
+        compiled,
+        wasm,
+        false,
+        &Default::default(),
+        true,
+        &Default::default(),
+    )
+    .unwrap();
+    assert!(html.contains("&lt;script&gt;window.fixture=1&lt;/script&gt;"));
+    assert!(html.contains("&lt;img src=x onerror=fixture&gt;"));
+    assert!(!html.contains("<script>window.fixture=1"));
+    assert!(!html.contains("<img src=x onerror=fixture>"));
+}

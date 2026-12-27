@@ -75,3 +75,47 @@ fn custom_host_can_be_embedded_but_vm_enforces_signature_and_budget() {
             .contains("result type")
     );
 }
+
+#[test]
+fn every_registered_host_operation_is_denied_without_a_grant() {
+    use alpha_lang::core::{ir::CATALOG, value::Type};
+    let mut checked = 0;
+    for (op, name, _) in CATALOG {
+        let Some(signature) = op.host_signature() else {
+            continue;
+        };
+        let args = signature
+            .parameters
+            .iter()
+            .map(|ty| match ty {
+                Type::Text => r#""fictional""#,
+                Type::Integer | Type::Number => "1",
+                Type::List => "[]",
+                Type::Map => "{}",
+                Type::Boolean => "FALSE",
+                Type::Any | Type::Nothing => "NOTHING",
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        let source = format!("Show {name}({args})");
+        let model = Document::from_source(&source).unwrap();
+        let compact = Document::from_compact(&model.compact())
+            .unwrap()
+            .compile()
+            .unwrap();
+        let portable = core::bytecode::decode(&core::bytecode::encode(&compact).unwrap()).unwrap();
+        for program in [core::compile(&source).unwrap(), compact, portable] {
+            let result = core::execute(&program, &[], Limits::default()).unwrap_err();
+            assert!(
+                result.message.contains("host capability denied"),
+                "{source}: {result}"
+            );
+            assert!(
+                result.message.contains(signature.permission),
+                "{source}: {result}"
+            );
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 25);
+}

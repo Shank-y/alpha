@@ -30,16 +30,16 @@ Linux, Windows, browser Wasm, server/PostgreSQL and native exports; audit macOS 
 minimum toolchain coverage separately. Do not mistake the previous CI result for
 testing future changes.
 
-## 2. Production safety and reliability (in progress)
+## 2. Production safety and reliability (candidate checks implemented; final CI pending)
 
-- [ ] Audit resource accounting across compilation, data operations and execution;
+- [x] Audit resource accounting across compilation, data operations and execution;
   exercise bounded failures, malformed inputs, recursion, oversized values and loops.
-- [ ] Review dependency advisories and locked supply chain; document unresolved risk.
-- [ ] Confirm default-deny and explicit grants for every host capability; no permission
+- [x] Review dependency advisories and locked supply chain; document unresolved risk.
+- [x] Confirm default-deny and explicit grants for every host capability; no permission
   available to untrusted browser code. Test traversal and authorization boundaries.
-- [ ] Review browser rendering, escaping, network, storage and session isolation;
+- [x] Review browser rendering, escaping, network, storage and session isolation;
   review authentication, secret handling and provider contracts separately.
-- [ ] Explicitly distinguish prototype and provider-backed features from hardened,
+- [x] Explicitly distinguish prototype and provider-backed features from hardened,
   independently tested release features. No guarantee of a sandbox for arbitrary
   native programs or production credentials.
 
@@ -177,3 +177,25 @@ fictional input. The password-hash CLI rejects over-limit input before hashing
 and requires exactly one line, so truncation or multiple lines cannot silently
 create a hash for a different value. No credentials are logged or passed to
 an external system in these tests.
+
+
+### Native host and Wasm isolation checkpoint
+
+All 25 catalogued host operations deny execution in English source, compact
+model and decoded portable representations without explicit grants. Fixture
+tests verify symlink substitution at use time (including denied create outside
+the policy directory), bounded files and exact alias/mode/URL/statement grants.
+The HTTP adapter rejects literal or JSON-decoded credential echoes, using
+fictional header values; it cannot reliably detect arbitrary transformations.
+The Wasm ABI clears old app state before attempted replacement, even if new
+bytecode fails to decode; direct Node/Wasm acceptance confirms the previous
+app is inaccessible and Core host execution remains denied. SSR user markup is
+inert escaped text. The new [security policy](../SECURITY.md) explicitly scopes
+trusted local policies, hostile concurrent filesystem races, external provider
+and authentication review, per-process rate limiting and public preview
+isolation. Stage 2 is a reviewed beta boundary, not a production certification.
+
+Prior exact commit 6d80ffcb84dfec64985fac5de65b6b0e0e43bacb passed all seven
+hosted jobs ([run 52079245803](https://github.com/Shank-y/alpha/actions/runs/52079245803)).
+The new checkpoint passed 155 combined tests plus the additional SSR regression,
+lint and direct Wasm boundary test locally; exact hosted CI remains required.

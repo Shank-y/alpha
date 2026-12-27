@@ -127,3 +127,14 @@ This is the initial host bridge; arbitrary SDK/package loading, native GUI,
 XLSX parsing, Postgres/MySQL connectors, OAuth flows, hosted servers and external
 production integrations are not claimed. The Rust host trait is the extension
 point. New backends should enforce their own permission and resource model.
+
+
+## Public-beta trust boundary
+
+Native policy files, granted directories and trusted executables are operator
+controlled. Relative paths and symlinks are rechecked at use time, but these
+checks are not a race-proof filesystem sandbox if another local user can
+modify approved directories concurrently. Public browser programs must not
+receive native host permissions. Granted HTTP origins must be trusted; direct
+and JSON-decoded credential echoes are denied, but arbitrary transformed
+secrets cannot reliably be detected. See [security policy](../SECURITY.md).

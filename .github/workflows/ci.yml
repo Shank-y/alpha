@@ -148,6 +148,7 @@ jobs:
           cargo run --locked --features browser -- app build core examples/apps/data-demo.alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm target/phase2-browser/data-demo.html
           node tests/browser/phase5.cjs target/phase2-browser/data-demo.html
           wasm=target/wasm32-unknown-unknown/release/alpha_lang.wasm
+          node tests/browser/abi-boundaries.cjs target/debug/alpha "$wasm"
           cargo run --locked --features browser -- app build core examples/apps/arena.alpha "$wasm" target/phase2-browser/arena.html --ssr
           cargo run --locked --features browser -- app build core examples/apps/wireframe.alpha "$wasm" target/phase2-browser/wireframe.html
           cargo run --locked --features browser -- app build core examples/apps/platform.alpha "$wasm" target/phase2-browser/platform.html --platform examples/apps/platform.sim.json

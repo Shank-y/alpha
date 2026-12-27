@@ -46,6 +46,8 @@ pub extern "C" fn alpha_dispatch(op: u32) -> u32 {
     let result: Result<serde_json::Value, String> = SESSION.with(|session| {
         let mut s = session.borrow_mut();
         if op == 0 {
+            // A failed replacement must never leave a previous app callable.
+            *s = None;
             let p = bytecode::decode(&bytes).map_err(|e| e.to_string())?;
             *s = Some(App::new(p).map_err(|e| e.to_string())?);
         } else {
