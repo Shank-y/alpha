@@ -193,6 +193,44 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/browser/phase4.cjs target/phase4-client target/debug/alpha
           node tests/browser/inventory.cjs target/debug/alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm
+      - name: Build and exercise isolated cloud container
+        run: |
+          docker build -f examples/inventory-app/cloud/Dockerfile -t alpha-stockroom-ci .
+          mkdir -p target/stockroom-container-ci
+          python3 - <<'PYTHON'
+          import json,pathlib
+          d=pathlib.Path("examples/inventory-app")
+          dest=pathlib.Path("target/stockroom-container-ci")
+          s=json.loads((d/"server-postgres.json").read_text())
+          s["sessions"]["allow_loopback_plaintext"]=True
+          h=json.loads((d/"host-postgres.json").read_text())
+          h["postgres_pools"][0]["allow_loopback_plaintext"]=True
+          (dest/"server-postgres.json").write_text(json.dumps(s))
+          (dest/"host-postgres.json").write_text(json.dumps(h))
+          PYTHON
+          export ALPHA_STOCKROOM_DATABASE_URL="$ALPHA_TEST_POSTGRES_URL"
+          export ALPHA_INVENTORY_MANAGER_HASH="$(printf '%s' 'fictional-container-manager-password' | target/debug/alpha server hash-password)"
+          export ALPHA_INVENTORY_VIEWER_HASH="$(printf '%s' 'fictional-container-observer-password' | target/debug/alpha server hash-password)"
+          docker run -d --name alpha-stockroom-ci --network host \
+            --env PORT=18080 --env ALPHA_STOCKROOM_DATABASE_URL \
+            --env ALPHA_INVENTORY_MANAGER_HASH --env ALPHA_INVENTORY_VIEWER_HASH \
+            --mount type=bind,src="$PWD/target/stockroom-container-ci/server-postgres.json",dst=/app/server-postgres.json,readonly \
+            --mount type=bind,src="$PWD/target/stockroom-container-ci/host-postgres.json",dst=/app/host-postgres.json,readonly alpha-stockroom-ci
+          trap 'docker logs alpha-stockroom-ci; docker rm -f alpha-stockroom-ci >/dev/null' EXIT
+          for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:18080/health; then break; fi; sleep 1; done
+          python3 - <<'PYTHON'
+          import json,urllib.request
+          origin="http://127.0.0.1:18080"
+          def call(path,body=None,token=None):
+              headers={}
+              if token:headers["Authorization"]="Bearer "+token
+              if body is not None:headers["Content-Type"]="application/json"
+              return urllib.request.urlopen(urllib.request.Request(origin+path,data=None if body is None else json.dumps(body).encode(),headers=headers),timeout=8)
+          with call("/") as r:assert b"alpha-wasm" in r.read()
+          with call("/session/password",{"user":"manager","password":"fictional-container-manager-password"}) as r:token=json.load(r)["token"]
+          with call("/api/dashboard",token=token) as r:assert json.load(r)["summary"]["products"]>=6
+          with call("/api/report",{},token) as r:assert r.headers["Content-Disposition"]=='attachment; filename="stock-report.xlsx"' and r.read(2)==b"PK"
+          PYTHON
       - name: Local preview reload acceptance
         run: |
           node tests/browser/phase6.cjs target/debug/alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm

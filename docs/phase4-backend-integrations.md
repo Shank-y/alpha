@@ -157,3 +157,8 @@ declared authenticated aliases receive that token. Logout clears it even if
 revocation fails. The login control uses masked `input_type:"password"`.
 Never persist access keys; session-enabled bundles reject --storage.
 This is a local developer-preview transport, not production identity or TLS.
+
+
+## Hardening follow-up
+
+See [Stockroom hardening](stockroom-hardening.md) for operator-managed Argon2id password sessions, direct XLSX/PDF/CSV downloads, remote PostgreSQL transactions and session storage, and the isolated container and provider recipes. The legacy loopback bearer examples above are still supported.
