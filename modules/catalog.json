@@ -1,0 +1,2663 @@
+[
+  {
+    "id": "MODULE.APP_SHELL",
+    "name": "app-shell",
+    "title": "App shell",
+    "group": "layout",
+    "original": [
+      "common:1"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.NAVIGATION_BAR",
+    "name": "navigation-bar",
+    "title": "Navigation bar",
+    "group": "layout",
+    "original": [
+      "common:2",
+      "beginner:51"
+    ],
+    "aliases": [
+      "responsive-navigation"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SIDEBAR",
+    "name": "sidebar",
+    "title": "Sidebar",
+    "group": "layout",
+    "original": [
+      "common:3"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.BREADCRUMBS",
+    "name": "breadcrumbs",
+    "title": "Breadcrumb navigation",
+    "group": "layout",
+    "original": [
+      "common:4"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RESPONSIVE_LAYOUT",
+    "name": "responsive-layout",
+    "title": "Responsive page layout",
+    "group": "layout",
+    "original": [
+      "common:5"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.HERO_SECTION",
+    "name": "hero-section",
+    "title": "Hero section",
+    "group": "layout",
+    "original": [
+      "common:6"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.FOOTER",
+    "name": "footer",
+    "title": "Footer",
+    "group": "layout",
+    "original": [
+      "common:7"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CARD_GRID",
+    "name": "card-grid",
+    "title": "Card grid",
+    "group": "layout",
+    "original": [
+      "common:8"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.TABS",
+    "name": "tabs",
+    "title": "Tabs",
+    "group": "layout",
+    "original": [
+      "common:9",
+      "beginner:54"
+    ],
+    "aliases": [
+      "interactive-tabs"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.MODAL",
+    "name": "modal",
+    "title": "Modal/dialog",
+    "group": "layout",
+    "original": [
+      "common:10",
+      "beginner:56"
+    ],
+    "aliases": [
+      "modal-popup"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.FORM_BUILDER",
+    "name": "form-builder",
+    "title": "Form builder",
+    "group": "interaction",
+    "original": [
+      "common:11",
+      "beginner:59"
+    ],
+    "aliases": [
+      "contact-form"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.FORM_VALIDATION",
+    "name": "form-validation",
+    "title": "Form validation",
+    "group": "interaction",
+    "original": [
+      "common:12"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.MULTI_STEP_FORM",
+    "name": "multi-step-form",
+    "title": "Multi-step form",
+    "group": "interaction",
+    "original": [
+      "common:13"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.DROPDOWN",
+    "name": "dropdown",
+    "title": "Dropdown/autocomplete",
+    "group": "interaction",
+    "original": [
+      "common:14",
+      "beginner:58"
+    ],
+    "aliases": [
+      "custom-dropdown"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.DATE_TIME_PICKER",
+    "name": "date-time-picker",
+    "title": "Date/time picker",
+    "group": "interaction",
+    "original": [
+      "common:15"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.FILE_UPLOAD",
+    "name": "file-upload",
+    "title": "File upload",
+    "group": "interaction",
+    "original": [
+      "common:16"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SEARCH_BOX",
+    "name": "search-box",
+    "title": "Search box",
+    "group": "interaction",
+    "original": [
+      "common:17"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_SEARCH_BOX",
+      "source": "Function MOD_SEARCH_BOX with data as Map returns Any\n    Let result is []\n    For each item in data.values\n        If contains(lowercase(item),lowercase(data.query))\n            Set result to append(result,item)\n    Return result\n",
+      "input": {
+        "values": [
+          "Apple",
+          "banana",
+          "Pineapple"
+        ],
+        "query": "apple"
+      },
+      "expected": [
+        "Apple",
+        "Pineapple"
+      ],
+      "result_type": "list",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.PAGINATION",
+    "name": "pagination",
+    "title": "Pagination",
+    "group": "interaction",
+    "original": [
+      "common:18"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_PAGINATION",
+      "source": "Function MOD_PAGINATION with data as Map returns Any\n    Assert data.page is at least 1 and data.size is above 0 and data.size is at most 1000,\"Invalid page\"\n    Let total is length(data.values)\n    Let offset is (data.page minus 1) times data.size\n    If offset is above total\n        Set offset to total\n    Let end_pos is offset plus data.size\n    If end_pos is above total\n        Set end_pos to total\n    Return {\"rows\":slice(data.values,offset,end_pos),\"total\":total,\"pages\":ceil(total / data.size)}\n",
+      "input": {
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "page": 2,
+        "size": 2
+      },
+      "expected": {
+        "rows": [
+          3,
+          4
+        ],
+        "total": 5,
+        "pages": 3
+      },
+      "result_type": "dict",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.SORT_FILTER",
+    "name": "sort-filter",
+    "title": "Sorting and filtering",
+    "group": "interaction",
+    "original": [
+      "common:19",
+      "beginner:33"
+    ],
+    "aliases": [
+      "number-sorter"
+    ],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_SORT_FILTER",
+      "source": "Function MOD_SORT_FILTER with data as Map returns Any\n    Let result is []\n    For each n in sort(data.values)\n        If n is at least data.minimum\n            Set result to append(result,n)\n    Return result\n",
+      "input": {
+        "values": [
+          3,
+          1,
+          4,
+          2
+        ],
+        "minimum": 2
+      },
+      "expected": [
+        2,
+        3,
+        4
+      ],
+      "result_type": "list",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.FEEDBACK_STATES",
+    "name": "feedback-states",
+    "title": "Loading, empty and error states",
+    "group": "interaction",
+    "original": [
+      "common:20"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.LOGIN",
+    "name": "login",
+    "title": "Login",
+    "group": "identity",
+    "original": [
+      "common:21",
+      "beginner:98"
+    ],
+    "aliases": [
+      "login-app"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.REGISTRATION",
+    "name": "registration",
+    "title": "Registration",
+    "group": "identity",
+    "original": [
+      "common:22"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PASSWORD_RESET",
+    "name": "password-reset",
+    "title": "Password reset",
+    "group": "identity",
+    "original": [
+      "common:23"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.EMAIL_VERIFICATION",
+    "name": "email-verification",
+    "title": "Email verification",
+    "group": "identity",
+    "original": [
+      "common:24"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.OAUTH",
+    "name": "oauth",
+    "title": "Social sign-in (OAuth)",
+    "group": "identity",
+    "original": [
+      "common:25"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.TWO_FACTOR",
+    "name": "two-factor",
+    "title": "Two-factor authentication",
+    "group": "identity",
+    "original": [
+      "common:26"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SESSIONS",
+    "name": "sessions",
+    "title": "Session management",
+    "group": "identity",
+    "original": [
+      "common:27"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.ROLES",
+    "name": "roles",
+    "title": "Roles and permissions",
+    "group": "identity",
+    "original": [
+      "common:28"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PROFILE",
+    "name": "profile",
+    "title": "User profile",
+    "group": "identity",
+    "original": [
+      "common:29"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.ACCOUNT_SETTINGS",
+    "name": "account-settings",
+    "title": "Account settings",
+    "group": "identity",
+    "original": [
+      "common:30"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CRUD",
+    "name": "crud",
+    "title": "Create/read/update/delete records",
+    "group": "backend",
+    "original": [
+      "common:31"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RECORD_DETAIL",
+    "name": "record-detail",
+    "title": "Record list and detail view",
+    "group": "backend",
+    "original": [
+      "common:32"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.TRANSACTIONS",
+    "name": "transactions",
+    "title": "Atomic database transactions",
+    "group": "backend",
+    "original": [
+      "common:33"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.MIGRATIONS",
+    "name": "migrations",
+    "title": "Schema migrations",
+    "group": "backend",
+    "original": [
+      "common:34"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.DATABASE",
+    "name": "database",
+    "title": "Database connectivity",
+    "group": "backend",
+    "original": [
+      "common:35"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.API_CLIENT",
+    "name": "api-client",
+    "title": "API client",
+    "group": "backend",
+    "original": [
+      "common:36"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.REST_API",
+    "name": "rest-api",
+    "title": "REST API endpoint",
+    "group": "backend",
+    "original": [
+      "common:37",
+      "beginner:91"
+    ],
+    "aliases": [
+      "basic-http-api"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.BACKGROUND_JOBS",
+    "name": "background-jobs",
+    "title": "Background jobs",
+    "group": "backend",
+    "original": [
+      "common:38"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CACHE",
+    "name": "cache",
+    "title": "Caching",
+    "group": "backend",
+    "original": [
+      "common:39"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.WEBHOOKS",
+    "name": "webhooks",
+    "title": "Webhook handling",
+    "group": "backend",
+    "original": [
+      "common:40"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PRODUCT_CATALOG",
+    "name": "product-catalog",
+    "title": "Product catalog",
+    "group": "commerce",
+    "original": [
+      "common:41"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SHOPPING_CART",
+    "name": "shopping-cart",
+    "title": "Shopping cart",
+    "group": "commerce",
+    "original": [
+      "common:42",
+      "beginner:99"
+    ],
+    "aliases": [
+      "cart-app"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PRICING_DISCOUNTS",
+    "name": "pricing-discounts",
+    "title": "Pricing and discounts",
+    "group": "commerce",
+    "original": [
+      "common:43",
+      "beginner:17"
+    ],
+    "aliases": [
+      "discount-calculator"
+    ],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_PRICING_DISCOUNTS",
+      "source": "Function MOD_PRICING_DISCOUNTS with data as Map returns Any\n    Assert data.price is at least 0 and data.quantity is at least 0 and data.discount is at least 0 and data.discount is at most 100 and data.tax is at least 0, \"Invalid pricing\"\n    Let subtotal is data.price times data.quantity\n    Let discount is subtotal times data.discount / 100\n    Let net is subtotal minus discount\n    Return {\"subtotal\":subtotal,\"discount\":discount,\"total\":net plus net times data.tax / 100}\n",
+      "input": {
+        "price": 100,
+        "quantity": 3,
+        "discount": 10,
+        "tax": 0
+      },
+      "expected": {
+        "subtotal": 300,
+        "discount": 30,
+        "total": 270
+      },
+      "result_type": "dict",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.CHECKOUT",
+    "name": "checkout",
+    "title": "Checkout",
+    "group": "commerce",
+    "original": [
+      "common:44"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PAYMENT_PROVIDER",
+    "name": "payment-provider",
+    "title": "Payment-provider integration",
+    "group": "commerce",
+    "original": [
+      "common:45"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.ORDERS",
+    "name": "orders",
+    "title": "Order management",
+    "group": "commerce",
+    "original": [
+      "common:46"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.INVENTORY",
+    "name": "inventory",
+    "title": "Stock management",
+    "group": "commerce",
+    "original": [
+      "common:47",
+      "beginner:39",
+      "beginner:100"
+    ],
+    "aliases": [
+      "stock-count",
+      "mini-inventory"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SHIPPING",
+    "name": "shipping",
+    "title": "Shipping and tracking",
+    "group": "commerce",
+    "original": [
+      "common:48"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RETURNS",
+    "name": "returns",
+    "title": "Returns/refunds workflow",
+    "group": "commerce",
+    "original": [
+      "common:49"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.INVOICE",
+    "name": "invoice",
+    "title": "Invoice generation",
+    "group": "commerce",
+    "original": [
+      "common:50"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.TASK_MANAGER",
+    "name": "task-manager",
+    "title": "Task manager",
+    "group": "business",
+    "original": [
+      "common:51",
+      "beginner:71",
+      "beginner:92"
+    ],
+    "aliases": [
+      "todo-list",
+      "todo-api"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.NOTES",
+    "name": "notes",
+    "title": "Notes",
+    "group": "business",
+    "original": [
+      "common:52",
+      "beginner:72"
+    ],
+    "aliases": [
+      "note-app"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CALENDAR",
+    "name": "calendar",
+    "title": "Calendar",
+    "group": "business",
+    "original": [
+      "common:53",
+      "beginner:76"
+    ],
+    "aliases": [
+      "calendar-app"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.BOOKING",
+    "name": "booking",
+    "title": "Appointment booking",
+    "group": "business",
+    "original": [
+      "common:54"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CUSTOMER_MANAGEMENT",
+    "name": "customer-management",
+    "title": "Customer management",
+    "group": "business",
+    "original": [
+      "common:55",
+      "beginner:38",
+      "beginner:97"
+    ],
+    "aliases": [
+      "console-contact-book",
+      "contact-app"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.ATTENDANCE",
+    "name": "attendance",
+    "title": "Attendance",
+    "group": "business",
+    "original": [
+      "common:56"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.EXPENSE_TRACKER",
+    "name": "expense-tracker",
+    "title": "Expense tracking",
+    "group": "business",
+    "original": [
+      "common:57",
+      "beginner:78"
+    ],
+    "aliases": [
+      "expense-app"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PROJECT_MANAGEMENT",
+    "name": "project-management",
+    "title": "Project management",
+    "group": "business",
+    "original": [
+      "common:58"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SURVEY",
+    "name": "survey",
+    "title": "Survey/feedback",
+    "group": "business",
+    "original": [
+      "common:59",
+      "beginner:50",
+      "beginner:94"
+    ],
+    "aliases": [
+      "survey-page",
+      "poll-app"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SUPPORT_TICKETS",
+    "name": "support-tickets",
+    "title": "Support tickets",
+    "group": "business",
+    "original": [
+      "common:60"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.KPI_DASHBOARD",
+    "name": "kpi-dashboard",
+    "title": "KPI dashboard",
+    "group": "reporting",
+    "original": [
+      "common:61",
+      "beginner:89"
+    ],
+    "aliases": [
+      "data-dashboard"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.DATA_TABLE",
+    "name": "data-table",
+    "title": "Data table",
+    "group": "reporting",
+    "original": [
+      "common:62"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CHARTS",
+    "name": "charts",
+    "title": "Chart builder",
+    "group": "reporting",
+    "original": [
+      "common:63",
+      "beginner:88"
+    ],
+    "aliases": [
+      "chart-visualizer"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.DATE_RANGE",
+    "name": "date-range",
+    "title": "Date-range filter",
+    "group": "reporting",
+    "original": [
+      "common:64"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_DATE_RANGE",
+      "source": "Function MOD_DATE_RANGE with data as Map returns Any\n    Let result is []\n    For each row in data.rows\n        If row.date is at least data.start and row.date is at most data.end\n            Set result to append(result,row)\n    Return result\n",
+      "input": {
+        "rows": [
+          {
+            "date": "2026-12-01",
+            "qty": 2
+          },
+          {
+            "date": "2026-12-27",
+            "qty": 4
+          }
+        ],
+        "start": "2026-12-15",
+        "end": "2026-12-31"
+      },
+      "expected": [
+        {
+          "date": "2026-12-27",
+          "qty": 4
+        }
+      ],
+      "result_type": "list",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.CSV_IMPORT",
+    "name": "csv-import",
+    "title": "CSV import",
+    "group": "reporting",
+    "original": [
+      "common:65"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CSV_EXPORT",
+    "name": "csv-export",
+    "title": "CSV export",
+    "group": "reporting",
+    "original": [
+      "common:66"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.EXCEL_REPORT",
+    "name": "excel-report",
+    "title": "Excel reports",
+    "group": "reporting",
+    "original": [
+      "common:67"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PDF_REPORT",
+    "name": "pdf-report",
+    "title": "PDF reports",
+    "group": "reporting",
+    "original": [
+      "common:68"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.DATA_AGGREGATION",
+    "name": "data-aggregation",
+    "title": "Data aggregation",
+    "group": "reporting",
+    "original": [
+      "common:69"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_DATA_AGGREGATION",
+      "source": "Function MOD_DATA_AGGREGATION with data as Map returns Any\n    Let totals is {}\n    For each row in data.rows\n        Let label is text(row[data.group])\n        Set totals[label] to (get(totals,label) or default 0) plus row[data.field]\n    Return totals\n",
+      "input": {
+        "rows": [
+          {
+            "category": "a",
+            "qty": 2
+          },
+          {
+            "category": "a",
+            "qty": 4
+          },
+          {
+            "category": "b",
+            "qty": 3
+          }
+        ],
+        "group": "category",
+        "field": "qty"
+      },
+      "expected": {
+        "a": 6,
+        "b": 3
+      },
+      "result_type": "dict",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.AUDIT_HISTORY",
+    "name": "audit-history",
+    "title": "Audit history",
+    "group": "reporting",
+    "original": [
+      "common:70"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.BLOG",
+    "name": "blog",
+    "title": "Blog",
+    "group": "content",
+    "original": [
+      "common:71",
+      "beginner:47",
+      "beginner:93"
+    ],
+    "aliases": [
+      "blog-article",
+      "blog-crud"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RICH_TEXT",
+    "name": "rich-text",
+    "title": "Rich-text editor",
+    "group": "content",
+    "original": [
+      "common:72"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.MARKDOWN",
+    "name": "markdown",
+    "title": "Markdown renderer",
+    "group": "content",
+    "original": [
+      "common:73"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.IMAGE_GALLERY",
+    "name": "image-gallery",
+    "title": "Image gallery",
+    "group": "content",
+    "original": [
+      "common:74",
+      "beginner:57"
+    ],
+    "aliases": [
+      "photo-grid"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.MEDIA_PLAYER",
+    "name": "media-player",
+    "title": "Media player",
+    "group": "content",
+    "original": [
+      "common:75"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.COMMENTS",
+    "name": "comments",
+    "title": "Comments",
+    "group": "content",
+    "original": [
+      "common:76"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CHAT",
+    "name": "chat",
+    "title": "Messaging/chat",
+    "group": "content",
+    "original": [
+      "common:77"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.NOTIFICATIONS",
+    "name": "notifications",
+    "title": "Notification delivery",
+    "group": "content",
+    "original": [
+      "common:78"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.NEWSLETTER",
+    "name": "newsletter",
+    "title": "Newsletter subscription",
+    "group": "content",
+    "original": [
+      "common:79"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.FILE_MANAGER",
+    "name": "file-manager",
+    "title": "File manager",
+    "group": "content",
+    "original": [
+      "common:80"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CALCULATOR",
+    "name": "calculator",
+    "title": "Basic calculator",
+    "group": "utilities",
+    "original": [
+      "common:81",
+      "beginner:11"
+    ],
+    "aliases": [
+      "four-operation-calculator"
+    ],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_CALCULATOR",
+      "source": "Function MOD_CALCULATOR with data as Map returns Any\n    Choose data.operation\n        When \"add\"\n            Return data.a plus data.b\n        When \"subtract\"\n            Return data.a minus data.b\n        When \"multiply\"\n            Return data.a times data.b\n        When \"divide\"\n            Assert data.b is not 0, \"Cannot divide by zero\"\n            Return data.a / data.b\n        When \"power\"\n            Return power(data.a,data.b)\n        Otherwise\n            Fail \"Choose add, subtract, multiply, divide or power\"\n",
+      "input": {
+        "a": 12,
+        "b": 3,
+        "operation": "divide"
+      },
+      "expected": 4,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.UNIT_CONVERTER",
+    "name": "unit-converter",
+    "title": "Unit converter",
+    "group": "utilities",
+    "original": [
+      "common:82",
+      "beginner:12",
+      "beginner:13"
+    ],
+    "aliases": [
+      "temperature-converter",
+      "length-weight-converter"
+    ],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_UNIT_CONVERTER",
+      "source": "Function MOD_UNIT_CONVERTER with data as Map returns Any\n    Let factors is {\"mm\":0.001,\"cm\":0.01,\"m\":1,\"km\":1000,\"g\":0.001,\"kg\":1,\"lb\":0.45359237}\n    Let groups is {\"mm\":\"length\",\"cm\":\"length\",\"m\":\"length\",\"km\":\"length\",\"g\":\"mass\",\"kg\":\"mass\",\"lb\":\"mass\"}\n    If contains(\"CFK\",data.from_unit) and contains(\"CFK\",data.to_unit) and length(data.from_unit) is 1 and length(data.to_unit) is 1\n        Let celsius is data.value\n        If data.from_unit is \"F\"\n            Set celsius to (data.value minus 32) times 5 / 9\n        Else if data.from_unit is \"K\"\n            Set celsius to data.value minus 273.15\n        Assert celsius is at least -273.15, \"Below absolute zero\"\n        Choose data.to_unit\n            When \"F\"\n                Return celsius times 9 / 5 plus 32\n            When \"K\"\n                Return celsius plus 273.15\n            Otherwise\n                Return celsius\n    Assert contains(groups,data.from_unit) and contains(groups,data.to_unit), \"Unsupported units\"\n    Assert groups[data.from_unit] is groups[data.to_unit], \"Incompatible units\"\n    Return data.value times factors[data.from_unit] / factors[data.to_unit]\n",
+      "input": {
+        "value": 100,
+        "from_unit": "cm",
+        "to_unit": "m"
+      },
+      "expected": 1,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.CURRENCY_CONVERTER",
+    "name": "currency-converter",
+    "title": "Currency conversion",
+    "group": "utilities",
+    "original": [
+      "common:83",
+      "beginner:20"
+    ],
+    "aliases": [
+      "sample-currency-converter"
+    ],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_CURRENCY_CONVERTER",
+      "source": "Function MOD_CURRENCY_CONVERTER with data as Map returns Any\n    Assert data.amount is at least 0 and data.rate is above 0, \"Invalid sample conversion rate\"\n    Return data.amount times data.rate\n",
+      "input": {
+        "amount": 10,
+        "rate": 83
+      },
+      "expected": 830,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.TAX_CALCULATOR",
+    "name": "tax-calculator",
+    "title": "Tax calculator",
+    "group": "utilities",
+    "original": [
+      "common:84"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_TAX_CALCULATOR",
+      "source": "Function MOD_TAX_CALCULATOR with data as Map returns Any\n    Assert data.amount is at least 0 and data.rate is at least 0, \"Invalid amount or rate\"\n    Let tax is data.amount times data.rate / 100\n    Return {\"tax\":tax,\"total\":data.amount plus tax}\n",
+      "input": {
+        "amount": 100,
+        "rate": 18
+      },
+      "expected": {
+        "tax": 18,
+        "total": 118
+      },
+      "result_type": "dict",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.EMI_CALCULATOR",
+    "name": "emi-calculator",
+    "title": "Loan/EMI calculator",
+    "group": "utilities",
+    "original": [
+      "common:85"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_EMI_CALCULATOR",
+      "source": "Function MOD_EMI_CALCULATOR with data as Map returns Any\n    Assert data.principal is above 0 and data.months is above 0 and data.months is at most 600 and data.annual_rate is at least 0, \"Invalid loan parameters\"\n    If data.annual_rate is 0\n        Return data.principal / data.months\n    Let rate is data.annual_rate / 1200\n    Let factor is power(1 plus rate,data.months)\n    Return data.principal times rate times factor / (factor minus 1)\n",
+      "input": {
+        "principal": 12000,
+        "annual_rate": 0,
+        "months": 12
+      },
+      "expected": 1000,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.PERCENTAGE",
+    "name": "percentage",
+    "title": "Percentage calculator",
+    "group": "utilities",
+    "original": [
+      "common:86"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_PERCENTAGE",
+      "source": "Function MOD_PERCENTAGE with data as Map returns Any\n    Return data.amount times data.percent / 100\n",
+      "input": {
+        "amount": 200,
+        "percent": 15
+      },
+      "expected": 30,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.DATE_DIFFERENCE",
+    "name": "date-difference",
+    "title": "Date difference",
+    "group": "utilities",
+    "original": [
+      "common:87"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_DATE_DIFFERENCE",
+      "source": "Function MOD_DATE_DIFFERENCE with data as Map returns Any\n    Return date_op(\"days_between\",data.from_date,data.to_date)\n",
+      "input": {
+        "from_date": "2026-01-01",
+        "to_date": "2026-01-11"
+      },
+      "expected": 10,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.BILL_SPLITTER",
+    "name": "bill-splitter",
+    "title": "Bill splitter",
+    "group": "utilities",
+    "original": [
+      "common:88"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_BILL_SPLITTER",
+      "source": "Function MOD_BILL_SPLITTER with data as Map returns Any\n    Assert data.bill is at least 0 and data.tip_percent is at least 0 and data.people is above 0, \"Invalid amount or people\"\n    Return (data.bill plus data.bill times data.tip_percent / 100) / data.people\n",
+      "input": {
+        "bill": 1000,
+        "tip_percent": 10,
+        "people": 4
+      },
+      "expected": 275,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.STATISTICS",
+    "name": "statistics",
+    "title": "Statistics calculator",
+    "group": "utilities",
+    "original": [
+      "common:89"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_STATISTICS",
+      "source": "Function MOD_STATISTICS with data as Map returns Any\n    Assert length(data.values) is above 0,\"Empty input\"\n    Let ordered is sort(data.values)\n    Return {\"mean\":sum(ordered) / length(ordered),\"median\":stats(\"median\",ordered,nothing),\"min\":ordered[0],\"max\":ordered[length(ordered) minus 1]}\n",
+      "input": {
+        "values": [
+          4,
+          2,
+          6
+        ]
+      },
+      "expected": {
+        "mean": 4,
+        "median": 4,
+        "min": 2,
+        "max": 6
+      },
+      "result_type": "dict",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.GRADE_CALCULATOR",
+    "name": "grade-calculator",
+    "title": "Grade calculator",
+    "group": "utilities",
+    "original": [
+      "common:90",
+      "beginner:18"
+    ],
+    "aliases": [
+      "grade-report"
+    ],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_GRADE_CALCULATOR",
+      "source": "Function MOD_GRADE_CALCULATOR with data as Map returns Any\n    Assert data.score is at least 0 and data.score is at most 100,\"Score out of range\"\n    If data.score is at least 90 return \"A\"\n    If data.score is at least 80 return \"B\"\n    If data.score is at least 70 return \"C\"\n    If data.score is at least 60 return \"D\"\n    Return \"F\"\n",
+      "input": {
+        "score": 85
+      },
+      "expected": "B",
+      "result_type": "str",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.OFFLINE_SYNC",
+    "name": "offline-sync",
+    "title": "Offline persistence/sync",
+    "group": "reliability",
+    "original": [
+      "common:91"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.THEME",
+    "name": "theme",
+    "title": "Theme settings",
+    "group": "reliability",
+    "original": [
+      "common:92",
+      "beginner:60"
+    ],
+    "aliases": [
+      "theme-switcher"
+    ],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.ERROR_HANDLING",
+    "name": "error-handling",
+    "title": "Error handling",
+    "group": "reliability",
+    "original": [
+      "common:93"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.LOCALIZATION",
+    "name": "localization",
+    "title": "Language/locale selection",
+    "group": "reliability",
+    "original": [
+      "common:94"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.ACCESSIBILITY",
+    "name": "accessibility",
+    "title": "Accessibility helpers",
+    "group": "reliability",
+    "original": [
+      "common:95"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.TEST_SCAFFOLD",
+    "name": "test-scaffold",
+    "title": "Automated test scaffold",
+    "group": "reliability",
+    "original": [
+      "common:96"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.DEPLOYMENT",
+    "name": "deployment",
+    "title": "Deployment configuration",
+    "group": "reliability",
+    "original": [
+      "common:97"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SECRETS",
+    "name": "secrets",
+    "title": "Secret configuration",
+    "group": "reliability",
+    "original": [
+      "common:98"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.MONITORING",
+    "name": "monitoring",
+    "title": "Logs and health monitoring",
+    "group": "reliability",
+    "original": [
+      "common:99"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RATE_LIMITER",
+    "name": "rate-limiter",
+    "title": "Rate limiting",
+    "group": "reliability",
+    "original": [
+      "common:100"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.HELLO_WORLD",
+    "name": "hello-world",
+    "title": "Hello World",
+    "group": "fundamentals",
+    "original": [
+      "beginner:1"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_HELLO_WORLD",
+      "source": "Function MOD_HELLO_WORLD with data as Map returns Any\n    Return data.message\n",
+      "input": {
+        "message": "Hello World"
+      },
+      "expected": "Hello World",
+      "result_type": "str",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.GREETING",
+    "name": "greeting",
+    "title": "Personalized greeting",
+    "group": "fundamentals",
+    "original": [
+      "beginner:2"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_GREETING",
+      "source": "Function MOD_GREETING with data as Map returns Any\n    Return \"Hello, \" plus trim(data.name) plus \"!\"\n",
+      "input": {
+        "name": "Alpha"
+      },
+      "expected": "Hello, Alpha!",
+      "result_type": "str",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.SUM_TWO",
+    "name": "sum-two",
+    "title": "Sum of two numbers",
+    "group": "fundamentals",
+    "original": [
+      "beginner:3"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_SUM_TWO",
+      "source": "Function MOD_SUM_TWO with data as Map returns Any\n    Return data.a plus data.b\n",
+      "input": {
+        "a": 7,
+        "b": 3
+      },
+      "expected": 10,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.EVEN_ODD",
+    "name": "even-odd",
+    "title": "Even/odd checker",
+    "group": "fundamentals",
+    "original": [
+      "beginner:4"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_EVEN_ODD",
+      "source": "Function MOD_EVEN_ODD with data as Map returns Any\n    If data.value modulo 2 is 0 return \"even\"\n    Return \"odd\"\n",
+      "input": {
+        "value": 7
+      },
+      "expected": "odd",
+      "result_type": "str",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.LARGEST_THREE",
+    "name": "largest-three",
+    "title": "Largest of three numbers",
+    "group": "fundamentals",
+    "original": [
+      "beginner:5"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_LARGEST_THREE",
+      "source": "Function MOD_LARGEST_THREE with data as Map returns Any\n    Let greatest is data.a\n    If data.b is above greatest\n        Set greatest to data.b\n    If data.c is above greatest\n        Set greatest to data.c\n    Return greatest\n",
+      "input": {
+        "a": 5,
+        "b": 7,
+        "c": 3
+      },
+      "expected": 7,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.MULTIPLICATION_TABLE",
+    "name": "multiplication-table",
+    "title": "Multiplication table",
+    "group": "fundamentals",
+    "original": [
+      "beginner:6"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_MULTIPLICATION_TABLE",
+      "source": "Function MOD_MULTIPLICATION_TABLE with data as Map returns Any\n    Assert data.count is at least 0 and data.count is at most 100,\"Too many rows\"\n    Let rows is []\n    For each n in range(1,data.count plus 1)\n        Set rows to append(rows,data.value times n)\n    Return rows\n",
+      "input": {
+        "value": 3,
+        "count": 4
+      },
+      "expected": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "result_type": "list",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.FACTORIAL",
+    "name": "factorial",
+    "title": "Factorial",
+    "group": "fundamentals",
+    "original": [
+      "beginner:7"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_FACTORIAL",
+      "source": "Function MOD_FACTORIAL with data as Map returns Any\n    Assert data.value is at least 0 and data.value is at most 20,\"Choose 0 to 20\"\n    Let result is 1\n    For each n in range(1,data.value plus 1)\n        Set result to result times n\n    Return result\n",
+      "input": {
+        "value": 6
+      },
+      "expected": 720,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.FIBONACCI",
+    "name": "fibonacci",
+    "title": "Fibonacci sequence",
+    "group": "fundamentals",
+    "original": [
+      "beginner:8"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_FIBONACCI",
+      "source": "Function MOD_FIBONACCI with data as Map returns Any\n    Assert data.count is at least 0 and data.count is at most 90,\"Choose count 0 to 90\"\n    Let a is 0\n    Let b is 1\n    Let rows is []\n    Repeat data.count times\n        Set rows to append(rows,a)\n        Let next_value is a plus b\n        Set a to b\n        Set b to next_value\n    Return rows\n",
+      "input": {
+        "count": 7
+      },
+      "expected": [
+        0,
+        1,
+        1,
+        2,
+        3,
+        5,
+        8
+      ],
+      "result_type": "list",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.PRIME_CHECKER",
+    "name": "prime-checker",
+    "title": "Prime checker",
+    "group": "fundamentals",
+    "original": [
+      "beginner:9"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_PRIME_CHECKER",
+      "source": "Function MOD_PRIME_CHECKER with data as Map returns Any\n    If data.value is below 2 return false\n    Assert data.value is at most 100000000,\"Input too large\"\n    Let divisor is 2\n    While divisor times divisor is at most data.value\n        If data.value modulo divisor is 0 return false\n        Add 1 to divisor\n    Return true\n",
+      "input": {
+        "value": 29
+      },
+      "expected": true,
+      "result_type": "bool",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.FIZZBUZZ",
+    "name": "fizzbuzz",
+    "title": "FizzBuzz",
+    "group": "fundamentals",
+    "original": [
+      "beginner:10"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_FIZZBUZZ",
+      "source": "Function MOD_FIZZBUZZ with data as Map returns Any\n    Assert data.count is at least 0 and data.count is at most 1000,\"Count limit\"\n    Let result is []\n    For each n in range(1,data.count plus 1)\n        Let cell is \"\"\n        If n modulo 3 is 0\n            Set cell to cell plus \"Fizz\"\n        If n modulo 5 is 0\n            Set cell to cell plus \"Buzz\"\n        If cell is \"\"\n            Set cell to text(n)\n        Set result to append(result,cell)\n    Return result\n",
+      "input": {
+        "count": 5
+      },
+      "expected": [
+        "1",
+        "2",
+        "Fizz",
+        "4",
+        "Buzz"
+      ],
+      "result_type": "list",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.AGE_CALCULATOR",
+    "name": "age-calculator",
+    "title": "Age calculator",
+    "group": "calculations",
+    "original": [
+      "beginner:14"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_AGE_CALCULATOR",
+      "source": "Function MOD_AGE_CALCULATOR with data as Map returns Any\n    Assert data.birth_year is at most data.as_of_year and data.birth_month is at least 1 and data.birth_month is at most 12 and data.as_of_month is at least 1 and data.as_of_month is at most 12 and data.birth_day is at least 1 and data.birth_day is at most 31 and data.as_of_day is at least 1 and data.as_of_day is at most 31,\"Invalid date fields\"\n    Let years is data.as_of_year minus data.birth_year\n    If data.as_of_month is below data.birth_month or (data.as_of_month is data.birth_month and data.as_of_day is below data.birth_day)\n        Set years to years minus 1\n    Assert years is at least 0,\"Birth in future\"\n    Return years\n",
+      "input": {
+        "birth_year": 2000,
+        "birth_month": 5,
+        "birth_day": 15,
+        "as_of_year": 2026,
+        "as_of_month": 4,
+        "as_of_day": 12
+      },
+      "expected": 25,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.BMI_CALCULATOR",
+    "name": "bmi-calculator",
+    "title": "BMI calculator (educational)",
+    "group": "calculations",
+    "original": [
+      "beginner:15"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_BMI_CALCULATOR",
+      "source": "Function MOD_BMI_CALCULATOR with data as Map returns Any\n    Assert data.mass_kg is above 0 and data.height_m is above 0,\"Enter positive mass and height\"\n    Return round(data.mass_kg / (data.height_m times data.height_m) times 10) / 10\n",
+      "input": {
+        "mass_kg": 64,
+        "height_m": 1.6
+      },
+      "expected": 25,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.TIP_CALCULATOR",
+    "name": "tip-calculator",
+    "title": "Tip calculator",
+    "group": "calculations",
+    "original": [
+      "beginner:16"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_TIP_CALCULATOR",
+      "source": "Function MOD_TIP_CALCULATOR with data as Map returns Any\n    Assert data.bill is at least 0 and data.percent is at least 0,\"Invalid bill or tip\"\n    Let tip is data.bill times data.percent / 100\n    Return {\"tip\":tip,\"total\":data.bill plus tip}\n",
+      "input": {
+        "bill": 100,
+        "percent": 15
+      },
+      "expected": {
+        "tip": 15,
+        "total": 115
+      },
+      "result_type": "dict",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.SIMPLE_INTEREST",
+    "name": "simple-interest",
+    "title": "Simple-interest calculator",
+    "group": "calculations",
+    "original": [
+      "beginner:19"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_SIMPLE_INTEREST",
+      "source": "Function MOD_SIMPLE_INTEREST with data as Map returns Any\n    Assert data.principal is at least 0 and data.rate is at least 0 and data.years is at least 0,\"Invalid interest parameters\"\n    Return data.principal times data.rate times data.years / 100\n",
+      "input": {
+        "principal": 1000,
+        "rate": 5,
+        "years": 2
+      },
+      "expected": 100,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.PALINDROME",
+    "name": "palindrome",
+    "title": "Palindrome checker",
+    "group": "text",
+    "original": [
+      "beginner:21"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_PALINDROME",
+      "source": "Function MOD_PALINDROME with data as Map returns Any\n    Let clean is \"\"\n    For each c in lowercase(data.value)\n        If contains(\"abcdefghijklmnopqrstuvwxyz0123456789\",c)\n            Set clean to clean plus c\n    Return clean is reverse(clean)\n",
+      "input": {
+        "value": "Never odd or even"
+      },
+      "expected": true,
+      "result_type": "bool",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.REVERSE_TEXT",
+    "name": "reverse-text",
+    "title": "Reverse text",
+    "group": "text",
+    "original": [
+      "beginner:22"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_REVERSE_TEXT",
+      "source": "Function MOD_REVERSE_TEXT with data as Map returns Any\n    Return reverse(data.value)\n",
+      "input": {
+        "value": "Alpha"
+      },
+      "expected": "ahplA",
+      "result_type": "str",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.VOWEL_COUNTER",
+    "name": "vowel-counter",
+    "title": "Vowel counter",
+    "group": "text",
+    "original": [
+      "beginner:23"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_VOWEL_COUNTER",
+      "source": "Function MOD_VOWEL_COUNTER with data as Map returns Any\n    Let count is 0\n    For each c in lowercase(data.value)\n        If contains(\"aeiou\",c)\n            Add 1 to count\n    Return count\n",
+      "input": {
+        "value": "Alpha"
+      },
+      "expected": 2,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.WORD_COUNTER",
+    "name": "word-counter",
+    "title": "Word counter",
+    "group": "text",
+    "original": [
+      "beginner:24"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_WORD_COUNTER",
+      "source": "Function MOD_WORD_COUNTER with data as Map returns Any\n    Let count is 0\n    Let inside is false\n    For each c in data.value\n        If length(trim(c)) is 0\n            Set inside to false\n        Else\n            If not inside\n                Add 1 to count\n            Set inside to true\n    Return count\n",
+      "input": {
+        "value": "One  two\tthree"
+      },
+      "expected": 3,
+      "result_type": "int",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.WHITESPACE_CLEANUP",
+    "name": "whitespace-cleanup",
+    "title": "Whitespace cleanup",
+    "group": "text",
+    "original": [
+      "beginner:25"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_WHITESPACE_CLEANUP",
+      "source": "Function MOD_WHITESPACE_CLEANUP with data as Map returns Any\n    Let result is \"\"\n    Let pending is false\n    For each ch in data.value\n        If length(trim(ch)) is 0\n            If result is not \"\"\n                Set pending to true\n        Else\n            If pending\n                Set result to result plus \" \"\n                Set pending to false\n            Set result to result plus ch\n    Return result\n",
+      "input": {
+        "value": "  Alpha   modules  "
+      },
+      "expected": "Alpha modules",
+      "result_type": "str",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.CASE_CONVERTER",
+    "name": "case-converter",
+    "title": "Case converter",
+    "group": "text",
+    "original": [
+      "beginner:26"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_CASE_CONVERTER",
+      "source": "Function MOD_CASE_CONVERTER with data as Map returns Any\n    If data.mode is \"upper\" return uppercase(data.value)\n    If data.mode is \"lower\" return lowercase(data.value)\n    Fail \"Choose upper or lower\"\n",
+      "input": {
+        "value": "Alpha",
+        "mode": "upper"
+      },
+      "expected": "ALPHA",
+      "result_type": "str",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.ANAGRAM",
+    "name": "anagram",
+    "title": "Anagram checker",
+    "group": "text",
+    "original": [
+      "beginner:27"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_ANAGRAM",
+      "source": "Function MOD_ANAGRAM with data as Map returns Any\n    Let a is []\n    Let b is []\n    For each ch in lowercase(data.first)\n        If length(trim(ch)) is above 0\n            Set a to append(a,ch)\n    For each ch in lowercase(data.second)\n        If length(trim(ch)) is above 0\n            Set b to append(b,ch)\n    Return sort(a) is sort(b)\n",
+      "input": {
+        "first": "listen",
+        "second": "Silent"
+      },
+      "expected": true,
+      "result_type": "bool",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.PASSWORD_RULES",
+    "name": "password-rules",
+    "title": "Password-rule checker",
+    "group": "text",
+    "original": [
+      "beginner:28"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_PASSWORD_RULES",
+      "source": "Function MOD_PASSWORD_RULES with data as Map returns Any\n    Let upper is false\n    Let lower is false\n    Let digit is false\n    Let symbol is false\n    For each ch in data.value\n        If contains(\"ABCDEFGHIJKLMNOPQRSTUVWXYZ\",ch)\n            Set upper to true\n        Else if contains(\"abcdefghijklmnopqrstuvwxyz\",ch)\n            Set lower to true\n        Else if contains(\"0123456789\",ch)\n            Set digit to true\n        Else if length(trim(ch)) is above 0\n            Set symbol to true\n    Return {\"length\":length(data.value) is at least 12,\"upper\":upper,\"lower\":lower,\"digit\":digit,\"symbol\":symbol}\n",
+      "input": {
+        "value": "AlphaTest123!"
+      },
+      "expected": {
+        "length": true,
+        "upper": true,
+        "lower": true,
+        "digit": true,
+        "symbol": true
+      },
+      "result_type": "dict",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.EMAIL_FORMAT",
+    "name": "email-format",
+    "title": "Email-format checker",
+    "group": "text",
+    "original": [
+      "beginner:29"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_EMAIL_FORMAT",
+      "source": "Function MOD_EMAIL_FORMAT with data as Map returns Any\n    Let value is trim(data.value)\n    If value is not data.value or contains(value,\" \") or length(value) is above 254 return false\n    Let halves is split(value,\"@\")\n    If length(halves) is not 2 return false\n    If length(halves[0]) is 0 or length(halves[0]) is above 64 return false\n    Let domain is split(halves[1],\".\")\n    If length(domain) is below 2 return false\n    For each part in domain\n        If length(part) is 0 return false\n    Return true\n",
+      "input": {
+        "value": "test@example.org"
+      },
+      "expected": true,
+      "result_type": "bool",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.CAESAR_CIPHER",
+    "name": "caesar-cipher",
+    "title": "Toy Caesar cipher",
+    "group": "text",
+    "original": [
+      "beginner:30"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_CAESAR_CIPHER",
+      "source": "Function MOD_CAESAR_CIPHER with data as Map returns Any\n    Let result is \"\"\n    Let lowers is \"abcdefghijklmnopqrstuvwxyz\"\n    Let uppers is \"ABCDEFGHIJKLMNOPQRSTUVWXYZ\"\n    Let shift is (data.shift modulo 26 plus 26) modulo 26\n    For each ch in data.value\n        If contains(lowers,ch)\n            Set result to result plus lowers[(find(lowers,ch) plus shift) modulo 26]\n        Else if contains(uppers,ch)\n            Set result to result plus uppers[(find(uppers,ch) plus shift) modulo 26]\n        Else\n            Set result to result plus ch\n    Return result\n",
+      "input": {
+        "value": "Abc xyz!",
+        "shift": 3
+      },
+      "expected": "Def abc!",
+      "result_type": "str",
+      "requirements": [],
+      "preferred": "app"
+    }
+  },
+  {
+    "id": "MODULE.GROCERY_LIST",
+    "name": "grocery-list",
+    "title": "Grocery list",
+    "group": "data",
+    "original": [
+      "beginner:31"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_GROCERY_LIST",
+      "source": "Function MOD_GROCERY_LIST with data as Map returns Any\n    Let result is {}\n    For each name in data.items\n        Set result[name] to (get(result,name) or default 0) plus 1\n    Return result\n",
+      "input": {
+        "items": [
+          "rice",
+          "milk",
+          "rice"
+        ]
+      },
+      "expected": {
+        "rice": 2,
+        "milk": 1
+      },
+      "result_type": "dict",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.DEDUPLICATE",
+    "name": "deduplicate",
+    "title": "Duplicate remover",
+    "group": "data",
+    "original": [
+      "beginner:32"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_DEDUPLICATE",
+      "source": "Function MOD_DEDUPLICATE with data as Map returns Any\n    Let result is []\n    For each item in data.values\n        If not contains(result,item)\n            Set result to append(result,item)\n    Return result\n",
+      "input": {
+        "values": [
+          3,
+          1,
+          3,
+          2
+        ]
+      },
+      "expected": [
+        3,
+        1,
+        2
+      ],
+      "result_type": "list",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.BINARY_SEARCH",
+    "name": "binary-search",
+    "title": "Binary search",
+    "group": "data",
+    "original": [
+      "beginner:34"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_BINARY_SEARCH",
+      "source": "Function MOD_BINARY_SEARCH with data as Map returns Any\n    Let low is 0\n    Let high is length(data.values) minus 1\n    While low is at most high\n        Let middle is quotient(low plus high,2)\n        If data.values[middle] is data.target return middle\n        If data.values[middle] is below data.target\n            Set low to middle plus 1\n        Else\n            Set high to middle minus 1\n    Return -1\n",
+      "input": {
+        "values": [
+          1,
+          3,
+          5,
+          7,
+          9
+        ],
+        "target": 7
+      },
+      "expected": 3,
+      "result_type": "int",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.MIN_MAX",
+    "name": "min-max",
+    "title": "Minimum/maximum finder",
+    "group": "data",
+    "original": [
+      "beginner:35"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_MIN_MAX",
+      "source": "Function MOD_MIN_MAX with data as Map returns Any\n    Assert length(data.values) is above 0,\"Empty list\"\n    Let sorted is sort(data.values)\n    Return {\"min\":sorted[0],\"max\":sorted[length(sorted) minus 1]}\n",
+      "input": {
+        "values": [
+          4,
+          1,
+          9,
+          2
+        ]
+      },
+      "expected": {
+        "min": 1,
+        "max": 9
+      },
+      "result_type": "dict",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.AVERAGE_CALCULATOR",
+    "name": "average-calculator",
+    "title": "Average calculator",
+    "group": "data",
+    "original": [
+      "beginner:36"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_AVERAGE_CALCULATOR",
+      "source": "Function MOD_AVERAGE_CALCULATOR with data as Map returns Any\n    Assert length(data.values) is above 0,\"Empty list\"\n    Return sum(data.values) / length(data.values)\n",
+      "input": {
+        "values": [
+          2,
+          4,
+          6
+        ]
+      },
+      "expected": 4,
+      "result_type": "int",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.FREQUENCY_COUNTER",
+    "name": "frequency-counter",
+    "title": "Item-frequency counter",
+    "group": "data",
+    "original": [
+      "beginner:37"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_FREQUENCY_COUNTER",
+      "source": "Function MOD_FREQUENCY_COUNTER with data as Map returns Any\n    Let counts is {}\n    For each item in data.values\n        Let label is text(item)\n        Set counts[label] to (get(counts,label) or default 0) plus 1\n    Return counts\n",
+      "input": {
+        "values": [
+          "a",
+          "b",
+          "a",
+          "a"
+        ]
+      },
+      "expected": {
+        "a": 3,
+        "b": 1
+      },
+      "result_type": "dict",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.CASH_CHANGE",
+    "name": "cash-change",
+    "title": "Cash-change calculator",
+    "group": "data",
+    "original": [
+      "beginner:40"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_CASH_CHANGE",
+      "source": "Function MOD_CASH_CHANGE with data as Map returns Any\n    Assert data.paid is at least data.due and data.due is at least 0,\"Insufficient cash\"\n    Let rest is data.paid minus data.due\n    Let result is {}\n    For each coin in data.denominations\n        Assert coin is above 0,\"Invalid denomination\"\n        Let count is quotient(rest,coin)\n        If count is above 0\n            Set result[text(coin)] to count\n            Set rest to rest minus count times coin\n    Assert rest is 0,\"Denominations cannot make exact change\"\n    Return result\n",
+      "input": {
+        "due": 159,
+        "paid": 200,
+        "denominations": [
+          20,
+          10,
+          5,
+          2,
+          1
+        ]
+      },
+      "expected": {
+        "20": 2,
+        "1": 1
+      },
+      "result_type": "dict",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.BASIC_WEBSITE",
+    "name": "basic-website",
+    "title": "Basic website",
+    "group": "websites",
+    "original": [
+      "beginner:41"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PORTFOLIO",
+    "name": "portfolio",
+    "title": "Personal portfolio",
+    "group": "websites",
+    "original": [
+      "beginner:42"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RESUME_PAGE",
+    "name": "resume-page",
+    "title": "CV/resume page",
+    "group": "websites",
+    "original": [
+      "beginner:43"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.LANDING_PAGE",
+    "name": "landing-page",
+    "title": "Product landing page",
+    "group": "websites",
+    "original": [
+      "beginner:44"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.TRIBUTE_PAGE",
+    "name": "tribute-page",
+    "title": "Tribute page",
+    "group": "websites",
+    "original": [
+      "beginner:45"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RESTAURANT_MENU",
+    "name": "restaurant-menu",
+    "title": "Restaurant menu",
+    "group": "websites",
+    "original": [
+      "beginner:46"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RECIPE_WEBSITE",
+    "name": "recipe-website",
+    "title": "Recipe website",
+    "group": "websites",
+    "original": [
+      "beginner:48"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PRICING_COMPARISON",
+    "name": "pricing-comparison",
+    "title": "Pricing comparison page",
+    "group": "websites",
+    "original": [
+      "beginner:49"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RESPONSIVE_HEADER",
+    "name": "responsive-header",
+    "title": "Responsive page header",
+    "group": "interface",
+    "original": [
+      "beginner:52"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.FAQ_ACCORDION",
+    "name": "faq-accordion",
+    "title": "FAQ accordion",
+    "group": "interface",
+    "original": [
+      "beginner:53"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.IMAGE_CAROUSEL",
+    "name": "image-carousel",
+    "title": "Image carousel",
+    "group": "interface",
+    "original": [
+      "beginner:55"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.NUMBER_GUESSING",
+    "name": "number-guessing",
+    "title": "Number guessing game",
+    "group": "games",
+    "original": [
+      "beginner:61"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.ROCK_PAPER_SCISSORS",
+    "name": "rock-paper-scissors",
+    "title": "Rock-paper-scissors",
+    "group": "games",
+    "original": [
+      "beginner:62"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.TIC_TAC_TOE",
+    "name": "tic-tac-toe",
+    "title": "Tic-tac-toe",
+    "group": "games",
+    "original": [
+      "beginner:63"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.WORD_GUESSING",
+    "name": "word-guessing",
+    "title": "Word guessing game",
+    "group": "games",
+    "original": [
+      "beginner:64"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SNAKE",
+    "name": "snake",
+    "title": "Snake",
+    "group": "games",
+    "original": [
+      "beginner:65"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.MEMORY_CARDS",
+    "name": "memory-cards",
+    "title": "Memory-card game",
+    "group": "games",
+    "original": [
+      "beginner:66"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.DICE_GAME",
+    "name": "dice-game",
+    "title": "Dice game",
+    "group": "games",
+    "original": [
+      "beginner:67"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.PONG",
+    "name": "pong",
+    "title": "Pong",
+    "group": "games",
+    "original": [
+      "beginner:68"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.WHACK_A_MOLE",
+    "name": "whack-a-mole",
+    "title": "Whack-a-mole",
+    "group": "games",
+    "original": [
+      "beginner:69"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.SUDOKU_SOLVER",
+    "name": "sudoku-solver",
+    "title": "Sudoku solver (stretch project)",
+    "group": "games",
+    "original": [
+      "beginner:70"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.POMODORO",
+    "name": "pomodoro",
+    "title": "Pomodoro timer",
+    "group": "productivity",
+    "original": [
+      "beginner:73"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.STOPWATCH",
+    "name": "stopwatch",
+    "title": "Stopwatch",
+    "group": "productivity",
+    "original": [
+      "beginner:74"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.COUNTDOWN",
+    "name": "countdown",
+    "title": "Countdown timer",
+    "group": "productivity",
+    "original": [
+      "beginner:75"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.HABIT_TRACKER",
+    "name": "habit-tracker",
+    "title": "Habit tracker",
+    "group": "productivity",
+    "original": [
+      "beginner:77"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.FLASHCARDS",
+    "name": "flashcards",
+    "title": "Flashcard app",
+    "group": "productivity",
+    "original": [
+      "beginner:79"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.QUIZ",
+    "name": "quiz",
+    "title": "Quiz app",
+    "group": "productivity",
+    "original": [
+      "beginner:80"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.WEATHER_APP",
+    "name": "weather-app",
+    "title": "Weather app",
+    "group": "api-projects",
+    "original": [
+      "beginner:81"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.DICTIONARY_LOOKUP",
+    "name": "dictionary-lookup",
+    "title": "Dictionary lookup",
+    "group": "api-projects",
+    "original": [
+      "beginner:82"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RANDOM_QUOTE",
+    "name": "random-quote",
+    "title": "Random quote display",
+    "group": "api-projects",
+    "original": [
+      "beginner:83"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.MOVIE_SEARCH",
+    "name": "movie-search",
+    "title": "Movie search",
+    "group": "api-projects",
+    "original": [
+      "beginner:84"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.GITHUB_PROFILE",
+    "name": "github-profile",
+    "title": "GitHub profile viewer",
+    "group": "api-projects",
+    "original": [
+      "beginner:85"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.RANDOM_IMAGE_GALLERY",
+    "name": "random-image-gallery",
+    "title": "Random image gallery",
+    "group": "api-projects",
+    "original": [
+      "beginner:86"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.CSV_CLEANER",
+    "name": "csv-cleaner",
+    "title": "CSV cleaner",
+    "group": "api-projects",
+    "original": [
+      "beginner:87"
+    ],
+    "aliases": [],
+    "implementation": {
+      "kind": "logic",
+      "function": "MOD_CSV_CLEANER",
+      "source": "Function MOD_CSV_CLEANER with data as Map returns Any\n    Let clean is []\n    For each row in data.rows\n        Let item is {}\n        For each k in row\n            Set item[k] to trim(row[k])\n        If not contains(clean,item)\n            Set clean to append(clean,item)\n    Return clean\n",
+      "input": {
+        "rows": [
+          {
+            "name": "  Alpha ",
+            "qty": " 3 "
+          },
+          {
+            "name": " Alpha ",
+            "qty": "3"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "name": "Alpha",
+          "qty": "3"
+        }
+      ],
+      "result_type": "list",
+      "requirements": []
+    }
+  },
+  {
+    "id": "MODULE.RSS_READER",
+    "name": "rss-reader",
+    "title": "RSS reader",
+    "group": "api-projects",
+    "original": [
+      "beginner:90"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.URL_SHORTENER",
+    "name": "url-shortener",
+    "title": "URL shortener",
+    "group": "fullstack",
+    "original": [
+      "beginner:95"
+    ],
+    "aliases": [],
+    "implementation": null
+  },
+  {
+    "id": "MODULE.LIBRARY_LENDING",
+    "name": "library-lending",
+    "title": "Library lending system",
+    "group": "fullstack",
+    "original": [
+      "beginner:96"
+    ],
+    "aliases": [],
+    "implementation": null
+  }
+]

@@ -412,6 +412,34 @@ fn run_server(args: &[&str]) -> CliResult {
 fn run_server(_: &[&str]) -> CliResult {
     Err("server requires --features server".into())
 }
+fn run_modules(args: &[&str]) -> CliResult {
+    use alpha_lang::modules;
+    match args {
+        ["list"]=>println!("{}",serde_json::to_string_pretty(&modules::list(None)?)?),
+        ["search",query]=>println!("{}",serde_json::to_string_pretty(&modules::list(Some(query))?)?),
+        ["inspect",id]=>println!("{}",serde_json::to_string_pretty(&modules::inspect(id)?)?),
+        ["source",id]=>print!("{}",modules::source(id)?),
+        ["check"]=>println!("{}",modules::check()?),
+        ["compose",manifest,out]=>modules::write_new(Path::new(out),&modules::compose(&modules::read_json(Path::new(manifest))?)?)?,
+        ["create",id,out,options @ ..]=>{
+            let(mut cfg,mut title,mut theme,mut app)=(serde_json::json!({}),None,"light",false);
+            let mut rest=options;
+            while !rest.is_empty(){
+                match rest {
+                    ["--config",file,tail @ ..]=>{cfg=modules::read_json(Path::new(file))?;rest=tail;}
+                    ["--title",value,tail @ ..]=>{title=Some(*value);rest=tail;}
+                    ["--theme",value,tail @ ..]=>{theme=value;rest=tail;}
+                    ["--app",tail @ ..]=>{app=true;rest=tail;}
+                    _=>return Err("unknown module option".into()),
+                }
+            }
+            modules::write_new(Path::new(out),&modules::generate(id,&cfg,title,theme,app)?)?;
+            println!("Created Alpha module: {out}");
+        }
+        _=>return Err("use alpha module list|search QUERY|inspect ID|source ID|check|create ID OUTPUT [--config JSON --title TITLE --theme light|dark --app]|compose MANIFEST OUTPUT".into())
+    }
+    Ok(())
+}
 fn run() -> CliResult {
     let args: Vec<String> = env::args().skip(1).collect();
     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice(){
@@ -491,6 +519,7 @@ fn run() -> CliResult {
         ["ai",options @ ..]=>alpha_lang::ai_cli::run(options)?,
         ["app",options @ ..]=>run_app(options)?,
         ["server",options @ ..]=>run_server(options)?,
+        ["module",options @ ..]=>run_modules(options)?,
         ["database","queue-init",policy,alias]=>{
             #[cfg(feature="host")]
             {let host=alpha_lang::host_runtime::HostRuntime::load(Path::new(policy))?;host.init_queue(alias)?;println!("Queue initialized");}
@@ -550,7 +579,7 @@ fn run() -> CliResult {
             let v=Vocabulary::read(BufReader::new(fs::File::open(file)?))?;
             println!("{}: {}\nVocabulary: {}\nSemantic category: {}",id.decode(),id.bits(),if v.contains(word){"present"}else{"not present"},lookup_word(word).map_or("not executable",Keyword::category));
         }
-        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha project lock|check|test|run MANIFEST [OPTIONS]\n  alpha project build|model MANIFEST OUTPUT\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]\n  alpha app check FORMAT INPUT | app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY] [--ssr] [--platform POLICY] | app pwa FORMAT INPUT WASM DIR [--storage] | app desktop|mobile FORMAT INPUT WASM DIR POLICY\n  alpha package pack NAME VERSION MANIFEST OUTPUT\n  alpha package inspect|verify|install FILE [SHA256 [DIRECTORY]]\n  alpha format SOURCE OUTPUT\n  alpha ide symbols|lint SOURCE\n  alpha ide complete|definition SOURCE NAME\n  alpha repl\n  alpha benchmark MANIFEST\n  alpha profile SOURCE [--input VALUE]\n  alpha parallel SOURCE FUNCTION JOBS_JSON WORKERS\n  alpha embedded SOURCE TEMPERATURES_JSON\n  alpha wasm-export SOURCE WASM NEW_DIRECTORY\n  alpha native-export SOURCE NEW_DIRECTORY\n  alpha preview SOURCE WASM LOOPBACK_BIND\n  alpha export FORMAT INPUT OUTPUT\n  alpha app audit FORMAT INPUT\n  alpha server check FORMAT INPUT CONFIG\n  alpha server serve FORMAT INPUT CONFIG BIND\n  alpha database migrate|queue-init POLICY ALIAS\n  alpha ai guide | browse [ADDRESS] | search QUERY | inspect ADDRESS | validate FORMAT FILE | patch MODEL PATCH OUTPUT",env!("CARGO_PKG_VERSION")),
+        []|["help"]|["--help"]=>println!("Alpha {}\n  Use - for UTF-8 source from stdin with run, check, build, compile or model import.\n  alpha run INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha build INPUT COMPILED_OUTPUT\n  alpha execute COMPILED_INPUT [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha verify COMPILED_INPUT\n  alpha check INPUT\n  alpha ir INPUT\n  alpha compile WEB_INPUT HTML_OUTPUT\n  alpha encode WORD\n  alpha decode BITS\n  alpha keywords\n  alpha dictionary build DIRECTORY OUTPUT\n  alpha dictionary verify FILE\n  alpha dictionary lookup FILE WORD\n  alpha project lock|check|test|run MANIFEST [OPTIONS]\n  alpha project build|model MANIFEST OUTPUT\n  alpha model import SOURCE MODEL\n  alpha model render MODEL SOURCE\n  alpha model view MODEL\n  alpha model run MODEL [--input VALUE] [--max-steps N] [--show-return] [--host-policy FILE] [--max-host-calls N]\n  alpha model build MODEL COMPILED_OUTPUT\n  alpha model check MODEL\n  alpha model fingerprint MODEL\n  alpha model patch MODEL PATCH OUTPUT\n  alpha model catalog [--json] [--search QUERY | --inspect NAME_OR_ID] [--module NAME]\n  alpha app check FORMAT INPUT | app build FORMAT INPUT WASM OUTPUT [--storage] [--api POLICY] [--ssr] [--platform POLICY] | app pwa FORMAT INPUT WASM DIR [--storage] | app desktop|mobile FORMAT INPUT WASM DIR POLICY\n  alpha package pack NAME VERSION MANIFEST OUTPUT\n  alpha package inspect|verify|install FILE [SHA256 [DIRECTORY]]\n  alpha format SOURCE OUTPUT\n  alpha ide symbols|lint SOURCE\n  alpha ide complete|definition SOURCE NAME\n  alpha repl\n  alpha benchmark MANIFEST\n  alpha profile SOURCE [--input VALUE]\n  alpha parallel SOURCE FUNCTION JOBS_JSON WORKERS\n  alpha embedded SOURCE TEMPERATURES_JSON\n  alpha wasm-export SOURCE WASM NEW_DIRECTORY\n  alpha native-export SOURCE NEW_DIRECTORY\n  alpha preview SOURCE WASM LOOPBACK_BIND\n  alpha export FORMAT INPUT OUTPUT\n  alpha app audit FORMAT INPUT\n  alpha server check FORMAT INPUT CONFIG\n  alpha server serve FORMAT INPUT CONFIG BIND\n  alpha database migrate|queue-init POLICY ALIAS\n  alpha module list|search QUERY|inspect ID|create ID OUTPUT|compose MANIFEST OUTPUT|check\n  alpha ai guide | browse [ADDRESS] | search QUERY | inspect ADDRESS | validate FORMAT FILE | patch MODEL PATCH OUTPUT",env!("CARGO_PKG_VERSION")),
         ["--version"]=>println!("Alpha {}",env!("CARGO_PKG_VERSION")),
         _=>return Err("invalid arguments; run alpha --help".into()),
     }

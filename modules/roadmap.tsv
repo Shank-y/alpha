@@ -1,0 +1,100 @@
+1	app-shell	App shell
+2	navigation-bar	Navigation bar
+3	sidebar	Sidebar
+4	breadcrumbs	Breadcrumb navigation
+5	responsive-layout	Responsive page layout
+6	hero-section	Hero section
+7	footer	Footer
+8	card-grid	Card grid
+9	tabs	Tabs
+10	modal	Modal/dialog
+11	form-builder	Form builder
+12	form-validation	Form validation
+13	multi-step-form	Multi-step form
+14	dropdown	Dropdown/autocomplete
+15	date-time-picker	Date/time picker
+16	file-upload	File upload
+17	search-box	Search box
+18	pagination	Pagination
+19	sort-filter	Sorting and filtering
+20	feedback-states	Loading, empty and error states
+21	login	Login
+22	registration	Registration
+23	password-reset	Password reset
+24	email-verification	Email verification
+25	oauth	Social sign-in (OAuth)
+26	two-factor	Two-factor authentication
+27	sessions	Session management
+28	roles	Roles and permissions
+29	profile	User profile
+30	account-settings	Account settings
+31	crud	Create/read/update/delete records
+32	record-detail	Record list and detail view
+33	transactions	Atomic database transactions
+34	migrations	Schema migrations
+35	database	Database connectivity
+36	api-client	API client
+37	rest-api	REST API endpoint
+38	background-jobs	Background jobs
+39	cache	Caching
+40	webhooks	Webhook handling
+41	product-catalog	Product catalog
+42	shopping-cart	Shopping cart
+43	pricing-discounts	Pricing and discounts
+44	checkout	Checkout
+45	payment-provider	Payment-provider integration
+46	orders	Order management
+47	inventory	Stock management
+48	shipping	Shipping and tracking
+49	returns	Returns/refunds workflow
+50	invoice	Invoice generation
+51	task-manager	Task manager
+52	notes	Notes
+53	calendar	Calendar
+54	booking	Appointment booking
+55	customer-management	Customer management
+56	attendance	Attendance
+57	expense-tracker	Expense tracking
+58	project-management	Project management
+59	survey	Survey/feedback
+60	support-tickets	Support tickets
+61	kpi-dashboard	KPI dashboard
+62	data-table	Data table
+63	charts	Chart builder
+64	date-range	Date-range filter
+65	csv-import	CSV import
+66	csv-export	CSV export
+67	excel-report	Excel reports
+68	pdf-report	PDF reports
+69	data-aggregation	Data aggregation
+70	audit-history	Audit history
+71	blog	Blog
+72	rich-text	Rich-text editor
+73	markdown	Markdown renderer
+74	image-gallery	Image gallery
+75	media-player	Media player
+76	comments	Comments
+77	chat	Messaging/chat
+78	notifications	Notification delivery
+79	newsletter	Newsletter subscription
+80	file-manager	File manager
+81	calculator	Basic calculator
+82	unit-converter	Unit converter
+83	currency-converter	Currency conversion
+84	tax-calculator	Tax calculator
+85	emi-calculator	Loan/EMI calculator
+86	percentage	Percentage calculator
+87	date-difference	Date difference
+88	bill-splitter	Bill splitter
+89	statistics	Statistics calculator
+90	grade-calculator	Grade calculator
+91	offline-sync	Offline persistence/sync
+92	theme	Theme settings
+93	error-handling	Error handling
+94	localization	Language/locale selection
+95	accessibility	Accessibility helpers
+96	test-scaffold	Automated test scaffold
+97	deployment	Deployment configuration
+98	secrets	Secret configuration
+99	monitoring	Logs and health monitoring
+100	rate-limiter	Rate limiting
