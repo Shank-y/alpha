@@ -86,13 +86,18 @@ async function test(browser,origin,width,height,name){
 
     // Tablet/desktop width exposes all three panels; switching back preserves work.
     await page.setViewportSize({width:900,height:800});
-    await until(async()=>!(await page.locator("#mobile-nav").isVisible()));
+    // CSS visibility updates before the matchMedia change event updates hidden
+    // attributes. Wait for both conditions, rather than racing browser layout.
+    await until(async()=>!(await page.locator("#mobile-nav").isVisible()) &&
+      (await Promise.all(["work-panel","library-panel","output-panel"].map(id=>page.locator("#"+id).isVisible()))).every(Boolean));
     for(const id of ["work-panel","library-panel","output-panel"])await shown(id);
     await page.setViewportSize({width:667,height:375});
-    await until(async()=>await page.locator("#mobile-nav").isVisible());
+    await until(async()=>await page.locator("#mobile-nav").isVisible() &&
+      await page.locator("#work-panel").isVisible() && !(await page.locator("#library-panel").isVisible()) && !(await page.locator("#output-panel").isVisible()));
     await only("work-panel");
     await page.setViewportSize({width,height});
-    await until(async()=>await page.locator("#mobile-nav").isVisible());
+    await until(async()=>await page.locator("#mobile-nav").isVisible() &&
+      await page.locator("#work-panel").isVisible() && !(await page.locator("#library-panel").isVisible()) && !(await page.locator("#output-panel").isVisible()));
     await only("work-panel");
     assert.match(await page.locator("#source").inputValue(),/While TRUE/);
     assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
