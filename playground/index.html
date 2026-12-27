@@ -14,9 +14,14 @@
     <div class="brand"><span class="mark" aria-hidden="true">α</span><div><strong>Alpha Studio</strong><span>Browser playground</span></div><span class="badge" id="version">Beta candidate</span></div>
     <div class="runtime"><span class="status-lamp" id="lamp"></span><span id="runtime-status" role="status">Starting local compiler…</span></div>
   </header>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Workspace sections" hidden>
+    <button type="button" data-panel="work-panel" aria-controls="work-panel" aria-pressed="true">Code</button>
+    <button type="button" data-panel="library-panel" aria-controls="library-panel" aria-pressed="false">Modules</button>
+    <button type="button" data-panel="output-panel" aria-controls="output-panel" aria-pressed="false">Results</button>
+  </nav>
   <main class="workspace">
-    <aside class="library-panel" aria-label="Module library">
-      <div class="panel-heading"><div><h2>Module library</h2><p>Prewritten Alpha code. Customize, generate, run.</p></div></div>
+    <aside class="library-panel" id="library-panel" aria-label="Module library">
+      <div class="panel-heading"><div><h2 id="library-heading" tabindex="-1">Module library</h2><p>Prewritten Alpha code. Customize, generate, run.</p></div></div>
       <label for="module-search" class="label">Find a capability</label>
       <input type="search" id="module-search" placeholder="Try calculator" autocomplete="off">
       <p class="small" id="module-count" aria-live="polite">Waiting for compiler</p>
@@ -26,7 +31,7 @@
         <p id="module-scope" class="small"></p>
         <details><summary>Requirements</summary><pre id="module-requirements"></pre></details>
         <label for="module-config" class="label">Configuration JSON</label>
-        <textarea id="module-config" rows="5" spellcheck="false"></textarea>
+        <textarea id="module-config" rows="5" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
         <label for="module-name" class="label">App title (optional)</label>
         <input id="module-name" placeholder="My app">
         <div class="settings"><label>Theme<select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
@@ -35,8 +40,8 @@
         <p class="small" id="module-message" role="status"></p>
       </section>
     </aside>
-    <section class="work-panel" aria-label="Code editor">
-      <div class="panel-heading"><div><h1>Make something in Alpha.</h1><p>A real compiler, running locally in your browser.</p></div></div>
+    <section class="work-panel" id="work-panel" aria-label="Code editor">
+      <div class="panel-heading"><div><h1 id="work-heading" tabindex="-1">Make something in Alpha.</h1><p>A real compiler, running locally in your browser.</p></div></div>
       <div class="toolbar">
         <label for="format" class="label">Language format</label>
         <select id="format"><option value="core">Readable Alpha</option><option value="model">Compact AI model</option></select>
@@ -44,27 +49,30 @@
         <select id="example"><option value="">Choose an example</option><option value="hello">Hello world</option><option value="math">Input and math</option><option value="factorial">Factorial</option></select>
       </div>
       <label for="source" class="label editor-label">Program <span id="source-size" class="small"></span></label>
-      <textarea id="source" spellcheck="false" autocapitalize="off" aria-describedby="editor-help" rows="17">Program "Welcome to Alpha"
+      <textarea id="source" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="editor-help" rows="17">Program "Welcome to Alpha"
 Show "Hello, Alpha!"
 Show sum([2, 3, 5])</textarea>
-      <p class="small" id="editor-help">Write structured English or compact Alpha. Code is not sent to an AI service.</p>
+      <p class="small" id="editor-help">Write structured English or compact Alpha. Code is not sent to an AI service. Save it before generating a module or changing examples.</p>
+      <p id="editor-message" class="small" role="status"></p>
       <label for="inputs" class="label">Program inputs <span class="small">one value per line</span></label>
-      <textarea id="inputs" rows="3" placeholder="Optional inputs"></textarea>
+      <textarea id="inputs" rows="3" autocapitalize="off" autocorrect="off" placeholder="Optional inputs"></textarea>
       <div class="actions">
         <button type="button" id="run" class="primary">Run program</button>
         <button type="button" id="validate">Validate</button>
         <button type="button" id="convert">Convert format</button>
         <button type="button" id="stop" disabled>Stop</button>
         <button type="button" id="save-source">Download source</button>
+        <button type="button" id="mobile-preview" class="mobile-preview">Build &amp; preview</button>
       </div>
     </section>
-    <section class="output-panel" aria-label="Output and preview">
-      <div class="panel-heading"><div><h2>Output</h2><p>Compiler diagnostics and program results.</p></div></div>
+    <section class="output-panel" id="output-panel" aria-label="Output and preview">
+      <div class="panel-heading"><div><h2 id="output-heading" tabindex="-1">Output</h2><p>Compiler diagnostics and program results.</p></div></div>
       <p id="result-status" role="status" class="result-status">Ready to run when the compiler loads.</p>
+      <button type="button" id="mobile-stop" class="mobile-stop" disabled>Stop execution</button>
       <pre id="output" class="output" aria-live="polite"></pre>
       <div class="metrics"><span id="steps">– steps</span><span id="inputs-used">– inputs</span></div>
       <hr>
-      <div class="panel-heading"><div><h2>App preview</h2><p>For Alpha programs with APP_INIT, APP_UPDATE and APP_VIEW.</p></div></div>
+      <div class="panel-heading"><div><h2 id="preview-heading" tabindex="-1">App preview</h2><p>For Alpha programs with APP_INIT, APP_UPDATE and APP_VIEW.</p></div></div>
       <div class="actions">
         <button type="button" class="primary" id="preview">Build & preview</button>
         <button type="button" id="clear-preview" disabled>Close preview</button>

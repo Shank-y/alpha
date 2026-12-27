@@ -17,9 +17,9 @@ release; use sample data only.
   [desktop package](release-install.md) or build from source. A package runs
   without Rust; the source checkout requires Git and Rust 1.89 or newer.
   Record the tested commit. Do not download from unreviewed branches.
-- **Want to try on a phone:** the release process verifies mobile last. Until
-  a reviewed preview is available, do not treat a screenshot or a ZIP as a
-  working mobile installation.
+- **Want to try on a phone:** use the Code, Modules and Results sections in the reviewed browser preview
+  when available. Mobile viewport/touch tests are not physical phone tests;
+  a ZIP alone is not a mobile installation.
 
 ## Try your first program
 
