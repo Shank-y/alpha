@@ -235,3 +235,9 @@ both exact crate identities and verifies the VCS metadata and text digests.
 The upstream Apple SDK caveat is preserved for public-release review; these
 candidate packages do not include Apple SDK files. The corrected exact hosted
 matrix still needs to pass before Stage 3 closes.
+
+The corrected exact checkpoint `1b37075a3d737fd6f69d5b201fa5f89446bd0595` passed all eleven jobs ([run 52083241455](https://github.com/Shank-y/alpha/actions/runs/52083241455)), including all five native targets and their clean-install smoke checks. Stage 3 closes at candidate scope; this is not a public release or macOS redistribution clearance.
+
+### Desktop playground checkpoint
+
+The independent desktop playground checkpoint was integrated after the distribution gate. See [playground capabilities and boundaries](playground.md). Local Chromium testing verified real Wasm compilation, execution, diagnostic and module workflows, sandboxed calculator and form interaction, download, stop/restart, and memory limits. The integrated candidate must pass hosted tests before the onboarding gate, and mobile remains the final stage.

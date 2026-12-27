@@ -191,7 +191,20 @@ fn config(row: &Json, overrides: &Json) -> Result<Json> {
         if !same {
             return Err(bad(format!("incorrect configuration type for {k}")));
         }
-        cfg.insert(k.clone(), v.clone());
+        // Keep decimal-capable fields decimal even when a JSON client round-
+        // trips a whole-valued number as an integer (for example JS 12.0 -> 12).
+        // Form conversion contracts depend on the original configuration type.
+        let normalized = match (original, v) {
+            (Json::Number(a), Json::Number(b)) if !a.is_i64() => {
+                let number = b
+                    .as_f64()
+                    .and_then(serde_json::Number::from_f64)
+                    .ok_or_else(|| bad("module decimal configuration must be finite"))?;
+                Json::Number(number)
+            }
+            _ => v.clone(),
+        };
+        cfg.insert(k.clone(), normalized);
     }
     let value = Json::Object(cfg);
     if value.to_string().len() > 32768 {

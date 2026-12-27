@@ -1,0 +1,65 @@
+# Alpha Studio browser-local playground (desktop candidate)
+
+This is a repository-native static tool, not a separate deployed service. Build
+and test it locally:
+
+```sh
+rustup toolchain install 1.89.0 --profile minimal --target wasm32-unknown-unknown
+python3 scripts/build_playground.py
+python3 -m http.server --bind 127.0.0.1 --directory target/playground 8080
+```
+
+Open `http://127.0.0.1:8080`. The static output is self-contained, with no
+backing server execution, backend credentials, AI API or database. Candidate CI
+packages this as an artifact, not a public rollout.
+
+## Use the desktop playground
+
+Write readable Alpha or compact A1 model, add inputs (one per line), validate
+without running, execute to see output and diagnostics, or convert between the
+two authoring forms using Alpha's actual semantic model. Stop destroys the
+worker, including during startup; the next command starts a fresh worker.
+Download your source explicitly. Code is not saved to browser storage.
+
+Search the 168-entry catalog by name, exact address or alias. Inspect a
+module's defaults and requirements; configure recognised JSON fields and
+choose a title/theme. Generate authentic stored Alpha source into the editor.
+Single-source host modules may be generated but cannot execute a native host
+operation here; multi-file bundles need the installed CLI. The UI does not
+invent operations, credentials or integration behavior.
+
+For example, generate calculator, change its title/theme, then click Build &
+preview. The Rust compiler creates the exact native Alpha app bundle with the
+matching browser Wasm runtime; the generic DOM adapter renders it in an opaque
+sandboxed frame. The code and generated HTML can be downloaded separately.
+The preview's native host, APIs, storage and platform access are all absent.
+
+## Boundaries
+
+- The compiler/VM/module catalog execute in a dedicated disposable browser
+  worker using the actual Rust/Wasm implementation. Source is limited to
+  256 KiB, request JSON to 1 MiB, 32 inputs of 16 KiB each, 250,000 VM steps
+  and 64 KiB printed output. Native host calls are unavailable.
+- Matching compiler and preview-runtime Wasm binaries have a 128 MiB maximum
+  linear memory (checked by the actual Wasm memory growth test). Worker startup
+  has a 15-second timeout and commands have an 8-second timeout.
+- Preview HTML is generated only from checked Core or model code, not pasted
+  HTML or arbitrary JS. Its iframe sandbox allows scripts and controlled form
+  events, but not same-origin privileges, popups, navigation or downloads.
+  Both outer and generated app CSP deny form submissions; generated app CSP
+  denies network because there are no API grants. App preview VM events have
+  normal Core limits and a capped Wasm memory; the iframe is not a separate
+  wall-clock worker and can be closed. Do not interpret this as a general
+  arbitrary HTML sandbox or a production hosting service.
+- Browser code uses DOM text, native controls and editor values; only the
+  escaped/checked compiler-generated app document goes into sandboxed srcdoc.
+  No arbitrary server execution, provider tokens, persistent login or
+  upload of user code are introduced.
+- Configuration round-trips preserve the declared numeric field contract,
+  including decimal-capable fields whose JSON defaults are whole numbers.
+
+Desktop acceptance exercises actual Wasm compile/run, model conversion,
+diagnostics, denied host calls, infinite-loop bounds, real calculator module
+generation/configuration, interactive preview, form actions, export and
+stop/restart, and the Wasm memory ceiling. Actual phone/mobile accessibility
+and responsive verification remain the final release milestone.

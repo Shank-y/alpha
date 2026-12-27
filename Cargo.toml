@@ -21,6 +21,7 @@ path = "src/main.rs"
 [features]
 default = []
 browser = ["dep:serde"]
+playground = ["browser"]
 server = ["dep:argon2", "host", "dep:axum", "dep:tokio", "dep:subtle", "dep:rand", "remote-db", "dep:tokio-tungstenite", "dep:futures-util"]
 remote-db = ["host", "dep:postgres", "dep:postgres-native-tls", "dep:native-tls", "dep:r2d2", "dep:r2d2_postgres"]
 host = ["dep:serde", "dep:csv", "dep:ureq", "dep:url", "dep:rusqlite", "dep:rand", "dep:calamine", "dep:rust_xlsxwriter", "dep:zip", "dep:quick-xml"]
