@@ -7,12 +7,8 @@ use crate::{
 use std::{fs, io::Write};
 type CliResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 fn read(path: &str) -> Result<String, Diagnostic> {
-    if path == "-" {
-        std::io::read_to_string(std::io::stdin().lock())
-    } else {
-        fs::read_to_string(path)
-    }
-    .map_err(|_| Diagnostic::new(0, "unable to read supplied input"))
+    crate::input::source(path)
+        .map_err(|e| Diagnostic::new(0, format!("unable to read supplied input: {e}")))
 }
 fn validation(format: &str, path: &str) -> Result<String, Diagnostic> {
     let detail = match format {
@@ -47,8 +43,10 @@ fn validation(format: &str, path: &str) -> Result<String, Diagnostic> {
             ])
         }
         "portable" => {
-            let bytes = fs::read(path)
-                .map_err(|_| Diagnostic::new(0, "unable to read supplied portable file"))?;
+            let bytes = crate::input::file(path, crate::input::PORTABLE_LIMIT, "portable input")
+                .map_err(|e| {
+                    Diagnostic::new(0, format!("unable to read supplied portable file: {e}"))
+                })?;
             let p = core::bytecode::decode(&bytes)?;
             ai::object(&[
                 ("functions", p.functions().len().to_string()),

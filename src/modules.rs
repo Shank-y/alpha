@@ -803,10 +803,13 @@ pub fn check() -> Result<Json> {
     )
 }
 pub fn read_json(path: &Path) -> Result<Json> {
-    let data = fs::read(path).map_err(|_| bad("cannot read module configuration"))?;
-    if data.len() > 65536 {
-        return Err(bad("configuration byte limit"));
-    }
+    let data = crate::input::file(path, 65_536, "module configuration").map_err(|e| {
+        if e.kind() == std::io::ErrorKind::InvalidData {
+            bad("configuration byte limit")
+        } else {
+            bad("cannot read module configuration")
+        }
+    })?;
     serde_json::from_slice(&data).map_err(|_| bad("invalid module configuration JSON"))
 }
 pub fn write_new(path: &Path, source: &str) -> Result<()> {

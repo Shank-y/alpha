@@ -271,6 +271,9 @@ fn properties(
     Ok(())
 }
 pub fn parse(source: &str) -> Result<Program, Diagnostic> {
+    if source.len() > crate::input::TEXT_LIMIT {
+        return Err(Diagnostic::new(1, "source exceeds 1 MiB compiler limit"));
+    }
     let mut program = Program {
         name: "Untitled".to_owned(),
         pages: vec![],

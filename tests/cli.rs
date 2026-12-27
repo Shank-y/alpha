@@ -243,3 +243,31 @@ fn library_catalog_filters_without_requiring_the_full_catalog() {
         .status
         .success());
 }
+
+#[test]
+fn input_limits_are_enforced_before_compiling_or_decoding() {
+    let temp = Temp::new();
+    let path = temp.0.join("oversized.alpha");
+    // Includes only comments so source size is the sole reason for rejection.
+    fs::write(&path, "#".repeat(1_048_577)).unwrap();
+    let source = path.to_str().unwrap();
+    for args in [["run", source], ["check", source]] {
+        let out = cli(&args);
+        assert!(!out.status.success());
+        assert!(String::from_utf8_lossy(&out.stderr).contains("1048576 byte input limit"));
+    }
+    let out = cli(&["ai", "validate", "core", source]);
+    assert!(!out.status.success());
+    let diagnostic: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(diagnostic["ok"], false);
+    assert!(diagnostic.to_string().contains("1048576 byte input limit"));
+
+    let binary = temp.0.join("oversized.alc");
+    fs::File::create(&binary)
+        .unwrap()
+        .set_len(32 * 1024 * 1024 + 1)
+        .unwrap();
+    let out = cli(&["verify", binary.to_str().unwrap()]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("33554432 byte input limit"));
+}

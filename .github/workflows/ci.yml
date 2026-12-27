@@ -10,6 +10,14 @@ env:
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
 jobs:
+  minimum_toolchain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify declared minimum Rust toolchain
+        run: |
+          rustup toolchain install 1.80.0 --profile minimal
+          cargo +1.80.0 check --locked --features server,browser
   rust:
     runs-on: ubuntu-latest
     steps:

@@ -13,7 +13,7 @@ Mobile usability is the final milestone, after the whole system is audited and u
   CLI and browser ABI; make invalid programs produce diagnostics, not panics.
 - [ ] Review actual core, host and module semantics against the docs and earlier
   capability audit. Fix substantive mismatches before expanding the interface.
-- [ ] Confirm the declared Rust 1.80 baseline against the *locked* dependencies; raise the
+- [x] Confirm the declared Rust 1.80 baseline against the *locked* dependencies; raise the
   supported minimum honestly if required, with an explicit minimum-version job.
 - [ ] Keep original 200 research entries reconciled and all 168 canonical modules
   executable; audit catalog extensibility, alias collision checks and behavior contracts.
@@ -86,3 +86,21 @@ Record evidence, commit IDs and CI runs here or in linked stage reports as each 
 passes. A gate that needs a real provider, a device or release authorization stays
 open until that evidence is available; no silent substitution or blanket production
 readiness claim.
+
+
+### Foundation checkpoint 2026-12-27
+
+- Baseline: 141 local tests passed with locked server/browser features on Rust
+  1.101.0. Rust 1.80.0 locked server/browser check also passed; CI now has a
+  dedicated minimum-toolchain check. Native and hosted CI remain separate evidence.
+- CLI source/model/patch and portable/Wasm reads now enforce bounded sizes before
+  decoding/compilation (1 MiB UTF-8, 32 MiB portable, 4 MiB Wasm); AI validation
+  reports oversized input as a structured diagnostic. Module configuration reads
+  are bounded to 64 KiB. The legacy Web parser also enforces a 1 MiB source limit.
+- Regression tests cover oversized source, portable and configuration inputs,
+  malformed syntax and depth, deterministic bytecode truncation and mutations,
+  and a bounded nonterminating loop. These are targeted tests, not a complete
+  fuzzing/security audit. Full local server/browser regression and lint passed.
+- Still open: catalog extensibility/casefold ambiguity, richer malformed-input
+  testing, docs compatibility matrix, hosted and default/other feature runs,
+  then the separate production safety gate.

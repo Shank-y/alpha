@@ -1,0 +1,81 @@
+use alpha_lang::core::{self, bytecode, model::Document, Limits};
+
+#[test]
+fn portable_truncation_and_mutation_are_safe() {
+    let program = core::compile("Let items is [1, 2, 3]\nShow items[1]\n").unwrap();
+    let bytes = bytecode::encode(&program).unwrap();
+    for end in 0..bytes.len() {
+        assert!(
+            bytecode::decode(&bytes[..end]).is_err(),
+            "accepted truncated file at {end}"
+        );
+    }
+    let mut trailing = bytes.clone();
+    trailing.push(0);
+    assert!(bytecode::decode(&trailing).is_err());
+    let limits = Limits {
+        max_steps: 2_000,
+        ..Limits::default()
+    };
+    for index in 0..bytes.len() {
+        for replacement in [0, 0xff, bytes[index] ^ 0x80] {
+            let mut candidate = bytes.clone();
+            candidate[index] = replacement;
+            if let Ok(decoded) = bytecode::decode(&candidate) {
+                // Valid mutations can change behavior; termination or a diagnostic is required.
+                let _ = core::execute(&decoded, &[], limits);
+            }
+        }
+    }
+}
+
+#[test]
+fn hostile_nesting_and_malformed_syntax_return_diagnostics() {
+    let too_deep = format!("Show {}1{}", "(".repeat(96), ")".repeat(96));
+    assert!(core::compile(&too_deep).is_err());
+    let too_deep_model = format!("A1 2 \"x\" (1 p {}1{})", "(".repeat(150), ")".repeat(150));
+    assert!(Document::from_compact(&too_deep_model).is_err());
+    for source in [
+        "Show \"unfinished",
+        "Show [1, 2}",
+        "Show 9223372036854775808",
+        "If TRUE\nShow 1",
+        "Show 1 +",
+        "Let x is {\"a\": 1, \"a\": 2}\nShow x",
+    ] {
+        if let Ok(program) = core::compile(source) {
+            assert!(
+                core::execute(&program, &[], Limits::default()).is_err(),
+                "{source}"
+            );
+        }
+    }
+    let loop_program = core::compile("While TRUE\n    Show 1").unwrap();
+    let error = core::execute(
+        &loop_program,
+        &[],
+        Limits {
+            max_steps: 500,
+            ..Limits::default()
+        },
+    )
+    .unwrap_err();
+    assert!(error.to_string().contains("budget exhausted"));
+}
+
+#[test]
+fn legacy_web_and_module_configuration_have_input_bounds() {
+    let source = "#".repeat(1_048_577);
+    assert!(alpha_lang::parse(&source)
+        .unwrap_err()
+        .to_string()
+        .contains("source exceeds"));
+    let path = std::env::temp_dir().join(format!("alpha-beta-config-{}", std::process::id()));
+    std::fs::write(&path, " ".repeat(65_537)).unwrap();
+    let result = alpha_lang::modules::read_json(&path);
+    std::fs::remove_file(&path).unwrap();
+    assert!(result
+        .unwrap_err()
+        .to_string()
+        .contains("configuration byte limit"));
+}

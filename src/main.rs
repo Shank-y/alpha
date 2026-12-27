@@ -1,7 +1,7 @@
 use alpha_lang::{
     compile, core,
     encoding::WordId,
-    parse,
+    input as bounded, parse,
     semantics::{lookup_word, Keyword},
     vocabulary::Vocabulary,
 };
@@ -32,17 +32,13 @@ fn model_error(d: alpha_lang::Diagnostic) -> Box<dyn std::error::Error> {
 }
 // The source stream is separate from runtime INPUT(), which uses --input.
 fn read_source(path: &str) -> std::io::Result<String> {
-    if path == "-" {
-        std::io::read_to_string(std::io::stdin().lock())
-    } else {
-        fs::read_to_string(path)
-    }
+    bounded::source(path)
 }
 
 fn run_model(args: &[&str]) -> CliResult {
     use core::model::Document;
     let load = |path: &str| -> CliResult<Document> {
-        Document::from_compact(&fs::read_to_string(path)?).map_err(model_error)
+        Document::from_compact(&bounded::text_file(path)?).map_err(model_error)
     };
     match args {
         ["import", input, output] => {
@@ -68,7 +64,7 @@ fn run_model(args: &[&str]) -> CliResult {
         ["fingerprint", input] => println!("{}", load(input)?.fingerprint()),
         ["patch", input, patch, output] => {
             let doc = load(input)?
-                .patch(&fs::read_to_string(patch)?)
+                .patch(&bounded::text_file(patch)?)
                 .map_err(model_error)?;
             fs::write(output, doc.compact())?;
         }
@@ -332,9 +328,13 @@ fn run_app(args: &[&str]) -> CliResult {
         Ok(match format {
             "core" => core::compile(&read_source(input)?)?,
             "model" => {
-                core::model::Document::from_compact(&fs::read_to_string(input)?)?.compile()?
+                core::model::Document::from_compact(&bounded::text_file(input)?)?.compile()?
             }
-            "portable" => core::bytecode::decode(&fs::read(input)?)?,
+            "portable" => core::bytecode::decode(&bounded::file(
+                input,
+                bounded::PORTABLE_LIMIT,
+                "portable input",
+            )?)?,
             _ => return Err("app format must be core, model or portable".into()),
         })
     };
@@ -353,17 +353,17 @@ fn run_app(args: &[&str]) -> CliResult {
                 "--api" if api.is_none()=>{i+=1;api=Some(alpha_lang::app::api::ApiPolicy::load(Path::new(options.get(i).ok_or("API policy path required")?))?);},
                 _=>return Err("unknown or repeated app build option".into()),
             }i+=1;}
-            let html=alpha_lang::app::bundle::build_options(load(format,input)?,&fs::read(wasm)?,storage,&api.unwrap_or_default(),ssr,&platform.unwrap_or_default())?;
+            let html=alpha_lang::app::bundle::build_options(load(format,input)?,&bounded::file(wasm, bounded::WASM_LIMIT, "Wasm input")?,storage,&api.unwrap_or_default(),ssr,&platform.unwrap_or_default())?;
             fs::write(output, html)?;
             println!("Built interactive Alpha application: {output}");
         }
         ["pwa",format,input,wasm,output,options @ ..] => {
             let storage=match options {[]=>false,["--storage"]=>true,_=>return Err("unknown PWA option".into())};
-            alpha_lang::app::pwa::export(load(format,input)?,&fs::read(wasm)?,storage,&Default::default(),Path::new(output))?;
+            alpha_lang::app::pwa::export(load(format,input)?,&bounded::file(wasm, bounded::WASM_LIMIT, "Wasm input")?,storage,&Default::default(),Path::new(output))?;
         }
         [kind @ ("desktop"|"mobile"),format,input,wasm,output,policy] => {
             let policy=alpha_lang::app::platform::PlatformPolicy::load(Path::new(policy))?;
-            alpha_lang::app::platform::export(kind,load(format,input)?,&fs::read(wasm)?,&policy,Path::new(output))?;
+            alpha_lang::app::platform::export(kind,load(format,input)?,&bounded::file(wasm, bounded::WASM_LIMIT, "Wasm input")?,&policy,Path::new(output))?;
         }
         _ => {
             return Err(
@@ -384,9 +384,13 @@ fn run_server(args: &[&str]) -> CliResult {
         Ok(match format {
             "core" => core::compile(&read_source(input)?)?,
             "model" => {
-                core::model::Document::from_compact(&fs::read_to_string(input)?)?.compile()?
+                core::model::Document::from_compact(&bounded::text_file(input)?)?.compile()?
             }
-            "portable" => core::bytecode::decode(&fs::read(input)?)?,
+            "portable" => core::bytecode::decode(&bounded::file(
+                input,
+                bounded::PORTABLE_LIMIT,
+                "portable input",
+            )?)?,
             _ => return Err("server format must be core, model or portable".into()),
         })
     };
@@ -445,7 +449,7 @@ fn run() -> CliResult {
     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice(){
         [command @ ("run" | "execute"),input,options @ ..]=>{
             let options=run_options(options)?;
-            let program=if *command=="execute"{core::bytecode::decode(&fs::read(input)?)?}
+            let program=if *command=="execute"{core::bytecode::decode(&bounded::file(input, bounded::PORTABLE_LIMIT, "portable input")?)?}
                 else{core::compile(&read_source(input)?)?};
             let result=execute_program(&program,&options)?;
             print!("{}",result.output);
@@ -467,7 +471,7 @@ fn run() -> CliResult {
             alpha_lang::performance::native_export(&core::compile(&read_source(source)?)?,Path::new(output))?;
         }
         ["wasm-export",source,wasm,output]=>{
-            alpha_lang::performance::wasm_export(&core::compile(&read_source(source)?)?,&fs::read(wasm)?,Path::new(output))?;
+            alpha_lang::performance::wasm_export(&core::compile(&read_source(source)?)?,&bounded::file(wasm, bounded::WASM_LIMIT, "Wasm input")?,Path::new(output))?;
         }
         ["preview",source,wasm,bind]=>{
             #[cfg(all(feature="browser",feature="server"))]
@@ -478,7 +482,7 @@ fn run() -> CliResult {
         ["export",format,input,output]=>{
             let bytes=match *format{
                 "core"=>core::bytecode::encode(&core::compile(&read_source(input)?)?)?,
-                "model"=>core::bytecode::encode(&core::model::Document::from_compact(&fs::read_to_string(input)?)?.compile()?)?,
+                "model"=>core::bytecode::encode(&core::model::Document::from_compact(&bounded::text_file(input)?)?.compile()?)?,
                 "project"=>core::bytecode::encode(&alpha_lang::project::Project::open(Path::new(input))?.compile()?)?,
                 "web"=>compile(&read_source(input)?)?.into_bytes(),
                 _=>return Err("export format must be core, model, project or web".into()),
@@ -540,7 +544,7 @@ fn run() -> CliResult {
             println!("Compiled {input} → {output} ({} bytes, Core IR v{})",bytes.len(),program.version());
         }
         ["verify",input]=>{
-            let program=core::bytecode::decode(&fs::read(input)?)?;
+            let program=core::bytecode::decode(&bounded::file(input, bounded::PORTABLE_LIMIT, "portable input")?)?;
             println!("Verified Alpha Core IR v{}: {}",program.version(),program.name());
         }
         ["encode",word]=>println!("{}",WordId::encode(word)?.bits()),
@@ -552,9 +556,10 @@ fn run() -> CliResult {
             else{let p=core::compile(&source)?;println!("Valid Alpha Core IR v{}: {} functions, {} main instructions",p.version(),p.functions().len(),p.main().instructions().len());}
         }
         ["ir",input]=>{
-            let bytes=fs::read(input)?;
+            let bytes=bounded::file(input, bounded::PORTABLE_LIMIT, "portable input")?;
             if bytes.starts_with(core::bytecode::MAGIC){println!("{:#?}",core::bytecode::decode(&bytes)?);}
             else{
+                if bytes.len()>bounded::TEXT_LIMIT{return Err("text input exceeds 1048576 byte input limit".into());}
                 let source=std::str::from_utf8(&bytes)?;
                 if is_web(source){println!("{:#?}",parse(source)?);}else{println!("{:#?}",core::compile(source)?);}
             }
