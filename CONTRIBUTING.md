@@ -6,7 +6,7 @@ a clearer diagnostic or a correction to an example. Check the
 
 ## Reproduce a problem
 
-1. Install [Rust 1.80 or newer](https://rustup.rs/) and clone the repository.
+1. Install [Rust 1.89 or newer](https://rustup.rs/) and clone the repository.
 2. From its root, run `cargo test --locked --test cli` to check your setup.
 3. Reduce the case to a short program. Include all `--input` flags and remove
    private data. For example, try changing the stock and target in the

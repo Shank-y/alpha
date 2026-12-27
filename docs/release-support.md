@@ -31,7 +31,7 @@ a successful test. See [release acceptance gates](public-beta-release.md).
   configuration to 64 KiB. Runtime data, steps, host calls, depth and output
   have further independent limits. Bounds are not a proof of a secure native
   sandbox.
-- The declared Rust compiler minimum is 1.80.0; locked server/browser build
+- The declared Rust compiler minimum is 1.89.0; locked server/browser build
   checked locally and enforced by CI. Hosted device/OS support depends on
   verified packages; Windows/Linux checks do not prove macOS installation.
 - Keep generated outputs and policies distinct from source credentials. Public

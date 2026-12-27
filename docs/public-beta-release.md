@@ -4,14 +4,14 @@ This is the release-candidate workstream, not a claim that Alpha is production-r
 The starting point is the tested module library (45d07650a38f9c5670fed18e6bfd25a7f1c570a4).
 Mobile usability is the final milestone, after the whole system is audited and usable.
 
-## 1. Foundation audit and corrections (in progress)
+## 1. Foundation audit and corrections (passed; deeper security work in gate 2)
 
-- [ ] Establish repeatable test baseline at the exact candidate commit: default, host,
+- [x] Establish repeatable test baseline at the exact candidate commit: default, host,
   browser and server feature sets, formatting, lint, locked build, all 168 module fixtures,
   prior source/compact/portable compatibility, Linux and Windows.
-- [ ] Exercise malformed and boundary inputs at the lexer, parser, semantic model, bytecode,
+- [x] Exercise malformed and boundary inputs at the lexer, parser, semantic model, bytecode,
   CLI and browser ABI; make invalid programs produce diagnostics, not panics.
-- [ ] Review actual core, host and module semantics against the docs and earlier
+- [x] Review actual core, host and module semantics against the docs and earlier
   capability audit. Fix substantive mismatches before expanding the interface.
 - [x] Confirm the declared Rust 1.80 baseline against the *locked* dependencies; raise the
   supported minimum honestly if required, with an explicit minimum-version job.
@@ -30,7 +30,7 @@ Linux, Windows, browser Wasm, server/PostgreSQL and native exports; audit macOS 
 minimum toolchain coverage separately. Do not mistake the previous CI result for
 testing future changes.
 
-## 2. Production safety and reliability
+## 2. Production safety and reliability (in progress)
 
 - [ ] Audit resource accounting across compilation, data operations and execution;
   exercise bounded failures, malformed inputs, recursion, oversized values and loops.
@@ -119,7 +119,8 @@ readiness claim.
   range to behave consistently across native and Wasm (GET returns NOTHING;
   strict indexes report out of range). Added an explicit native/Wasm parity
   fixture and local boundary test. Local native and Wasm outputs matched exactly ("NOTHING NOTHING").
-  148 full local tests and lint passed; hosted regression remains required.
+  148 full local tests and lint passed. All seven hosted checks passed for exact
+  foundation commit 29662b8c0988e940dfddaae4e17ad0c2d72ea125: [run 52077653268](https://github.com/Shank-y/alpha/actions/runs/52077653268).
 
 
 ### Initial dependency safety scan (stage 2 preparation)
@@ -130,3 +131,24 @@ for multiple locked versions) and three informational warnings. Some may be
 unreachable or disabled by features, but no record is silently suppressed.
 Resolve or document the actual affected code path and restriction before
 release. See [dependency triage](release-dependency-triage.md).
+
+
+### Dependency remediation checkpoint
+
+The next candidate upgrades the locked workbook, SQLite, PostgreSQL, Tokio and
+decimal dependency families; the declared Rust source-build minimum is now
+1.89.0 because patched workbook/SQLite libraries require it. The old foundation
+baseline remains verified at 1.80.0. Archive preflight rejects symbolic links,
+encrypted entries, ambiguous case-insensitive duplicates and external-link names;
+SQLite setup now fails if required limits or deadline cannot be applied.
+
+The same RustSec database scan of the updated lockfile reports **zero vulnerability
+records and one unmaintained-library warning (chrono)**. This is not a claim of
+zero security risk. Further runtime, permission, browser and auth hardening,
+precise warning triage, and the new candidate's hosted checks remain open.
+
+Local dependency checkpoint verification: all 149 combined server/browser
+tests passed on stable Rust (including archive preflight fixtures); lint passed.
+Rust 1.89.0 locked combined check passed, browser Wasm rebuilt at 2,252,660
+bytes and native/Wasm index parity matched. Hosted CI and live isolated
+PostgreSQL/container coverage for the updated dependencies remain pending.

@@ -139,7 +139,7 @@ fn catalog(args: &[&str]) -> CliResult {
         }
     }
     let matches = |s: &str| {
-        search.as_ref().map_or(true, |q| {
+        search.as_ref().is_none_or(|q| {
             let haystack = s.to_ascii_lowercase();
             q.split_whitespace().all(|word| haystack.contains(word))
         })

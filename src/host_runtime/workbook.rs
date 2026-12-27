@@ -32,40 +32,39 @@ fn check_sheet(xml: &[u8]) -> Result<()> {
         match reader.read_event().map_err(|_| "invalid worksheet XML")? {
             Event::Start(e) | Event::Empty(e) => {
                 let name = e.local_name();
-                if name.as_ref() == b"si" {
+                if name.as_ref() == "si" {
                     shared_strings += 1;
                     if shared_strings > 524288 {
                         return Err("shared string limit".into());
                     }
                 }
-                if name.as_ref() == b"c" {
+                if name.as_ref() == "c" {
                     cells += 1;
                     if cells > 524288 {
                         return Err("worksheet cell limit".into());
                     }
                 }
-                if name.as_ref() == b"sst" {
+                if name.as_ref() == "sst" {
                     for a in e.attributes() {
                         let a = a.map_err(|_| "invalid shared string attribute")?;
-                        if matches!(a.key.local_name().as_ref(), b"count" | b"uniqueCount") {
-                            let n = std::str::from_utf8(&a.value)
-                                .ok()
-                                .and_then(|v| v.parse::<usize>().ok())
-                                .ok_or("invalid shared string count")?;
+                        if matches!(a.key.local_name().as_ref(), "count" | "uniqueCount") {
+                            let n = a
+                                .value
+                                .parse::<usize>()
+                                .map_err(|_| "invalid shared string count")?;
                             if n > 524288 {
                                 return Err("shared string count limit".into());
                             }
                         }
                     }
                 }
-                if matches!(name.as_ref(), b"c" | b"row" | b"dimension") {
+                if matches!(name.as_ref(), "c" | "row" | "dimension") {
                     for a in e.attributes() {
                         let a = a.map_err(|_| "invalid worksheet attribute")?;
                         let key = a.key.local_name();
-                        if key.as_ref() == b"r" || key.as_ref() == b"ref" {
-                            let v = std::str::from_utf8(&a.value)
-                                .map_err(|_| "invalid worksheet reference")?;
-                            if name.as_ref() == b"row" {
+                        if key.as_ref() == "r" || key.as_ref() == "ref" {
+                            let v = a.value.as_ref();
+                            if name.as_ref() == "row" {
                                 if !v
                                     .parse::<usize>()
                                     .ok()
@@ -103,15 +102,24 @@ fn checked_workbook(path: &Path) -> Result<Vec<u8>> {
         return Err("workbook file count limit".into());
     }
     let mut total = 0u64;
+    let mut names = std::collections::BTreeSet::new();
     for i in 0..archive.len() {
         let mut file = archive
             .by_index(i)
             .map_err(|_| "workbook item unavailable")?;
-        let name = file.name().to_owned();
+        let name = file
+            .name()
+            .map_err(|_| "invalid workbook entry name")?
+            .into_owned();
+        let lower = name.to_ascii_lowercase();
         if file.enclosed_name().is_none()
+            || file.is_symlink()
+            || file.encrypted()
             || name.len() > 256
-            || name.to_ascii_lowercase().contains("vbaproject")
-            || name.starts_with("xl/externalLinks/")
+            || name.contains('\\')
+            || !names.insert(lower.clone())
+            || lower.contains("vbaproject")
+            || lower.starts_with("xl/externallinks/")
         {
             return Err("unsafe workbook item".into());
         }
@@ -131,7 +139,7 @@ fn checked_workbook(path: &Path) -> Result<Vec<u8>> {
         if bytes.len() as u64 != declared {
             return Err("workbook declared size mismatch".into());
         }
-        if name.to_ascii_lowercase().ends_with(".xml") {
+        if lower.ends_with(".xml") {
             check_sheet(&bytes)?;
         }
     }
@@ -171,8 +179,8 @@ pub(super) fn read(path: &Path, sheet: &str, region: &Value) -> Result<Value> {
     );
     if rows == 0
         || columns == 0
-        || row.checked_add(rows).map_or(true, |n| n > 4096)
-        || col.checked_add(columns).map_or(true, |n| n > 128)
+        || row.checked_add(rows).is_none_or(|n| n > 4096)
+        || col.checked_add(columns).is_none_or(|n| n > 128)
         || rows * columns > 4096
     {
         return Err("XLSX requested range limit".into());
@@ -284,4 +292,47 @@ pub(super) fn write(path: &Path, sheet: &str, rows: &Value) -> Result<Value> {
         return Err("XLSX output write failed".into());
     }
     Ok(Value::Integer(bytes.len() as i64))
+}
+
+#[cfg(test)]
+mod safety_tests {
+    use super::*;
+    use zip::{write::SimpleFileOptions, ZipWriter};
+
+    #[test]
+    fn workbook_preflight_rejects_links_and_ambiguous_entries() {
+        for (case, names) in [
+            ("duplicate", vec!["xl/sheet.xml", "XL/SHEET.XML"]),
+            ("external", vec!["XL/ExternalLinks/link.xml"]),
+            ("symlink", vec![]),
+        ] {
+            let path = std::env::temp_dir().join(format!(
+                "alpha-beta-workbook-{}-{case}.xlsx",
+                std::process::id()
+            ));
+            let mut writer = ZipWriter::new(File::create(&path).unwrap());
+            if case == "symlink" {
+                writer
+                    .add_symlink(
+                        "xl/sheet.xml",
+                        "local-sheet.xml",
+                        SimpleFileOptions::default(),
+                    )
+                    .unwrap();
+            }
+            for name in names {
+                writer
+                    .start_file(name, SimpleFileOptions::default())
+                    .unwrap();
+                writer.write_all(b"<worksheet/>").unwrap();
+            }
+            writer.finish().unwrap();
+            let result = checked_workbook(&path);
+            std::fs::remove_file(&path).unwrap();
+            assert!(
+                result.unwrap_err().contains("unsafe workbook item"),
+                "{case}"
+            );
+        }
+    }
 }

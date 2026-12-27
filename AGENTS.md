@@ -10,7 +10,7 @@ Start with `cargo run --locked -- ai guide`. Use `ai browse ALPHA`, `ai search Q
 
 ## Quick workflow
 
-From the repository root (Rust 1.80+):
+From the repository root (Rust 1.89+):
 - `cargo run -- model catalog --search QUERY --json` — discover only relevant operations.
 - `cargo run -- model catalog --inspect NAME_OR_ID --json` — retrieve a single operation.
 - `cargo run -- model catalog --module std/data --json` — list exports from one library module.

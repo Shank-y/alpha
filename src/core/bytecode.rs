@@ -147,7 +147,7 @@ fn verify_function(program: &Program, f: &Function) -> Result<(), Diagnostic> {
                 if program
                     .functions
                     .get(*id)
-                    .map_or(true, |target| target.params != *n) =>
+                    .is_none_or(|target| target.params != *n) =>
             {
                 return Err(fail(line, "invalid function call or arity"))
             }

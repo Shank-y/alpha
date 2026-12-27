@@ -25,3 +25,27 @@ and CI instead of pinning vulnerable libraries merely to retain Rust 1.80.
 Re-run audit on the exact release candidate and record all remaining risks.
 
 Audit source: https://rustsec.org/advisories/
+
+
+## Remediation checkpoint
+
+- Replaced old dependency pins with calamine 0.39.0, zip 9.1.0, quick-xml
+  0.42.0, rust_xlsxwriter 0.107.0, rusqlite 0.44.0 (bundled libsqlite3-sys
+  0.41.0), postgres 0.19.15 (tokio-postgres 0.7.19, postgres-protocol 0.6.13),
+  tokio 1.55.0 and rust_decimal 1.43.0 (old optional rkyv removed).
+- Confirmed active server/browser dependency tree previously had no rkyv
+  execution feature; lockfile was nevertheless upgraded to remove it.
+- Alpha's workbook reader uses Xlsx only, scans bounded members by index and
+  never calls archive extraction APIs. Upgrades were applied despite the
+  narrower reachable paths of several original advisories. Added explicit
+  rejection of encrypted/symlink/ambiguous archive entries.
+- The patched workbook and SQLite packages require Rust 1.89, so the source
+  build minimum and CI were updated to 1.89.0; the locked combined check
+  passed using that exact toolchain.
+- Re-scan against the same fetched RustSec database: zero vulnerability records,
+  one maintenance warning (RUSTSEC-2026-0543 chrono). Chrono currently supplies
+  deterministic date and RFC3339 operations with no system clock/timezone feature.
+  Evaluate migration and preserve exact date semantics before marking the
+  maintenance risk resolved. Do not treat this warning as an active vulnerability.
+
+Further public release safety gates and hosted end-to-end checks are required.

@@ -30,7 +30,7 @@ remain an open benchmark, not a proven claim.
 **Alpha v0.15 is a developer preview.** This public-beta development branch
 includes the tested Stockroom upgrades and 168 modules; it is not yet the
 released main branch. Anyone can try the repository source for free. You do not need an Alpha account or an AI API key. You do
-need Git and Rust/Cargo 1.80 or newer to run the compiler; your AI needs access
+need Git and Rust/Cargo 1.89 or newer to run the compiler; your AI needs access
 to the repository and a terminal if it is going to test its own code.
 
 ### Copy this prompt into your preferred coding AI
@@ -96,7 +96,7 @@ Token savings are a goal, not a proven result. See the [release acceptance gates
 
 ## Run Alpha
 
-Install [Rust and Cargo](https://rustup.rs/) (Rust 1.80 or newer) and Git.
+Install [Rust and Cargo](https://rustup.rs/) (Rust 1.89 or newer) and Git.
 Run these commands in a terminal, including Windows PowerShell.
 
 ```sh

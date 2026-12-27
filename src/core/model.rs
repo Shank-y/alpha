@@ -295,7 +295,9 @@ fn expression(s: &S, id: usize, depth: usize, nodes: &mut usize) -> Result<Expr>
                 }
                 ExprKind::Map(
                     pairs
-                        .chunks_exact(2)
+                        .as_chunks::<2>()
+                        .0
+                        .iter()
                         .map(|p| Ok((ex(&p[0])?, ex(&p[1])?)))
                         .collect::<Result<_>>()?,
                 )

@@ -55,7 +55,7 @@ pub(super) fn connect(path: &Path, readonly: bool) -> Result<Connection> {
     } else {
         OpenFlags::SQLITE_OPEN_READ_WRITE
     } | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    let conn =
+    let mut conn =
         Connection::open_with_flags(path, flags).map_err(|_| "cannot open granted database")?;
     conn.busy_timeout(Duration::from_secs(1))
         .map_err(|_| "database setup failed")?;
@@ -63,10 +63,13 @@ pub(super) fn connect(path: &Path, readonly: bool) -> Result<Connection> {
         .map_err(|_| "database setup failed")?;
     conn.pragma_update(None, "foreign_keys", "ON")
         .map_err(|_| "database setup failed")?;
-    conn.set_limit(Limit::SQLITE_LIMIT_LENGTH, MAX_BYTES as i32);
-    conn.set_limit(Limit::SQLITE_LIMIT_COLUMN, MAX_COLUMNS as i32);
+    conn.set_limit(Limit::SQLITE_LIMIT_LENGTH, MAX_BYTES as i32)
+        .map_err(|_| "database length limit setup failed")?;
+    conn.set_limit(Limit::SQLITE_LIMIT_COLUMN, MAX_COLUMNS as i32)
+        .map_err(|_| "database column limit setup failed")?;
     let deadline = Instant::now() + Duration::from_secs(3);
-    conn.progress_handler(1000, Some(move || Instant::now() > deadline));
+    conn.progress_handler(1000, Some(move || Instant::now() > deadline))
+        .map_err(|_| "database deadline setup failed")?;
     if readonly {
         conn.pragma_update(None, "query_only", "ON")
             .map_err(|_| "database read-only setup failed")?;
@@ -105,11 +108,7 @@ fn execute_on(conn: &Connection, sql: &str, mode: &DbMode, parameters: &Value) -
             if !stmt.readonly() {
                 return Err("database query must be read-only".into());
             }
-            let cols = stmt
-                .column_names()
-                .into_iter()
-                .map(str::to_owned)
-                .collect::<Vec<_>>();
+            let cols = stmt.column_names().map(str::to_owned).collect::<Vec<_>>();
             if cols.is_empty()
                 || cols.len() > MAX_COLUMNS
                 || cols.iter().collect::<HashSet<_>>().len() != cols.len()
