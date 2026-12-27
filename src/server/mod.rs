@@ -310,17 +310,10 @@ impl Server {
         let path =
             std::fs::canonicalize(config_path).map_err(|_| "cannot open server configuration")?;
         let root = path.parent().ok_or("configuration has no parent")?;
-        if std::fs::metadata(&path)
-            .map_err(|_| "cannot open server configuration")?
-            .len()
-            > 262144
-        {
-            return Err("configuration exceeds byte limit".into());
-        }
-        let cfg: Config = serde_json::from_slice(
-            &std::fs::read(&path).map_err(|_| "cannot open server configuration")?,
-        )
-        .map_err(|_| "invalid server configuration")?;
+        let bytes = crate::input::file(&path, 262_144, "server configuration")
+            .map_err(|e| format!("cannot open server configuration: {e}"))?;
+        let cfg: Config =
+            serde_json::from_slice(&bytes).map_err(|_| "invalid server configuration")?;
         if cfg.routes.is_empty()
             || cfg.routes.len() > 128
             || cfg.identities.len() > 64
@@ -368,7 +361,8 @@ impl Server {
                 return Err("client bundle exceeds grant or size limit".into());
             }
             Some(axum::body::Bytes::from(
-                std::fs::read(file).map_err(|_| "client bundle unavailable")?,
+                crate::input::file(file, 5_000_000, "client bundle")
+                    .map_err(|_| "client bundle unavailable")?,
             ))
         } else {
             None

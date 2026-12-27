@@ -18,12 +18,8 @@ pub struct ApiPolicy {
 }
 impl ApiPolicy {
     pub fn load(path: &Path) -> Result<Self, Diagnostic> {
-        let meta =
-            std::fs::metadata(path).map_err(|_| Diagnostic::new(1, "cannot open API policy"))?;
-        if meta.len() > 65536 {
-            return Err(Diagnostic::new(1, "API policy size limit"));
-        }
-        let data = std::fs::read(path).map_err(|_| Diagnostic::new(1, "cannot open API policy"))?;
+        let data = crate::input::file(path, 65_536, "API policy")
+            .map_err(|e| Diagnostic::new(1, format!("API policy unavailable: {e}")))?;
         let policy: Self =
             serde_json::from_slice(&data).map_err(|_| Diagnostic::new(1, "invalid API policy"))?;
         policy.validate()?;

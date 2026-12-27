@@ -73,7 +73,7 @@ fn bytes(v: &Value) -> Result<Vec<u8>> {
         .collect()
 }
 fn from_hex(s: &str) -> Result<Vec<u8>> {
-    if s.len() > 65536 || s.len() % 2 != 0 || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if s.len() > 65536 || !s.len().is_multiple_of(2) || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("invalid bounded hexadecimal text".into());
     }
     (0..s.len())

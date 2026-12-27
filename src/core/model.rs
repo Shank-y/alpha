@@ -290,7 +290,7 @@ fn expression(s: &S, id: usize, depth: usize, nodes: &mut usize) -> Result<Expr>
                 ExprKind::Call(n, args.iter().map(&mut ex).collect::<Result<_>>()?)
             }
             [S::A(o), pairs @ ..] if o == "m" => {
-                if pairs.len() % 2 != 0 {
+                if !pairs.len().is_multiple_of(2) {
                     return Err(err("map requires key/value pairs"));
                 }
                 ExprKind::Map(

@@ -152,3 +152,18 @@ tests passed on stable Rust (including archive preflight fixtures); lint passed.
 Rust 1.89.0 locked combined check passed, browser Wasm rebuilt at 2,252,660
 bytes and native/Wasm index parity matched. Hosted CI and live isolated
 PostgreSQL/container coverage for the updated dependencies remain pending.
+
+### Browser session isolation checkpoint
+
+Real Chromium acceptance now covers a superseded credential request using the
+same control key and a delayed protected response from a former identity.
+Session transitions invalidate older protected responses/failures/downloads;
+reused request keys with changed endpoints or payloads cancel the old request.
+The fictional Stockroom manager/observer, durable sessions, stock rollback and
+actual report downloads were rechecked end to end. API/platform policy reads
+and granted server configuration/client-bundle reads are bounded before
+parsing or allocation. The initial dependency CI run reported a hosted Rust
+Clippy style mismatch after the minimum-version change (Rust 1.100 vs local
+1.101); the candidate corrects the affected integer-divisibility checks.
+Hosted regression remains required. No production authentication certification
+or external provider binding is claimed.

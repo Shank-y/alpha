@@ -81,7 +81,7 @@ impl WordId {
     }
     pub fn from_bits(bits: &str) -> Result<Self, EncodingError> {
         if bits.is_empty()
-            || bits.len() % 5 != 0
+            || !bits.len().is_multiple_of(5)
             || bits.len() / 5 > u16::MAX as usize
             || !bits.bytes().all(|b| b == b'0' || b == b'1')
         {

@@ -62,7 +62,7 @@ fn assets(m: &Map) -> Result<Json, Diagnostic> {
             mime,
             "image/png" | "image/jpeg" | "image/webp" | "image/gif"
         ) || data.len() > 65536
-            || data.len() % 4 != 0
+            || !data.len().is_multiple_of(4)
             || data.is_empty()
             || !data
                 .bytes()

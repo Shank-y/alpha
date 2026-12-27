@@ -206,6 +206,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/browser/phase4.cjs target/phase4-client target/debug/alpha
           node tests/browser/inventory.cjs target/debug/alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm
+          node tests/browser/session-isolation.cjs target/debug/alpha target/wasm32-unknown-unknown/release/alpha_lang.wasm
       - name: Build and exercise isolated cloud container
         run: |
           docker build -f examples/inventory-app/cloud/Dockerfile -t alpha-stockroom-ci .

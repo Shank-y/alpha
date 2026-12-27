@@ -162,3 +162,15 @@ This is a local developer-preview transport, not production identity or TLS.
 ## Hardening follow-up
 
 See [Stockroom hardening](stockroom-hardening.md) for operator-managed Argon2id password sessions, direct XLSX/PDF/CSV downloads, remote PostgreSQL transactions and session storage, and the isolated container and provider recipes. The legacy loopback bearer examples above are still supported.
+
+### Session isolation in the public-beta candidate
+
+The browser adapter assigns each session transition a new in-memory generation.
+Starting a login or logout invalidates the previous browser session and cancels
+its outstanding protected requests; an old response, failure or download must
+not mutate the new identity. A request key whose endpoint or body changes
+supersedes the in-flight request, while an unchanged key is not automatically
+retried. Clear old pending controls before switching accounts and use a new
+action/key for intentional retries. Cancellation cannot undo an operation the
+server already accepted; protected writes still require server authorization,
+transactions and idempotency. Session-enabled apps remain local-storage denied.

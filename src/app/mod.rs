@@ -256,7 +256,7 @@ impl Tree {
                 if !valid
                     || data.is_empty()
                     || data.len() > 160_000
-                    || data.len() % 4 != 0
+                    || !data.len().is_multiple_of(4)
                     || !data
                         .bytes()
                         .all(|x| x.is_ascii_alphanumeric() || matches!(x, b'+' | b'/' | b'='))

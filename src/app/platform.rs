@@ -11,11 +11,8 @@ pub struct PlatformPolicy {
 }
 impl PlatformPolicy {
     pub fn load(path: &Path) -> Result<Self, Diagnostic> {
-        let bytes =
-            std::fs::read(path).map_err(|_| Diagnostic::new(1, "platform policy unavailable"))?;
-        if bytes.len() > 65536 {
-            return Err(Diagnostic::new(1, "platform policy size limit"));
-        }
+        let bytes = crate::input::file(path, 65_536, "platform policy")
+            .map_err(|e| Diagnostic::new(1, format!("platform policy unavailable: {e}")))?;
         let p: Self = serde_json::from_slice(&bytes)
             .map_err(|_| Diagnostic::new(1, "invalid platform policy"))?;
         p.validate()?;

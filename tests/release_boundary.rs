@@ -103,3 +103,15 @@ fn large_nonnegative_indexes_are_missing_and_strict_paths_diagnose() {
         assert!(err.to_string().contains(expected), "{err}");
     }
 }
+
+#[cfg(feature = "browser")]
+#[test]
+fn app_policies_reject_oversized_input() {
+    let path = std::env::temp_dir().join(format!("alpha-beta-policy-{}", std::process::id()));
+    std::fs::write(&path, " ".repeat(65_537)).unwrap();
+    let api = alpha_lang::app::api::ApiPolicy::load(&path).unwrap_err();
+    let platform = alpha_lang::app::platform::PlatformPolicy::load(&path).unwrap_err();
+    std::fs::remove_file(&path).unwrap();
+    assert!(api.to_string().contains("65536 byte input limit"));
+    assert!(platform.to_string().contains("65536 byte input limit"));
+}

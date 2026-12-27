@@ -32,17 +32,38 @@
   let requestedTimers=new Map(), openDialog=null, dialogOpener=null;
   const activeRequests=new Map();
   let requestedRequests=new Map();
-  let sessionToken=null;
+  let sessionToken=null,sessionEpoch=0;
+  const endpoints=config.api?.endpoints||{};
+  const endpointFor=n=>Object.hasOwn(endpoints,n.endpoint)?endpoints[n.endpoint]:null;
+  const isTransition=e=>["login","password-login","logout"].includes(e?.session);
+  function invalidateSession(entry){
+    sessionToken=null;
+    entry.epoch=++sessionEpoch;
+    // A request started for a previous identity can never update the new
+    // session or deliver its response/download, even if abort races completion.
+    for(const other of activeRequests.values()){
+      if(other!==entry&&other.session)other.controller.abort();
+    }
+  }
   function reconcileRequests(){
-    for(const [key,entry] of activeRequests){if(!requestedRequests.has(key)){entry.controller.abort();activeRequests.delete(key);}}
-    for(const [key,n] of requestedRequests){
+    for(const [key,entry] of activeRequests){
+      const next=requestedRequests.get(key);
+      if(!next||entry.alias!==next.endpoint||entry.body!==next.body){
+        entry.controller.abort();activeRequests.delete(key);
+      }
+    }
+    // Process session transitions before newly requested protected operations.
+    const pending=[...requestedRequests].sort((a,b)=>Number(isTransition(endpointFor(b[1])))-Number(isTransition(endpointFor(a[1]))));
+    for(const [key,n] of pending){
       if(activeRequests.has(key))continue;
-      const controller=new AbortController();
-      const entry={controller};activeRequests.set(key,entry);
+      const controller=new AbortController(),endpoint=endpointFor(n);
+      const entry={controller,alias:n.endpoint,body:n.body,session:endpoint?.session,epoch:sessionEpoch};
+      activeRequests.set(key,entry);
+      const currentRequest=()=>activeRequests.get(key)===entry&&(!entry.session||entry.epoch===sessionEpoch);
+      const token=sessionToken;
+      if(isTransition(endpoint))invalidateSession(entry);
       (async()=>{
         let status=0,body="",error="";
-        const endpoints=config.api?.endpoints||{};
-        const endpoint=Object.hasOwn(endpoints,n.endpoint)?endpoints[n.endpoint]:null;
         const timer=setTimeout(()=>controller.abort(),5000);
         try{
           if(!endpoint || location.protocol==="file:")throw Error("API endpoint unavailable");
@@ -50,21 +71,20 @@
           if(u.origin!==location.origin)throw Error("API origin denied");
           const options={method:endpoint.method,credentials:"omit",redirect:"error",cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}};
           if(endpoint.session==="login"){
-            sessionToken=null;
             const payload=JSON.parse(n.body);
             if(typeof payload!=="string"||!/^[!-~]{32,256}$/.test(payload))throw Error("Invalid login credential");
             options.headers.Authorization="Bearer "+payload;
           }else if(endpoint.session==="password-login"){
-            sessionToken=null;
             const payload=JSON.parse(n.body);
             if(!payload || typeof payload.user!=="string" || typeof payload.password!=="string" || Object.keys(payload).length!==2)throw Error("Invalid login credential");
           }else if(endpoint.session==="authenticated"||endpoint.session==="logout"){
-            if(!sessionToken)throw Error("Session required");
-            options.headers.Authorization="Bearer "+sessionToken;
+            if(!token)throw Error("Session required");
+            options.headers.Authorization="Bearer "+token;
           }
           if(endpoint.method!=="GET"&&endpoint.session!=="login"&&endpoint.session!=="logout"){options.headers["Content-Type"]="application/json";options.body=n.body;}
           else if(endpoint.method==="GET"&&n.body!=="null")throw Error("GET request payload must be NOTHING");
           const r=await fetch(u,options);
+          if(!currentRequest())return;
           status=r.status;
           if(r.body){
             const reader=r.body.getReader(),parts=[];let len=0;
@@ -76,7 +96,7 @@
               const disposition=r.headers.get("content-disposition")||"";
               const matched=/^attachment; filename="([A-Za-z0-9_-][A-Za-z0-9_.-]{0,79})"$/.exec(disposition);
               if(!format || (r.headers.get("content-type")||"").split(";")[0].toLowerCase()!==format[0] || !matched || !matched[1].endsWith(format[1]))throw Error("Invalid granted download");
-              if(activeRequests.get(key)!==entry)return;
+              if(!currentRequest())return;
               const url=URL.createObjectURL(new Blob([all],{type:format[0]}));
               const a=document.createElement("a");a.href=url;a.download=matched[1];document.body.append(a);a.click();a.remove();
               setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -85,18 +105,22 @@
               if(len&&!(r.headers.get("content-type")||"").toLowerCase().includes("application/json"))throw Error("API JSON response required");
               body=decoder.decode(all);
             }
-            if((endpoint.session==="login"||endpoint.session==="password-login")&&status===201){
-              if(activeRequests.get(key)!==entry) return;
-              const login=JSON.parse(body);
-              if(typeof login.token!=="string"||!/^alpha_session_[0-9a-f]{64}$/.test(login.token))throw Error("Invalid session response");
-              sessionToken=login.token;
-              body=JSON.stringify({expires_in:login.expires_in});
-            }
-            if(endpoint.session==="logout"||(endpoint.session&&status===401))sessionToken=null;
           }
-        }catch(e){if(endpoint?.session==="logout"||endpoint?.session==="login"||endpoint?.session==="password-login")sessionToken=null;status=0;body="";error=String(e.message||e).slice(0,256);}
+          if(!currentRequest())return;
+          if((endpoint.session==="login"||endpoint.session==="password-login")&&status===201){
+            const login=JSON.parse(body);
+            if(typeof login.token!=="string"||!/^alpha_session_[0-9a-f]{64}$/.test(login.token))throw Error("Invalid session response");
+            sessionToken=login.token;
+            body=JSON.stringify({expires_in:login.expires_in});
+          }
+          if(endpoint.session&&status===401)invalidateSession(entry);
+        }catch(e){
+          if(!currentRequest())return;
+          if(isTransition(endpoint))sessionToken=null;
+          status=0;body="";error=String(e.message||e).slice(0,256);
+        }
         finally{clearTimeout(timer);}
-        if(activeRequests.get(key)===entry)send(key,{status,body,error});
+        if(currentRequest())send(key,{status,body,error});
       })();
     }
   }
