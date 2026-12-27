@@ -11,6 +11,7 @@ def prepare():
     WORK.mkdir(exist_ok=True,parents=True)
     for file in ("host.json","server.json"): shutil.copyfile(HERE/file,WORK/file)
     (WORK/"inventory.sqlite").touch(exist_ok=True)
+    (WORK/"sessions.sqlite").touch(exist_ok=True)
     alpha=ROOT/"target"/"debug"/("alpha.exe" if os.name=="nt" else "alpha")
     run(alpha,"database","migrate",WORK/"host.json","inventory-v1")
     run(alpha,"run",HERE/"seed.alpha","--host-policy",WORK/"host.json")
@@ -20,9 +21,13 @@ def prepare():
 if __name__=="__main__":
     alpha=prepare()
     env=dict(os.environ)
-    for role in ("MANAGER","VIEWER"):
-        var="ALPHA_INVENTORY_"+role
-        env.setdefault(var,secrets.token_urlsafe(32))
-        print(f"{role} local access key: {env[var]}",flush=True)
+    for role,user in (("MANAGER","manager"),("VIEWER","observer")):
+        var="ALPHA_INVENTORY_"+role+"_HASH"
+        if var not in env:
+            password=secrets.token_urlsafe(24)
+            env[var]=run(alpha,"server","hash-password",input=password,text=True,capture_output=True).stdout.strip()
+            print(f"Local demo username: {user} / password: {password}",flush=True)
+        else:
+            print(f"Local demo username: {user} (configured password hash)",flush=True)
     print("Open http://127.0.0.1:8765 in your browser. Local fictional data only.",flush=True)
     run(alpha,"server","serve","core",HERE/"server.alpha",WORK/"server.json","127.0.0.1:8765",env=env)

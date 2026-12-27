@@ -54,6 +54,10 @@
             const payload=JSON.parse(n.body);
             if(typeof payload!=="string"||!/^[!-~]{32,256}$/.test(payload))throw Error("Invalid login credential");
             options.headers.Authorization="Bearer "+payload;
+          }else if(endpoint.session==="password-login"){
+            sessionToken=null;
+            const payload=JSON.parse(n.body);
+            if(!payload || typeof payload.user!=="string" || typeof payload.password!=="string" || Object.keys(payload).length!==2)throw Error("Invalid login credential");
           }else if(endpoint.session==="authenticated"||endpoint.session==="logout"){
             if(!sessionToken)throw Error("Session required");
             options.headers.Authorization="Bearer "+sessionToken;
@@ -64,11 +68,24 @@
           status=r.status;
           if(r.body){
             const reader=r.body.getReader(),parts=[];let len=0;
-            for(;;){const {done,value}=await reader.read();if(done)break;len+=value.length;if(len>65536){await reader.cancel();throw Error("API response limit");}parts.push(value);}
+            for(;;){const {done,value}=await reader.read();if(done)break;len+=value.length;if(len>(endpoint.download&&status>=200&&status<300?2097152:65536)){await reader.cancel();throw Error("API response limit");}parts.push(value);}
             const all=new Uint8Array(len);let pos=0;for(const p of parts){all.set(p,pos);pos+=p.length;}
-            if(len&&!(r.headers.get("content-type")||"").toLowerCase().includes("application/json"))throw Error("API JSON response required");
-            body=decoder.decode(all);
-            if(endpoint.session==="login"&&status===201){
+            if(endpoint.download&&status>=200&&status<300){
+              const formats={xlsx:["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx"],pdf:["application/pdf",".pdf"],csv:["text/csv",".csv"],text:["text/plain",".txt"]};
+              const format=formats[endpoint.download];
+              const disposition=r.headers.get("content-disposition")||"";
+              const matched=/^attachment; filename="([A-Za-z0-9_-][A-Za-z0-9_.-]{0,79})"$/.exec(disposition);
+              if(!format || (r.headers.get("content-type")||"").split(";")[0].toLowerCase()!==format[0] || !matched || !matched[1].endsWith(format[1]))throw Error("Invalid granted download");
+              if(activeRequests.get(key)!==entry)return;
+              const url=URL.createObjectURL(new Blob([all],{type:format[0]}));
+              const a=document.createElement("a");a.href=url;a.download=matched[1];document.body.append(a);a.click();a.remove();
+              setTimeout(()=>URL.revokeObjectURL(url),30000);
+              body=JSON.stringify({filename:matched[1],bytes:len});
+            }else{
+              if(len&&!(r.headers.get("content-type")||"").toLowerCase().includes("application/json"))throw Error("API JSON response required");
+              body=decoder.decode(all);
+            }
+            if((endpoint.session==="login"||endpoint.session==="password-login")&&status===201){
               if(activeRequests.get(key)!==entry) return;
               const login=JSON.parse(body);
               if(typeof login.token!=="string"||!/^alpha_session_[0-9a-f]{64}$/.test(login.token))throw Error("Invalid session response");
@@ -77,7 +94,7 @@
             }
             if(endpoint.session==="logout"||(endpoint.session&&status===401))sessionToken=null;
           }
-        }catch(e){if(endpoint?.session==="logout"||endpoint?.session==="login")sessionToken=null;status=0;body="";error=String(e.message||e).slice(0,256);}
+        }catch(e){if(endpoint?.session==="logout"||endpoint?.session==="login"||endpoint?.session==="password-login")sessionToken=null;status=0;body="";error=String(e.message||e).slice(0,256);}
         finally{clearTimeout(timer);}
         if(activeRequests.get(key)===entry)send(key,{status,body,error});
       })();

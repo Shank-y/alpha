@@ -6,7 +6,7 @@ mod process;
 mod remote;
 mod sqlite;
 mod stream;
-mod workbook;
+pub(crate) mod workbook;
 use crate::core::{host::Host, ir::Builtin, value::Value};
 use serde::Deserialize;
 use std::{
@@ -40,6 +40,8 @@ struct Policy {
     postgres_pools: Vec<remote::PoolGrant>,
     #[cfg(feature = "remote-db")]
     postgres: Vec<remote::StatementGrant>,
+    #[cfg(feature = "remote-db")]
+    postgres_transactions: Vec<remote::TransactionGrant>,
 }
 #[derive(Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -61,6 +63,12 @@ enum Method {
     Get,
     Post,
 }
+#[derive(Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum Provider {
+    Supabase,
+    Firebase,
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct HttpGrant {
@@ -71,6 +79,10 @@ struct HttpGrant {
     allow_loopback_http: bool,
     #[serde(default)]
     bearer_env: Option<String>,
+    #[serde(default)]
+    provider: Option<Provider>,
+    #[serde(default)]
+    apikey_env: Option<String>,
     #[serde(default)]
     page_parameter: Option<String>,
     #[serde(default)]
@@ -85,7 +97,7 @@ struct SdkGrant {
     http_alias: String,
     method: Method,
 }
-#[derive(Deserialize, PartialEq, Eq)]
+#[derive(Deserialize, PartialEq, Eq, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
 enum DbMode {
     Query,
@@ -107,7 +119,7 @@ struct TransactionGrant {
     path: PathBuf,
     steps: Vec<TransactionStep>,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct TransactionStep {
     sql: String,
@@ -227,7 +239,12 @@ impl HostRuntime {
             return Err("SDK adapter limit".into());
         }
         #[cfg(feature = "remote-db")]
-        let remote = remote::Remote::load(&policy.postgres_pools, &policy.postgres, &aliases)?;
+        let remote = remote::Remote::load(
+            &policy.postgres_pools,
+            &policy.postgres,
+            &policy.postgres_transactions,
+            &aliases,
+        )?;
         let agent = ureq::AgentBuilder::new()
             .redirects(0)
             .try_proxy_from_env(false)
@@ -299,12 +316,11 @@ impl HostRuntime {
                 Method::Post => self.agent.post(url),
             }
             .set("Accept", "application/json, text/plain");
-            if let Some(name) = &grant.bearer_env {
-                let token = std::env::var(name).map_err(|_| "granted bearer token unavailable")?;
-                if token.is_empty() || token.bytes().any(|b| !(33..=126).contains(&b)) {
-                    return Err("invalid granted bearer token".into());
-                }
-                req = req.set("Authorization", &format!("Bearer {token}"));
+            let headers = provider_headers(grant, |name| {
+                std::env::var(name).map_err(|_| "granted service credential unavailable".into())
+            })?;
+            for (name, value) in &headers {
+                req = req.set(name, value);
             }
             let answer = match body {
                 Some(s) => req.set("Content-Type", "application/json").send_string(s),
@@ -335,6 +351,14 @@ impl HostRuntime {
                 }
             }
             let data = read_bounded(response.into_reader())?;
+            // Never deliver a provider credential echoed by the remote endpoint to Alpha.
+            if grant.provider.is_some()
+                && headers
+                    .iter()
+                    .any(|(_, v)| data.contains(v.strip_prefix("Bearer ").unwrap_or(v)))
+            {
+                return Err("provider response contained a credential".into());
+            }
             return Ok(map([
                 ("status", Value::Integer(status.into())),
                 ("body", Value::text(data)),
@@ -374,6 +398,10 @@ impl HostRuntime {
         jobs::init(&path)
     }
     fn transaction(&self, alias: &str, parameters: &Value) -> Result<Value> {
+        #[cfg(feature = "remote-db")]
+        if self.remote.contains_transaction(alias) {
+            return self.remote.transaction(alias, parameters);
+        }
         let grant = self
             .policy
             .transactions
@@ -608,6 +636,38 @@ fn resolve(root: &Path, relative: &Path, create: bool) -> Result<PathBuf> {
     }
     Ok(path)
 }
+fn provider_headers(
+    grant: &HttpGrant,
+    lookup: impl Fn(&str) -> Result<String>,
+) -> Result<Vec<(&'static str, String)>> {
+    let mut headers = Vec::new();
+    if let Some(name) = &grant.apikey_env {
+        let token = lookup(name)?;
+        if !token.starts_with("sb_publishable_")
+            || token.len() < 20
+            || token.len() > 512
+            || token.bytes().any(|b| !(33..=126).contains(&b))
+        {
+            return Err(
+                "Supabase requires a publishable API key; elevated secret keys are not accepted"
+                    .into(),
+            );
+        }
+        headers.push(("apikey", token));
+    }
+    if let Some(name) = &grant.bearer_env {
+        let token = lookup(name)?;
+        if token.is_empty()
+            || token.len() > 8192
+            || token.bytes().any(|b| !(33..=126).contains(&b))
+            || (grant.provider.is_some() && (token.len() < 16 || token.starts_with("sb_")))
+        {
+            return Err("invalid granted bearer token".into());
+        }
+        headers.push(("Authorization", format!("Bearer {token}")));
+    }
+    Ok(headers)
+}
 fn validate_url(grant: &HttpGrant) -> Result<()> {
     let u = Url::parse(&grant.url).map_err(|_| "invalid HTTP grant URL")?;
     if !u.username().is_empty()
@@ -626,9 +686,57 @@ fn validate_url(grant: &HttpGrant) -> Result<()> {
         && !(u.scheme() == "http"
             && loopback
             && grant.allow_loopback_http
-            && grant.bearer_env.is_none())
+            && grant.bearer_env.is_none()
+            && grant.apikey_env.is_none()
+            && grant.provider.is_none())
     {
         return Err("only HTTPS or explicitly granted numeric loopback HTTP is allowed".into());
+    }
+    if let Some(provider) = &grant.provider {
+        if grant.allow_loopback_http
+            || u.port().is_some_and(|p| p != 443)
+            || u.query_pairs().any(|(k, _)| {
+                matches!(
+                    k.to_ascii_lowercase().as_str(),
+                    "key" | "apikey" | "access_token" | "authorization"
+                )
+            })
+        {
+            return Err("provider grant requires credential-free HTTPS URL".into());
+        }
+        let host = u.host_str().ok_or("provider host unavailable")?;
+        match provider {
+            Provider::Supabase => {
+                let project = host
+                    .strip_suffix(".supabase.co")
+                    .ok_or("Supabase grant requires project.supabase.co")?;
+                if project.is_empty()
+                    || !project
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+                    || !u.path().starts_with("/rest/v1/")
+                    || grant.apikey_env.is_none()
+                {
+                    return Err(
+                        "Supabase grant requires exact data REST path and publishable key alias"
+                            .into(),
+                    );
+                }
+            }
+            Provider::Firebase => {
+                if host != "firestore.googleapis.com"
+                    || !u.path().starts_with("/v1/projects/")
+                    || !u.path().contains("/databases/")
+                    || !u.path().contains("/documents")
+                    || grant.bearer_env.is_none()
+                    || grant.apikey_env.is_some()
+                {
+                    return Err("Firebase grant requires exact Firestore REST document path and bearer alias".into());
+                }
+            }
+        }
+    } else if grant.apikey_env.is_some() {
+        return Err("apikey is available only to explicit Supabase grants".into());
     }
     match (&grant.page_parameter, &grant.limit_parameter) {
         (None, None) => {}
@@ -648,10 +756,71 @@ fn validate_url(grant: &HttpGrant) -> Result<()> {
     if grant.retry_get && grant.method != Method::Get {
         return Err("automatic retry only available for GET".into());
     }
-    if let Some(name) = &grant.bearer_env {
+    for name in [&grant.bearer_env, &grant.apikey_env].into_iter().flatten() {
         if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
             return Err("invalid bearer environment variable name".into());
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod provider_tests {
+    use super::*;
+    fn grant(raw: &str) -> HttpGrant {
+        serde_json::from_str(raw).unwrap()
+    }
+    #[test]
+    fn supabase_header_permission_and_exact_origin() {
+        let g = grant(
+            r#"{"alias":"stock","url":"https://fictional.supabase.co/rest/v1/stock?select=sku,qty","method":"GET","provider":"supabase","apikey_env":"PUB","bearer_env":"JWT"}"#,
+        );
+        assert!(validate_url(&g).is_ok());
+        assert_eq!(
+            provider_headers(&g, |name| Ok(if name == "PUB" {
+                "sb_publishable_fictional_only"
+            } else {
+                "fictional_user_token_123456789"
+            }
+            .into()))
+            .unwrap(),
+            vec![
+                ("apikey", "sb_publishable_fictional_only".into()),
+                (
+                    "Authorization",
+                    "Bearer fictional_user_token_123456789".into()
+                )
+            ]
+        );
+        assert!(provider_headers(&g, |_| Ok("sb_secret_fictional_12345678".into())).is_err());
+        for bad in [
+            r#"{"alias":"stock","url":"https://fictional.supabase.co.evil.invalid/rest/v1/stock","method":"GET","provider":"supabase","apikey_env":"KEY"}"#,
+            r#"{"alias":"stock","url":"https://fictional.supabase.co/auth/v1/token","method":"POST","provider":"supabase","apikey_env":"KEY"}"#,
+            r#"{"alias":"stock","url":"https://fictional.supabase.co/rest/v1/stock?apikey=abc","method":"GET","provider":"supabase","apikey_env":"KEY"}"#,
+            r#"{"alias":"stock","url":"https://fictional.supabase.co/rest/v1/stock","method":"GET","apikey_env":"KEY"}"#,
+        ] {
+            assert!(validate_url(&grant(bad)).is_err());
+        }
+    }
+    #[test]
+    fn firestore_header_permission_and_exact_origin() {
+        let g = grant(
+            r#"{"alias":"stock","url":"https://firestore.googleapis.com/v1/projects/fictional/databases/(default)/documents/stock","method":"GET","provider":"firebase","bearer_env":"TOKEN"}"#,
+        );
+        assert!(validate_url(&g).is_ok());
+        assert_eq!(
+            provider_headers(&g, |_| Ok("fictional_firebase_token_123456789".into())).unwrap(),
+            vec![(
+                "Authorization",
+                "Bearer fictional_firebase_token_123456789".into()
+            )]
+        );
+        for bad in [
+            r#"{"alias":"stock","url":"https://firestore.googleapis.com.evil.invalid/v1/projects/p/databases/d/documents","method":"GET","provider":"firebase","bearer_env":"TOKEN"}"#,
+            r#"{"alias":"stock","url":"https://firestore.googleapis.com/v1/projects/p/databases/d/documents","method":"GET","provider":"firebase"}"#,
+            r#"{"alias":"stock","url":"http://127.0.0.1:8765/v1/projects/p/databases/d/documents","method":"GET","provider":"firebase","bearer_env":"TOKEN","allow_loopback_http":true}"#,
+        ] {
+            assert!(validate_url(&grant(bad)).is_err());
+        }
+    }
 }

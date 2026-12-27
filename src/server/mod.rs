@@ -1,6 +1,8 @@
 //! Bounded, loopback-only HTTP application host. Uses Axum/Hyper for HTTP parsing
 //! rather than implementing a custom parser. Alpha handlers receive checked
 //! request data and explicit caller-held host capabilities, never secrets.
+mod auth;
+mod download;
 use crate::{
     core::{
         self,
@@ -11,6 +13,7 @@ use crate::{
     },
     host_runtime::{formats, HostRuntime},
 };
+pub use auth::password_hash;
 use axum::{
     body::to_bytes,
     extract::{
@@ -95,13 +98,22 @@ struct Config {
 struct IdentityConfig {
     id: String,
     role: String,
-    bearer_env: String,
+    #[serde(default)]
+    bearer_env: Option<String>,
+    #[serde(default)]
+    password_hash_env: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SessionConfig {
     ttl_seconds: u64,
     max_sessions: usize,
+    #[serde(default)]
+    database: Option<PathBuf>,
+    #[serde(default)]
+    postgres_url_env: Option<String>,
+    #[serde(default)]
+    allow_loopback_plaintext: bool,
 }
 #[derive(Clone)]
 struct Principal {
@@ -115,7 +127,9 @@ struct Session {
 struct Identity {
     id: String,
     role: String,
-    secret: Vec<u8>,
+    secret: Option<Vec<u8>>,
+    password_hash: Option<String>,
+    credential: [u8; 32],
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -139,6 +153,8 @@ struct RouteConfig {
     idempotent: bool,
     #[serde(default)]
     websocket: bool,
+    #[serde(default)]
+    download: Option<download::Grant>,
 }
 #[derive(Clone)]
 enum Segment {
@@ -157,6 +173,7 @@ struct Route {
     multipart_fields: BTreeSet<String>,
     idempotent: bool,
     websocket: bool,
+    download: Option<download::Grant>,
 }
 struct Counters {
     requests: AtomicU64,
@@ -168,6 +185,9 @@ pub struct Server {
     identities: Vec<Identity>,
     session_config: Option<SessionConfig>,
     sessions: Mutex<BTreeMap<[u8; 32], Session>>,
+    session_store: Option<auth::Store>,
+    password_throttle: Mutex<auth::Throttle>,
+    dummy_password_hash: Option<String>,
     audit: bool,
     client_html: Option<axum::body::Bytes>,
     idempotency: Mutex<BTreeMap<String, Replay>>,
@@ -181,10 +201,31 @@ struct Encoded {
     status: StatusCode,
     body: String,
     headers: HeaderMap,
+    download: Option<(Vec<u8>, download::Grant)>,
 }
 impl Encoded {
     fn response(self) -> Response {
-        respond(self.status, self.body, self.headers)
+        if let Some((bytes, grant)) = self.download {
+            let mut response = (self.status, bytes).into_response();
+            response
+                .headers_mut()
+                .insert(header::CONTENT_TYPE, HeaderValue::from_static(grant.mime()));
+            response.headers_mut().insert(
+                header::CONTENT_DISPOSITION,
+                HeaderValue::from_str(&format!("attachment; filename=\"{}\"", grant.filename))
+                    .expect("validated filename"),
+            );
+            response
+                .headers_mut()
+                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+            response.headers_mut().insert(
+                header::X_CONTENT_TYPE_OPTIONS,
+                HeaderValue::from_static("nosniff"),
+            );
+            response
+        } else {
+            respond(self.status, self.body, self.headers)
+        }
     }
 }
 struct Replay {
@@ -336,25 +377,71 @@ impl Server {
         let mut ids = BTreeSet::new();
         let mut roles = BTreeSet::new();
         for i in cfg.identities {
-            if !key(&i.id) || !key(&i.role) || !key(&i.bearer_env) || !ids.insert(i.id.clone()) {
+            if !key(&i.id) || !key(&i.role) || !ids.insert(i.id.clone()) {
                 return Err("invalid identity configuration".into());
             }
-            let secret = std::env::var(&i.bearer_env)
-                .map_err(|_| "configured bearer secret unavailable")?
-                .into_bytes();
-            if !(32..=256).contains(&secret.len())
-                || secret.iter().any(|b| !(33..=126).contains(b))
-                || identities.iter().any(|old: &Identity| old.secret == secret)
-            {
-                return Err("invalid or duplicate configured bearer secret".into());
-            }
+            let (secret, password_hash, credential) = match (i.bearer_env, i.password_hash_env) {
+                (Some(env), None) if key(&env) => {
+                    let secret = std::env::var(&env)
+                        .map_err(|_| "configured bearer secret unavailable")?
+                        .into_bytes();
+                    if !(32..=256).contains(&secret.len())
+                        || secret.iter().any(|b| !(33..=126).contains(b))
+                        || identities
+                            .iter()
+                            .any(|old: &Identity| old.secret.as_ref() == Some(&secret))
+                    {
+                        return Err("invalid or duplicate configured bearer secret".into());
+                    }
+                    let fingerprint = token_hash(&secret);
+                    (Some(secret), None, fingerprint)
+                }
+                (None, Some(env)) if key(&env) => {
+                    let hash =
+                        std::env::var(&env).map_err(|_| "configured password hash unavailable")?;
+                    auth::validate_hash(&hash)?;
+                    let fingerprint = token_hash(hash.as_bytes());
+                    (None, Some(hash), fingerprint)
+                }
+                _ => {
+                    return Err(
+                        "identity requires exactly one bearer or password hash env alias".into(),
+                    )
+                }
+            };
             roles.insert(i.role.clone());
             identities.push(Identity {
                 id: i.id,
                 role: i.role,
                 secret,
+                password_hash,
+                credential,
             });
         }
+        let dummy_password_hash = if identities.iter().any(|i| i.password_hash.is_some()) {
+            if cfg.sessions.is_none() {
+                return Err("password identities require sessions".into());
+            }
+            Some(auth::password_hash(
+                "Alpha password dummy verification only",
+            )?)
+        } else {
+            None
+        };
+        let session_store = if let Some(cfg) = &cfg.sessions {
+            match (&cfg.database, &cfg.postgres_url_env) {
+                (Some(path), None) if !cfg.allow_loopback_plaintext => {
+                    Some(auth::Store::load(root, path)?)
+                }
+                (None, Some(env)) => {
+                    Some(auth::Store::postgres(env, cfg.allow_loopback_plaintext)?)
+                }
+                (None, None) if !cfg.allow_loopback_plaintext => None,
+                _ => return Err("select only one session database".into()),
+            }
+        } else {
+            None
+        };
         let mut routes: Vec<Route> = Vec::new();
         for r in cfg.routes {
             let method = Method::from_bytes(r.method.as_bytes()).map_err(|_| "invalid method")?;
@@ -362,6 +449,14 @@ impl Server {
                 && (method != Method::GET || r.idempotent || !r.multipart_fields.is_empty())
             {
                 return Err("WebSocket routes require GET without HTTP-only options".into());
+            }
+            if let Some(grant) = &r.download {
+                grant.validate()?;
+                if r.websocket || r.idempotent || r.roles.is_empty() || method != Method::POST {
+                    return Err(
+                        "download requires authenticated POST without replay or WebSocket".into(),
+                    );
+                }
             }
             if r.idempotent && method == Method::GET {
                 return Err("idempotent replay applies to configured mutation routes".into());
@@ -377,6 +472,7 @@ impl Server {
                 || r.path == "/health"
                 || r.path == "/metrics"
                 || r.path == "/session"
+                || r.path == "/session/password"
                 || routes
                     .iter()
                     .any(|other| other.method == method && overlaps(&other.pattern, &pattern))
@@ -429,6 +525,7 @@ impl Server {
                 multipart_fields,
                 idempotent: r.idempotent,
                 websocket: r.websocket,
+                download: r.download,
             });
         }
         Ok(Self {
@@ -437,6 +534,9 @@ impl Server {
             identities,
             session_config: cfg.sessions,
             sessions: Mutex::new(BTreeMap::new()),
+            session_store,
+            password_throttle: Mutex::new(auth::Throttle::default()),
+            dummy_password_hash,
             audit: cfg.audit,
             client_html,
             idempotency: Mutex::new(BTreeMap::new()),
@@ -532,7 +632,11 @@ fn static_auth(server: &Server, token: &[u8]) -> Option<Principal> {
     server
         .identities
         .iter()
-        .find(|i| bool::from(i.secret.as_slice().ct_eq(token)))
+        .find(|i| {
+            i.secret
+                .as_ref()
+                .is_some_and(|s| bool::from(s.as_slice().ct_eq(token)))
+        })
         .map(|i| Principal {
             id: i.id.clone(),
             role: i.role.clone(),
@@ -541,47 +645,42 @@ fn static_auth(server: &Server, token: &[u8]) -> Option<Principal> {
 fn token_hash(token: &[u8]) -> [u8; 32] {
     Sha256::digest(token).into()
 }
-fn authenticate(server: &Server, headers: &HeaderMap) -> Option<Principal> {
+fn authenticate_sync(server: &Server, headers: &HeaderMap) -> Option<Principal> {
     let token = bearer(headers)?;
     let key = token_hash(token);
-    if let Ok(mut sessions) = server.sessions.lock() {
-        sessions.retain(|_, s| s.expires > Instant::now());
-        if let Some(session) = sessions.get(&key) {
-            return Some(session.principal.clone());
+    if let Some(store) = &server.session_store {
+        if let Ok(Some((id, credential))) = store.get(&key) {
+            return server
+                .identities
+                .iter()
+                .find(|i| i.id == id && bool::from(i.credential.as_slice().ct_eq(&credential)))
+                .map(|i| Principal {
+                    id: i.id.clone(),
+                    role: i.role.clone(),
+                });
+        }
+    } else if let Ok(mut sessions) = server.sessions.lock() {
+        if let Some(principal) = auth::memory_get(&mut sessions, &key) {
+            return Some(principal);
         }
     }
     static_auth(server, token)
 }
-fn session_request(server: &Server, request: &Request) -> Response {
+async fn authenticate(server: &Arc<Server>, headers: &HeaderMap) -> Option<Principal> {
+    let server = server.clone();
+    let headers = headers.clone();
+    tokio::task::spawn_blocking(move || authenticate_sync(&server, &headers))
+        .await
+        .ok()
+        .flatten()
+}
+fn new_session(server: &Server, principal: Principal) -> Response {
     let Some(cfg) = &server.session_config else {
         return error(StatusCode::NOT_FOUND, "not_found");
     };
-    let Some(token) = bearer(request.headers()) else {
+    let Some(identity) = server.identities.iter().find(|i| i.id == principal.id) else {
         return error(StatusCode::UNAUTHORIZED, "authentication_required");
     };
-    let Ok(mut sessions) = server.sessions.lock() else {
-        return error(StatusCode::SERVICE_UNAVAILABLE, "session_unavailable");
-    };
-    sessions.retain(|_, s| s.expires > Instant::now());
-    if request.method() == Method::DELETE {
-        if sessions.remove(&token_hash(token)).is_none() {
-            return error(StatusCode::UNAUTHORIZED, "session_required");
-        }
-        return respond(
-            StatusCode::OK,
-            "{\"revoked\":true}".into(),
-            HeaderMap::new(),
-        );
-    }
-    if request.method() != Method::POST {
-        return error(StatusCode::METHOD_NOT_ALLOWED, "method");
-    }
-    let Some(principal) = static_auth(server, token) else {
-        return error(StatusCode::UNAUTHORIZED, "authentication_required");
-    };
-    if sessions.len() >= cfg.max_sessions {
-        return error(StatusCode::SERVICE_UNAVAILABLE, "session_limit");
-    }
     let mut bytes = [0u8; 32];
     if OsRng.try_fill_bytes(&mut bytes).is_err() {
         return error(StatusCode::SERVICE_UNAVAILABLE, "entropy_unavailable");
@@ -590,18 +689,154 @@ fn session_request(server: &Server, request: &Request) -> Response {
         "alpha_session_{}",
         bytes.iter().map(|b| format!("{b:02x}")).collect::<String>()
     );
-    sessions.insert(
-        token_hash(generated.as_bytes()),
-        Session {
-            principal,
-            expires: Instant::now() + Duration::from_secs(cfg.ttl_seconds),
-        },
-    );
+    let key = token_hash(generated.as_bytes());
+    if let Some(store) = &server.session_store {
+        match store.put(
+            &key,
+            &principal,
+            &identity.credential,
+            cfg.ttl_seconds,
+            cfg.max_sessions,
+        ) {
+            Ok(true) => {}
+            Ok(false) => return error(StatusCode::SERVICE_UNAVAILABLE, "session_limit"),
+            Err(_) => return error(StatusCode::SERVICE_UNAVAILABLE, "session_unavailable"),
+        }
+    } else {
+        let Ok(mut sessions) = server.sessions.lock() else {
+            return error(StatusCode::SERVICE_UNAVAILABLE, "session_unavailable");
+        };
+        sessions.retain(|_, s| s.expires > Instant::now());
+        if sessions.len() >= cfg.max_sessions {
+            return error(StatusCode::SERVICE_UNAVAILABLE, "session_limit");
+        }
+        sessions.insert(
+            key,
+            Session {
+                principal,
+                expires: Instant::now() + Duration::from_secs(cfg.ttl_seconds),
+            },
+        );
+    }
     respond(
         StatusCode::CREATED,
         serde_json::json!({"token":generated,"expires_in":cfg.ttl_seconds}).to_string(),
         HeaderMap::new(),
     )
+}
+fn session_request(server: &Server, request: &Request) -> Response {
+    if server.session_config.is_none() {
+        return error(StatusCode::NOT_FOUND, "not_found");
+    }
+    let Some(token) = bearer(request.headers()) else {
+        return error(StatusCode::UNAUTHORIZED, "authentication_required");
+    };
+    if request.method() == Method::DELETE {
+        let key = token_hash(token);
+        let removed = if let Some(store) = &server.session_store {
+            store.revoke(&key)
+        } else if let Ok(mut sessions) = server.sessions.lock() {
+            sessions.retain(|_, s| s.expires > Instant::now());
+            Ok(sessions.remove(&key).is_some())
+        } else {
+            Err("session unavailable".into())
+        };
+        return match removed {
+            Ok(true) => respond(
+                StatusCode::OK,
+                "{\"revoked\":true}".into(),
+                HeaderMap::new(),
+            ),
+            Ok(false) => error(StatusCode::UNAUTHORIZED, "session_required"),
+            Err(_) => error(StatusCode::SERVICE_UNAVAILABLE, "session_unavailable"),
+        };
+    }
+    if request.method() != Method::POST {
+        return error(StatusCode::METHOD_NOT_ALLOWED, "method");
+    }
+    let Some(principal) = static_auth(server, token) else {
+        return error(StatusCode::UNAUTHORIZED, "authentication_required");
+    };
+    new_session(server, principal)
+}
+async fn password_session(server: &Arc<Server>, request: Request) -> Response {
+    if request.method() != Method::POST {
+        return error(StatusCode::METHOD_NOT_ALLOWED, "method");
+    }
+    let Some(dummy) = server.dummy_password_hash.as_ref() else {
+        return error(StatusCode::NOT_FOUND, "not_found");
+    };
+    if request
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(';').next())
+        != Some("application/json")
+    {
+        return error(StatusCode::UNSUPPORTED_MEDIA_TYPE, "json_required");
+    }
+    let Ok(permit) = server.slots.clone().try_acquire_owned() else {
+        return error(StatusCode::SERVICE_UNAVAILABLE, "busy");
+    };
+    let Ok(Ok(data)) =
+        tokio::time::timeout(server.timeout, to_bytes(request.into_body(), 2048)).await
+    else {
+        return error(StatusCode::BAD_REQUEST, "invalid_credentials");
+    };
+    let Ok(raw) = std::str::from_utf8(&data) else {
+        return error(StatusCode::BAD_REQUEST, "invalid_credentials");
+    };
+    let Ok(value) = formats::parse_json(raw) else {
+        return error(StatusCode::BAD_REQUEST, "invalid_credentials");
+    };
+    let Ok(body) = mapping(&value) else {
+        return error(StatusCode::BAD_REQUEST, "invalid_credentials");
+    };
+    let Some(user) = body.get("user").and_then(|v| string(v).ok()) else {
+        return error(StatusCode::BAD_REQUEST, "invalid_credentials");
+    };
+    let Some(password) = body.get("password").and_then(|v| string(v).ok()) else {
+        return error(StatusCode::BAD_REQUEST, "invalid_credentials");
+    };
+    if body.len() != 2 || !key(user) || !(1..=256).contains(&password.len()) {
+        return error(StatusCode::BAD_REQUEST, "invalid_credentials");
+    }
+    let principal = server
+        .identities
+        .iter()
+        .find(|i| i.id == user && i.password_hash.is_some());
+    let allowed = server
+        .password_throttle
+        .lock()
+        .ok()
+        .is_some_and(|mut l| l.take(if principal.is_some() { user } else { "" }));
+    if !allowed {
+        return error(StatusCode::TOO_MANY_REQUESTS, "login_rate_limit");
+    }
+    let hash = principal
+        .and_then(|i| i.password_hash.as_ref())
+        .unwrap_or(dummy)
+        .clone();
+    let selected = principal.map(|i| Principal {
+        id: i.id.clone(),
+        role: i.role.clone(),
+    });
+    let password = password.as_bytes().to_vec();
+    let ok = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        auth::verify(&hash, &password)
+    })
+    .await
+    .unwrap_or(false);
+    if ok {
+        if let Some(principal) = selected {
+            let srv = server.clone();
+            return tokio::task::spawn_blocking(move || new_session(&srv, principal))
+                .await
+                .unwrap_or_else(|_| error(StatusCode::SERVICE_UNAVAILABLE, "session_unavailable"));
+        }
+    }
+    error(StatusCode::UNAUTHORIZED, "authentication_required")
 }
 async fn parse_multipart(
     content_type: &str,
@@ -669,7 +904,11 @@ async fn parse_multipart(
     }
     Ok(Value::map(output))
 }
-fn encode_response(v: &Value, schema: Option<&Value>) -> Result<Encoded> {
+fn encode_response(
+    v: &Value,
+    schema: Option<&Value>,
+    download: Option<&download::Grant>,
+) -> Result<Encoded> {
     let m = mapping(v)?;
     if m.keys()
         .any(|k| !matches!(k.as_ref(), "status" | "body" | "headers"))
@@ -704,11 +943,23 @@ fn encode_response(v: &Value, schema: Option<&Value>) -> Result<Encoded> {
             );
         }
     }
+    if let Some(grant) = download.filter(|_| status.is_success()) {
+        if !headers.is_empty() {
+            return Err("download headers are policy-controlled".into());
+        }
+        return Ok(Encoded {
+            status,
+            body: String::new(),
+            headers,
+            download: Some((grant.render(body)?, grant.clone())),
+        });
+    }
     let encoded = formats::to_json(body)?;
     Ok(Encoded {
         status,
         body: string(&encoded)?.to_owned(),
         headers,
+        download: None,
     })
 }
 async fn handle(State(server): State<Arc<Server>>, request: Request) -> Response {
@@ -754,8 +1005,20 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
     if request.method() == Method::GET && request.uri().path() == "/metrics" {
         return respond(StatusCode::OK,serde_json::json!({"requests":request_id,"failed":server.counters.failed.load(Ordering::Relaxed)}).to_string(),HeaderMap::new());
     }
+    if request.uri().path() == "/session/password" {
+        return password_session(server, request).await;
+    }
     if request.uri().path() == "/session" {
-        return session_request(server, &request);
+        let Ok(permit) = server.slots.clone().try_acquire_owned() else {
+            return error(StatusCode::SERVICE_UNAVAILABLE, "busy");
+        };
+        let srv = server.clone();
+        return tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            session_request(&srv, &request)
+        })
+        .await
+        .unwrap_or_else(|_| error(StatusCode::SERVICE_UNAVAILABLE, "session_unavailable"));
     }
     let Ok(permit) = server.slots.clone().try_acquire_owned() else {
         return error(StatusCode::SERVICE_UNAVAILABLE, "busy");
@@ -780,7 +1043,7 @@ async fn dispatch(server: &Arc<Server>, request: Request) -> Response {
         };
     };
     let route = &server.routes[index];
-    let identity = authenticate(server, request.headers());
+    let identity = authenticate(server, request.headers()).await;
     if !route.roles.is_empty() {
         let Some(i) = identity.as_ref() else {
             return error(StatusCode::UNAUTHORIZED, "authentication_required");
@@ -998,7 +1261,11 @@ async fn invoke_handler(
                 )
             }
             .map_err(|_| "handler execution failed")?;
-            encode_response(&execution.return_value, route.response_schema.as_ref())
+            encode_response(
+                &execution.return_value,
+                route.response_schema.as_ref(),
+                route.download.as_ref(),
+            )
         })();
         if let Some(key) = replay_key {
             if let Ok(mut replay) = srv.idempotency.lock() {
@@ -1094,7 +1361,7 @@ async fn websocket_loop(
             _ => break,
         };
         let route = &server.routes[index];
-        let identity = authenticate(&server, &headers);
+        let identity = authenticate(&server, &headers).await;
         if !route.roles.is_empty()
             && !identity
                 .as_ref()

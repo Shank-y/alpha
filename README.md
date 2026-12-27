@@ -5,8 +5,7 @@
 
 Alpha is an experimental programming language written in Rust. Write a program in
 structured English, edit individual instructions in a compact model, and run either
-version on the same virtual machine. The default core runs offline with no third-party Rust
-dependencies or AI service. Optional host adapters are explicitly enabled.
+version on the same virtual machine. The default core executes offline once built and needs no AI service. Cargo fetches dependencies for the first build. Optional host adapters are explicitly enabled.
 
 ```text
 Program "Factorial"
@@ -18,7 +17,7 @@ Show factorial(6)
 
 ## Start here: try Alpha with your AI
 
-**Alpha v0.13 is a developer preview.** Anyone can try it for free from this
+**Alpha v0.15 is a developer preview.** Anyone can try it for free from this
 public repository. You do not need an Alpha account or an AI API key. You do
 need Git and Rust/Cargo 1.80 or newer to run the compiler; your AI needs access
 to the repository and a terminal if it is going to test its own code.
@@ -48,13 +47,14 @@ terminal access or run the commands yourself.
 |---|---|
 | Calculator or stock-order tool | Core expressions, decisions and functions |
 | Inventory report | Lists, maps, library operations and assertions |
-| Simple website | Separate Alpha Web grammar and HTML/CSS/JS generation |
+| Simple static website | Separate Alpha Web grammar and HTML/CSS/JS generation |
+| [Interactive tic-tac-toe](docs/phase2-interactive-web.md#quick-start) | Actual Alpha Core VM in WebAssembly, live UI and actions |
+| [Loopback backend](docs/phase4-backend-integrations.md#first-test) | Typed routes, role checks, SQLite and controlled HTTP |
 | Fictional CSV to SQLite/API report | Optional host adapter with explicit permissions |
 
 Start with an existing example and change it, then build your own. A browser
 can open the compiled website; it does not run arbitrary Core Alpha source
-directly. Interactive games and full-stack apps may require functionality
-outside the current Web grammar; that is a useful limitation to report.
+directly. The static Web grammar and interactive Core/Wasm application compiler are separate paths. For interactive apps, follow the Core/Wasm quickstart. Full-stack examples use the optional server runtime. Report unsupported features honestly.
 
 ### Where to find the exact rules
 
@@ -78,9 +78,7 @@ You can share this with the maintainer or open a GitHub issue; never include
 credentials or private data.
 
 Alpha is intentionally structured rather than unrestricted natural language.
-The current Core and static Web compilers are separate; integrated dynamic UI,
-arbitrary third-party package imports and production-grade app deployment are
-not implemented yet. Host access is optional and denied by default: use only
+The Core/Wasm path supports dynamic UI and authenticated same-origin APIs on the Stockroom development branch; the static Web compiler is separate. Arbitrary third-party imports and production-grade deployment are not guaranteed. See the [Stockroom trial](examples/inventory-app/README.md) for fictional data and local run instructions on this branch. Host access is optional and denied by default: use only
 fictional/local data and your own explicit permission policy for trials.
 Token savings are a goal, not a proven result.
 

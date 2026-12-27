@@ -61,7 +61,11 @@
       "body_schema": {
         "record": {}
       },
-      "host_policy": "host.json"
+      "host_policy": "host.json",
+      "download": {
+        "format": "xlsx",
+        "filename": "stock-report.xlsx"
+      }
     },
     {
       "method": "POST",
@@ -78,23 +82,56 @@
         }
       },
       "host_policy": "host.json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/report-pdf",
+      "handler": "pdf_report",
+      "roles": [
+        "admin"
+      ],
+      "body_schema": {
+        "record": {}
+      },
+      "host_policy": "host.json",
+      "download": {
+        "format": "pdf",
+        "filename": "stock-report.pdf"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/report-csv",
+      "handler": "csv_report",
+      "roles": [
+        "admin"
+      ],
+      "body_schema": {
+        "record": {}
+      },
+      "host_policy": "host.json",
+      "download": {
+        "format": "csv",
+        "filename": "stock-report.csv"
+      }
     }
   ],
   "identities": [
     {
       "id": "manager",
       "role": "admin",
-      "bearer_env": "ALPHA_INVENTORY_MANAGER"
+      "password_hash_env": "ALPHA_INVENTORY_MANAGER_HASH"
     },
     {
       "id": "observer",
       "role": "viewer",
-      "bearer_env": "ALPHA_INVENTORY_VIEWER"
+      "password_hash_env": "ALPHA_INVENTORY_VIEWER_HASH"
     }
   ],
   "sessions": {
     "ttl_seconds": 3600,
-    "max_sessions": 32
+    "max_sessions": 32,
+    "database": "sessions.sqlite"
   },
   "client_html": "inventory.html",
   "max_body_bytes": 8192,

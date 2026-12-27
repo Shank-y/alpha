@@ -1,6 +1,6 @@
 //! Approved PostgreSQL pools and named, parameterized SQL. Remote TLS is
 //! mandatory. Numeric loopback plaintext can be explicitly enabled for tests.
-use super::{list, DbMode, Result, MAX_BYTES, MAX_COLUMNS, MAX_ROWS};
+use super::{list, DbMode, Result, TransactionStep, MAX_BYTES, MAX_COLUMNS, MAX_ROWS};
 use crate::core::value::Value;
 use postgres::{
     config::{Host, SslMode},
@@ -36,6 +36,17 @@ pub(super) struct StatementGrant {
     mode: DbMode,
     sql: String,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct TransactionGrant {
+    alias: String,
+    pool: String,
+    steps: Vec<TransactionStep>,
+}
+struct Transaction {
+    pool: PgPool,
+    steps: Vec<TransactionStep>,
+}
 struct Statement {
     pool: PgPool,
     mode: DbMode,
@@ -43,6 +54,7 @@ struct Statement {
 }
 pub(super) struct Remote {
     statements: BTreeMap<String, Statement>,
+    transactions: BTreeMap<String, Transaction>,
 }
 fn id(s: &str) -> bool {
     !s.is_empty()
@@ -54,9 +66,10 @@ impl Remote {
     pub(super) fn load(
         pools: &[PoolGrant],
         statements: &[StatementGrant],
+        transactions: &[TransactionGrant],
         aliases: &HashSet<&String>,
     ) -> Result<Self> {
-        if pools.len() > 8 || statements.len() > 128 {
+        if pools.len() > 8 || statements.len() + transactions.len() > 128 {
             return Err("remote DB grant limit".into());
         }
         let mut resolved = BTreeMap::new();
@@ -145,7 +158,38 @@ impl Remote {
                 },
             );
         }
-        Ok(Self { statements: output })
+        let mut resolved_transactions = BTreeMap::new();
+        for grant in transactions {
+            if !id(&grant.alias)
+                || aliases.iter().any(|a| a.as_str() == grant.alias)
+                || output.contains_key(&grant.alias)
+                || resolved_transactions.contains_key(&grant.alias)
+                || grant.steps.is_empty()
+                || grant.steps.len() > 32
+            {
+                return Err("invalid or duplicate remote transaction alias".into());
+            }
+            for step in &grant.steps {
+                super::sqlite::validate_sql(&step.sql, &step.mode)?;
+                if step.mode == DbMode::Query && step.expected_rows.is_some() {
+                    return Err("expected_rows only allowed for writes".into());
+                }
+            }
+            resolved_transactions.insert(
+                grant.alias.clone(),
+                Transaction {
+                    pool: resolved
+                        .get(&grant.pool)
+                        .ok_or("unknown remote DB pool")?
+                        .clone(),
+                    steps: grant.steps.clone(),
+                },
+            );
+        }
+        Ok(Self {
+            statements: output,
+            transactions: resolved_transactions,
+        })
     }
     pub(super) fn contains(&self, alias: &str) -> bool {
         self.statements.contains_key(alias)
@@ -167,71 +211,121 @@ impl Remote {
             .map_err(|_| "remote DB transaction unavailable")?;
         tx.batch_execute("SET LOCAL statement_timeout='3000ms'; SET LOCAL lock_timeout='1000ms'")
             .map_err(|_| "remote DB setup failed")?;
-        let stmt = tx
-            .prepare(&grant.sql)
-            .map_err(|_| "invalid granted remote SQL statement")?;
-        let args = list(params)?;
-        if args.len() > MAX_COLUMNS || args.len() != stmt.params().len() {
-            return Err("remote DB parameter count mismatch".into());
-        }
-        let owned = args
-            .iter()
-            .zip(stmt.params())
-            .map(|(v, t)| bind(v, t))
-            .collect::<Result<Vec<_>>>()?;
-        let refs = owned
-            .iter()
-            .map(|v| v.as_ref() as &(dyn ToSql + Sync))
-            .collect::<Vec<_>>();
-        let value = if mode == DbMode::Execute {
-            if !stmt.columns().is_empty() {
-                return Err("remote DB write must not return rows".into());
-            }
-            let count = tx
-                .execute(&stmt, &refs)
-                .map_err(|_| "remote DB write failed")?;
-            Value::Integer(i64::try_from(count).map_err(|_| "remote DB row count overflow")?)
-        } else {
-            use postgres::fallible_iterator::FallibleIterator;
-            let cols = stmt.columns();
-            if cols.is_empty()
-                || cols.len() > MAX_COLUMNS
-                || cols.iter().map(|c| c.name()).collect::<HashSet<_>>().len() != cols.len()
-            {
-                return Err("remote DB requires unique bounded result columns".into());
-            }
-            let mut query = tx
-                .query_raw(&stmt, refs)
-                .map_err(|_| "remote DB query failed")?;
-            let mut rows = Vec::new();
-            let mut bytes = 0usize;
-            while let Some(row) = query.next().map_err(|_| "remote DB query failed")? {
-                if rows.len() >= MAX_ROWS {
-                    return Err("remote DB row limit".into());
-                }
-                let mut out = BTreeMap::new();
-                for (i, col) in cols.iter().enumerate() {
-                    let v = read(&row, i, col.type_())?;
-                    bytes = bytes.saturating_add(
-                        col.name().len()
-                            + match &v {
-                                Value::Text(s) => s.len(),
-                                _ => 16,
-                            },
-                    );
-                    if bytes > MAX_BYTES {
-                        return Err("remote DB byte limit".into());
-                    }
-                    out.insert(col.name().into(), v);
-                }
-                rows.push(Value::map(out));
-            }
-            drop(query);
-            Value::list(rows)
-        };
+        let value = execute_on(&mut tx, &grant.sql, mode, params)?;
         tx.commit().map_err(|_| "remote DB commit failed")?;
         Ok(value)
     }
+    pub(super) fn contains_transaction(&self, alias: &str) -> bool {
+        self.transactions.contains_key(alias)
+    }
+    pub(super) fn transaction(&self, alias: &str, parameters: &Value) -> Result<Value> {
+        let grant = self
+            .transactions
+            .get(alias)
+            .ok_or("remote transaction denied")?;
+        let params = list(parameters)?;
+        if params.len() != grant.steps.len() {
+            return Err("transaction requires one bound list per step".into());
+        }
+        let mut conn = grant
+            .pool
+            .get()
+            .map_err(|_| "remote DB connection unavailable")?;
+        let mut tx = conn
+            .build_transaction()
+            .read_only(grant.steps.iter().all(|s| s.mode == DbMode::Query))
+            .start()
+            .map_err(|_| "remote transaction unavailable")?;
+        tx.batch_execute("SET LOCAL statement_timeout='3000ms'; SET LOCAL lock_timeout='1000ms'")
+            .map_err(|_| "remote DB setup failed")?;
+        let start = std::time::Instant::now();
+        let mut results = Vec::new();
+        for (step, parameters) in grant.steps.iter().zip(params) {
+            if start.elapsed() > Duration::from_secs(5) {
+                return Err("remote transaction deadline".into());
+            }
+            let value = execute_on(&mut tx, &step.sql, step.mode, parameters)?;
+            if let Some(expected) = step.expected_rows {
+                if !matches!(value,Value::Integer(n) if u64::try_from(n).ok()==Some(expected)) {
+                    return Err("remote expected row count not met; rolled back".into());
+                }
+            }
+            results.push(value);
+        }
+        tx.commit()
+            .map_err(|_| "remote transaction commit failed")?;
+        Ok(Value::list(results))
+    }
+}
+fn execute_on(
+    tx: &mut postgres::Transaction<'_>,
+    sql: &str,
+    mode: DbMode,
+    parameters: &Value,
+) -> Result<Value> {
+    let stmt = tx
+        .prepare(sql)
+        .map_err(|_| "invalid granted remote SQL statement")?;
+    let args = list(parameters)?;
+    if args.len() > MAX_COLUMNS || args.len() != stmt.params().len() {
+        return Err("remote DB parameter count mismatch".into());
+    }
+    let owned = args
+        .iter()
+        .zip(stmt.params())
+        .map(|(v, t)| bind(v, t))
+        .collect::<Result<Vec<_>>>()?;
+    let refs = owned
+        .iter()
+        .map(|v| v.as_ref() as &(dyn ToSql + Sync))
+        .collect::<Vec<_>>();
+    let value = if mode == DbMode::Execute {
+        if !stmt.columns().is_empty() {
+            return Err("remote DB write must not return rows".into());
+        }
+        let count = tx
+            .execute(&stmt, &refs)
+            .map_err(|_| "remote DB write failed")?;
+        Value::Integer(i64::try_from(count).map_err(|_| "remote DB row count overflow")?)
+    } else {
+        use postgres::fallible_iterator::FallibleIterator;
+        let cols = stmt.columns();
+        if cols.is_empty()
+            || cols.len() > MAX_COLUMNS
+            || cols.iter().map(|c| c.name()).collect::<HashSet<_>>().len() != cols.len()
+        {
+            return Err("remote DB requires unique bounded result columns".into());
+        }
+        let mut query = tx
+            .query_raw(&stmt, refs)
+            .map_err(|_| "remote DB query failed")?;
+        let mut rows = Vec::new();
+        let mut bytes = 0usize;
+        while let Some(row) = query.next().map_err(|_| "remote DB query failed")? {
+            if rows.len() >= MAX_ROWS {
+                return Err("remote DB row limit".into());
+            }
+            let mut out = BTreeMap::new();
+            for (i, col) in cols.iter().enumerate() {
+                let v = read(&row, i, col.type_())?;
+                bytes = bytes.saturating_add(
+                    col.name().len()
+                        + match &v {
+                            Value::Text(s) => s.len(),
+                            _ => 16,
+                        },
+                );
+                if bytes > MAX_BYTES {
+                    return Err("remote DB byte limit".into());
+                }
+                out.insert(col.name().into(), v);
+            }
+            rows.push(Value::map(out));
+        }
+        drop(query);
+        Value::list(rows)
+    };
+    Ok(value)
 }
 fn bind(v: &Value, t: &Type) -> Result<Box<dyn ToSql + Sync>> {
     macro_rules! param {

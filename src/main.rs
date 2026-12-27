@@ -391,6 +391,13 @@ fn run_server(args: &[&str]) -> CliResult {
         })
     };
     match args {
+        ["hash-password"]=>{
+            use std::io::Read;
+            let mut password=String::new();
+            std::io::stdin().take(258).read_to_string(&mut password)?;
+            let password=password.trim_end_matches(['\n','\r']);
+            println!("{}",alpha_lang::server::password_hash(password)?);
+        }
         ["check",format,input,config]=>{alpha_lang::server::Server::load(load(format,input)?,Path::new(config))?;println!("Valid Alpha server");}
         ["serve",format,input,config,bind]=>{
             let server=alpha_lang::server::Server::load(load(format,input)?,Path::new(config))?;

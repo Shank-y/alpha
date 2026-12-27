@@ -8,6 +8,8 @@ pub struct Endpoint {
     path: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     session: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    download: String,
 }
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -37,11 +39,17 @@ impl ApiPolicy {
                     )
                     || !matches!(
                         e.session.as_str(),
-                        "" | "login" | "authenticated" | "logout"
+                        "" | "login" | "password-login" | "authenticated" | "logout"
                     )
                     || (e.session == "login" && (e.method != "POST" || e.path != "/session"))
+                    || (e.session == "password-login"
+                        && (e.method != "POST" || e.path != "/session/password"))
+                    || !matches!(e.download.as_str(), "" | "xlsx" | "pdf" | "csv" | "text")
+                    || (!e.download.is_empty()
+                        && (e.method != "POST" || e.session != "authenticated"))
                     || (e.session == "logout" && (e.method != "DELETE" || e.path != "/session"))
-                    || (e.session == "authenticated" && e.path == "/session")
+                    || (e.session == "authenticated"
+                        && matches!(e.path.as_str(), "/session" | "/session/password"))
                     || !e.path.starts_with('/')
                     || e.path.len() > 512
                     || e.path[1..].split('/').any(|s| {

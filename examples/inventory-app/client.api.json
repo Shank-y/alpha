@@ -2,8 +2,8 @@
   "endpoints": {
     "login": {
       "method": "POST",
-      "path": "/session",
-      "session": "login"
+      "path": "/session/password",
+      "session": "password-login"
     },
     "logout": {
       "method": "DELETE",
@@ -33,12 +33,25 @@
     "report": {
       "method": "POST",
       "path": "/api/report",
-      "session": "authenticated"
+      "session": "authenticated",
+      "download": "xlsx"
     },
     "edit": {
       "method": "POST",
       "path": "/api/products/edit",
       "session": "authenticated"
+    },
+    "pdf_report": {
+      "method": "POST",
+      "path": "/api/report-pdf",
+      "session": "authenticated",
+      "download": "pdf"
+    },
+    "csv_report": {
+      "method": "POST",
+      "path": "/api/report-csv",
+      "session": "authenticated",
+      "download": "csv"
     }
   }
 }

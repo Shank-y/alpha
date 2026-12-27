@@ -512,3 +512,144 @@ fn browser_api_responses_exact_and_strict_json() {
         "API unavailable"
     );
 }
+
+#[cfg(feature = "remote-db")]
+#[test]
+fn postgres_stockroom_atomic_updates_and_durable_password_sessions() {
+    let Ok(url) = std::env::var("ALPHA_TEST_POSTGRES_URL") else {
+        eprintln!("Stockroom cloud fixture requires configured fictional PostgreSQL service");
+        return;
+    };
+    let mut fixture = postgres::Client::connect(&url, postgres::NoTls).unwrap();
+    fixture
+        .batch_execute(include_str!(
+            "../examples/inventory-app/schema-postgres.sql"
+        ))
+        .unwrap();
+    fixture.batch_execute("DELETE FROM stockroom_movements; DELETE FROM stockroom_products; DELETE FROM alpha_sessions_v1;").unwrap();
+    let tmp = Temp::new();
+    let mut policy: Value =
+        serde_json::from_str(include_str!("../examples/inventory-app/host-postgres.json")).unwrap();
+    policy["postgres_pools"][0]["url_env"] = json!("ALPHA_TEST_POSTGRES_URL");
+    policy["postgres_pools"][0]["allow_loopback_plaintext"] = json!(true);
+    let host_path = tmp.write("host-postgres.json", &policy);
+    let mut host = alpha_lang::host_runtime::HostRuntime::load(&host_path).unwrap();
+    core::execute_with_host(
+        &core::compile(include_str!("../examples/inventory-app/seed.alpha")).unwrap(),
+        &[],
+        core::Limits::default(),
+        &mut host,
+    )
+    .unwrap();
+    let password = "fictional cloud manager password";
+    std::env::set_var(
+        "ALPHA_STOCKROOM_TEST_HASH",
+        alpha_lang::server::password_hash(password).unwrap(),
+    );
+    let cfg=tmp.write("server.json",&json!({
+        "identities":[{"id":"manager","role":"admin","password_hash_env":"ALPHA_STOCKROOM_TEST_HASH"}],
+        "sessions":{"ttl_seconds":60,"max_sessions":8,"postgres_url_env":"ALPHA_TEST_POSTGRES_URL","allow_loopback_plaintext":true},
+        "routes":[
+            {"method":"GET","path":"/api/account","handler":"account","roles":["admin"]},
+            {"method":"GET","path":"/api/dashboard","handler":"dashboard","roles":["admin"],"host_policy":"host-postgres.json"},
+            {"method":"POST","path":"/api/movements","handler":"movement","roles":["admin"],"host_policy":"host-postgres.json","body_schema":{"record":{"ref":"TEXT","sku":"TEXT","delta":"INTEGER"}}},
+            {"method":"POST","path":"/api/report","handler":"report","roles":["admin"],"host_policy":"host-postgres.json","download":{"format":"xlsx","filename":"stock-report.xlsx"}}
+        ]
+    }));
+    let source = include_str!("../examples/inventory-app/server.alpha");
+    // Real local PostgreSQL service and two independent server instances.
+    let server1 = Arc::new(Server::load(core::compile(source).unwrap(), &cfg).unwrap());
+    let server2 = Arc::new(Server::load(core::compile(source).unwrap(), &cfg).unwrap());
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let (base1, base2) = rt.block_on(async {
+        let a = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let b = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let bases = (
+            format!("http://{}", a.local_addr().unwrap()),
+            format!("http://{}", b.local_addr().unwrap()),
+        );
+        tokio::spawn(async move { axum::serve(a, server1.router()).await.unwrap() });
+        tokio::spawn(async move { axum::serve(b, server2.router()).await.unwrap() });
+        bases
+    });
+    let agent = ureq::AgentBuilder::new()
+        .try_proxy_from_env(false)
+        .timeout(Duration::from_secs(8))
+        .build();
+    let response = agent
+        .post(&format!("{base1}/session/password"))
+        .set("Content-Type", "application/json")
+        .send_string(&json!({"user":"manager","password":password}).to_string())
+        .unwrap();
+    assert_eq!(response.status(), 201);
+    let token: Value = serde_json::from_str(&response.into_string().unwrap()).unwrap();
+    let bearer = format!("Bearer {}", token["token"].as_str().unwrap());
+    assert_eq!(
+        agent
+            .get(&format!("{base2}/api/account"))
+            .set("Authorization", &bearer)
+            .call()
+            .unwrap()
+            .status(),
+        200
+    );
+    let movement = |base: &str, reference: &str, delta: i64| {
+        let r = agent
+            .post(&format!("{base}/api/movements"))
+            .set("Authorization", &bearer)
+            .set("Content-Type", "application/json")
+            .send_string(&json!({"ref":reference,"sku":"NB-101","delta":delta}).to_string());
+        match r {
+            Ok(r) | Err(ureq::Error::Status(_, r)) => r.status(),
+            Err(e) => panic!("{e}"),
+        }
+    };
+    assert_eq!(movement(&base1, "RECEIVE", 5), 201);
+    assert_eq!(movement(&base2, "DISPATCH", -3), 201);
+    assert_eq!(movement(&base2, "RECEIVE", 100), 409);
+    assert_eq!(movement(&base1, "INSUFFICIENT", -1000), 409);
+    // Direct remote transaction exercises rollback of the already-applied update
+    // when the second step violates the unique reference.
+    let failure=core::execute_with_host(&core::compile(r#"Show host_db_transaction("movement",[[100,"NB-101"],["RECEIVE","NB-101",100,"manager"]])"#).unwrap(),&[],core::Limits::default(),&mut host);
+    assert!(failure.is_err());
+    assert_eq!(
+        fixture
+            .query_one("SELECT qty FROM stockroom_products WHERE sku='NB-101'", &[])
+            .unwrap()
+            .get::<_, i64>(0),
+        40
+    );
+    let file = agent
+        .post(&format!("{base2}/api/report"))
+        .set("Authorization", &bearer)
+        .set("Content-Type", "application/json")
+        .send_string("{}")
+        .unwrap();
+    assert_eq!(
+        file.header("Content-Disposition"),
+        Some("attachment; filename=\"stock-report.xlsx\"")
+    );
+    let mut data = Vec::new();
+    std::io::Read::read_to_end(&mut file.into_reader(), &mut data).unwrap();
+    assert!(data.starts_with(b"PK"));
+    assert_eq!(
+        agent
+            .delete(&format!("{base1}/session"))
+            .set("Authorization", &bearer)
+            .call()
+            .unwrap()
+            .status(),
+        200
+    );
+    assert!(matches!(
+        agent
+            .get(&format!("{base2}/api/account"))
+            .set("Authorization", &bearer)
+            .call(),
+        Err(ureq::Error::Status(401, _))
+    ));
+    drop(rt);
+}

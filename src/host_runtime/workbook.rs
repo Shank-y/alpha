@@ -215,7 +215,7 @@ pub(super) fn read(path: &Path, sheet: &str, region: &Value) -> Result<Value> {
         ("rows", Value::list(out)),
     ]))
 }
-pub(super) fn write(path: &Path, sheet: &str, rows: &Value) -> Result<Value> {
+pub(crate) fn encode(sheet: &str, rows: &Value) -> Result<Vec<u8>> {
     let rows = list(rows)?;
     if rows.len() > 4096 {
         return Err("XLSX row limit".into());
@@ -269,6 +269,10 @@ pub(super) fn write(path: &Path, sheet: &str, rows: &Value) -> Result<Value> {
     if bytes.len() > MAX_COMPRESSED {
         return Err("XLSX output byte limit".into());
     }
+    Ok(bytes)
+}
+pub(super) fn write(path: &Path, sheet: &str, rows: &Value) -> Result<Value> {
+    let bytes = encode(sheet, rows)?;
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)

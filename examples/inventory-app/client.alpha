@@ -1,7 +1,7 @@
 Program "Stockroom | Alpha inventory"
 
 Function APP_INIT returns Map
-    Return {"secret":"","role":"","user":"","pending":"","message":"Sign in to the fictional demo.","products":[],"movements":[],"summary":{"products":0,"units":0,"low":0},"tab":"overview","sku":"","name":"","reorder":"10","move_sku":"NB-101","quantity":"1","direction":"in","reference":"","query":"","editing":false}
+    Return {"secret":"","login_user":"manager","role":"","user":"","pending":"","message":"Sign in to the fictional demo.","products":[],"movements":[],"summary":{"products":0,"units":0,"low":0},"tab":"overview","sku":"","name":"","reorder":"10","move_sku":"NB-101","quantity":"1","direction":"in","reference":"","query":"","editing":false}
 
 Function number_field with value as Text returns Integer
     Assert length(value) is above 0 and length(value) is at most 7, "Enter a whole quantity."
@@ -17,6 +17,8 @@ Function update_snapshot with state as Map,data as Map returns Map
 
 Function APP_UPDATE with state as Map,event as Map returns Map
     Choose event.action
+        When "login_user"
+            Set state.login_user to event.value
         When "credential"
             Set state.secret to event.value
         When "login"
@@ -75,6 +77,10 @@ Function APP_UPDATE with state as Map,event as Map returns Map
                 Set state.pending to "movement"
         When "report"
             Set state.pending to "report"
+        When "pdf_report"
+            Set state.pending to "pdf_report"
+        When "csv_report"
+            Set state.pending to "csv_report"
         When "result"
             Let operation is state.pending
             Set state.pending to ""
@@ -98,8 +104,8 @@ Function APP_UPDATE with state as Map,event as Map returns Map
                 Set state.role to event.value.body.role
                 Set state.user to event.value.body.id
                 Set state.pending to "dashboard"
-            Else if operation is "report"
-                Set state.message to event.value.body.message
+            Else if operation is "report" or operation is "pdf_report" or operation is "csv_report"
+                Set state.message to "Downloaded " plus event.value.body.filename
             Else
                 Set state to update_snapshot(state,event.value.body)
                 Set state.message to "Inventory is up to date."
@@ -157,7 +163,7 @@ Function request_node with state as Map returns Map
     Let payload is nothing
     Choose state.pending
         When "login"
-            Set payload to state.secret
+            Set payload to {"user":state.login_user,"password":state.secret}
         When "product"
             Set payload to {"sku":state.sku,"name":state.name,"reorder":number_field(state.reorder)}
         When "edit"
@@ -169,6 +175,10 @@ Function request_node with state as Map returns Map
             Set payload to {"ref":state.reference,"sku":state.move_sku,"delta":delta}
         When "report"
             Set payload to {}
+        When "pdf_report"
+            Set payload to {}
+        When "csv_report"
+            Set payload to {}
         Otherwise
             Set payload to nothing
     Return {"kind":"request","key":"request-" plus state.pending,"action":"result","endpoint":state.pending,"payload":payload}
@@ -177,7 +187,7 @@ Function APP_VIEW with state as Map returns Map
     Let busy is state.pending is not ""
     Let children is [{"kind":"text","text":"ALPHA LABS   /   FICTIONAL DEMO","style":{"color":"#0C5349","font_size":12,"font_weight":800}},{"kind":"heading","level":1,"text":"Stockroom","style":{"font_size":38,"font_weight":800,"color":"#142B38","margin":0,"compact":{"font_size":32}}},label_text("Know your stock. Move with confidence.")]
     If state.role is ""
-        Set children to append(children,card([title_text("Welcome back"),label_text("Enter your local demo access key. Manager can edit; observer can view."),{"kind":"form","key":"login_form","label":"Sign in","action":"login","disabled":busy,"children":[field("credential","Access key",state.secret,"password",busy),{"kind":"submit","key":"login_submit","label":"Sign in","disabled":busy,"style":{"background":"#0C5349","color":"#FFFFFF","radius":10,"font_weight":700}}]}]))
+        Set children to append(children,card([title_text("Welcome back"),label_text("Enter your local demo username and password. Manager can edit; observer can view."),{"kind":"form","key":"login_form","label":"Sign in","action":"login","disabled":busy,"children":[field("login_user","Username",state.login_user,"text",busy),field("credential","Password",state.secret,"password",busy),{"kind":"submit","key":"login_submit","label":"Sign in","disabled":busy,"style":{"background":"#0C5349","color":"#FFFFFF","radius":10,"font_weight":700}}]}]))
     Else
         Set children to append(children,{"kind":"row","children":[label_text("Signed in: " plus state.user plus " · " plus state.role),action_button("refresh","Refresh","refresh",nothing,busy),action_button("logout","Sign out","logout",nothing,busy)]})
         Set children to append(children,{"kind":"section","label":"Stock summary","children":[metric("Products",state.summary.products,"SKUs"),metric("On hand",state.summary.units,"Units"),metric("Low stock",state.summary.low,"Reorder")],"style":{"display":"grid","columns":3,"gap":10,"compact":{"columns":3,"gap":6}}})
@@ -212,7 +222,7 @@ Function APP_VIEW with state as Map returns Map
             For each entry in state.movements
                 Set children to append(children,card([title_text(entry.sku plus " · " plus text(entry.delta)),label_text(entry.ref plus " / " plus entry.actor),label_text(entry.created)]))
         If state.tab is "reports"
-            Set children to append(children,card([title_text("Excel inventory snapshot"),label_text("Generate a real workbook with current quantities. Create-only export saves stock-report.xlsx in the demo workspace. Manager only."),action_button("export","Generate Excel","report",nothing,busy or state.role is not "admin")]))
+            Set children to append(children,card([title_text("Excel inventory snapshot"),label_text("Download current quantities as Excel, PDF or CSV. Manager only."),action_button("export","Download Excel","report",nothing,busy or state.role is not "admin"),action_button("pdf-export","Download PDF","pdf_report",nothing,busy or state.role is not "admin"),action_button("csv-export","Download CSV","csv_report",nothing,busy or state.role is not "admin")]))
     Set children to append(children,{"kind":"status","text":state.message,"status":"ready","style":{"background":"#E5F3EF","color":"#164B40","padding":12,"radius":10}})
     If busy
         Set children to append(children,request_node(state))
