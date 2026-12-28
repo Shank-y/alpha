@@ -73,3 +73,6 @@ pub mod benchmark;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod performance;
+
+/// Deterministic, offline prompt language front end.
+pub mod prompt;

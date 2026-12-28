@@ -1,0 +1,24 @@
+# Natural-language Alpha: sequential prototype gates
+
+Target: write prompt-like English and obtain a working app, without runtime AI.
+This bounded deterministic interpreter must never claim arbitrary English
+understanding. The existing Core/Model language and current public beta remain
+unchanged until a separate release is approved.
+
+1. Lexical foundation: bounded clauses, literal-preserving tokens, contextual
+   command aliases and typo repair, unit conversion, diagnostics.
+2. Typed intent planning: explicit supported page elements, ordered content,
+   styles, and precise constraints. First acceptance prompt:
+   `create A page\nheading\nalpha works\nthan space 4 cm\nthan alpha is good sub heading`.
+3. Module planning: resolve the catalog using exact names/aliases only,
+   generate supported apps and safely combine compatible view/logic modules.
+   Never grant host permissions implicitly.
+4. Compile and preview: deterministically emit real Alpha, validate through
+   the existing compiler and render in the browser-local Wasm runtime.
+5. Clarification: reject conflicting, ambiguous or unsupported instructions
+   with an actionable line-specific diagnostic; do not silently drop requests.
+6. Acceptance tests: systematic wording variations, browser desktop/mobile,
+   regression, failure cases, host denial, resource limits; report measured
+   coverage and unresolved requirements, not universal understanding.
+
+At phase 1 only, this is a lexical foundation, not an end-user prompt compiler.
