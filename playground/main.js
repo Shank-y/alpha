@@ -2,6 +2,8 @@
 const $=id=>document.getElementById(id);
 const examples={hello:'Program "Hello"\nShow "Hello, Alpha!"',
   math:'Show integer(input()) times 2',
+  'prompt-page':'create A page\nheading\nalpha works\nthan space 4 cm\nthan alpha is good sub heading',
+  'prompt-calculator':'Build a calculator with dark theme; title "My calculator"',
   factorial:'Function factorial with n\n    If n below 2 return 1\n    Return n times factorial(n - 1)\nShow factorial(6)'};
 let worker=null, ready=null, seq=0, pending=new Map(), busy=0, module=null, selectedAddress=null, exported=null;
 let startupTimer=null,startupReject=null;
@@ -74,15 +76,24 @@ function status(message,error=false){$("result-status").textContent=message;$("r
 function showError(e){status(String(e.message||e),true)}
 function result(reply){if(!reply.ok){const d=reply.diagnostic||{};throw Error("Line "+(d.line??1)+": "+(d.message||"Request rejected"))}return reply.result}
 function editorPayload(action){return {action,format:$("format").value,source:$("source").value}}
+function formatChanged(){
+  const prompt=$("format").value==="prompt";
+  $("run").textContent=prompt?"Build app":"Run program";
+  $("convert").textContent=prompt?"Generate Alpha source":"Convert format";
+  $("inputs").disabled=prompt;
+  $("editor-help").textContent=prompt?"Describe a page, heading, spacing, theme or known module. This deterministic compiler handles supported wording offline; quote exact text.":"Choose Natural instructions for prompt-like pages and modules, or write structured Alpha. Nothing is sent to an AI service.";
+}
+$("format").addEventListener("change",formatChanged);formatChanged();
 function updateSize(){const s=$("source").value;$("source-size").textContent=s.split("\n").length+" lines · "+new TextEncoder().encode(s).length+" bytes"}
 function setSource(source,format,keepExample=false){
-  $("source").value=source;$("format").value=format;if(!keepExample)$("example").value="";
+  $("source").value=source;$("format").value=format;formatChanged();if(!keepExample)$("example").value="";
   updateSize();$("output").textContent="";$("steps").textContent="– steps";$("inputs-used").textContent="– inputs";
   status("Source updated. Validate or run it.");$("editor-message").textContent="Source updated. Validate or run it.";
   if(exported){closePreview();$("preview-state").textContent="Source changed. Build a fresh preview."}
 }
 function download(name,body,type){const u=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
 async function execute(action){
+  if(action==="run"&&$("format").value==="prompt"){await buildPreview();return;}
   setBusy(1);status(action==="run"?"Running in local worker…":action==="validate"?"Validating…":"Converting…");$("output").textContent="";$("steps").textContent="– steps";$("inputs-used").textContent="– inputs";
   if(action!=="convert")mobilePanel("output-panel",true);
   try{
@@ -95,10 +106,10 @@ async function execute(action){
   }catch(e){showError(e);mobilePanel("output-panel",true)}finally{setBusy(-1)}
 }
 $("source").addEventListener("input",()=>{updateSize();$("example").value="";$("editor-message").textContent="";if(exported)$("preview-state").textContent="Editor changed. Rebuild to preview this version.";if($("output").textContent)status("Editor changed. Run again for current output.")});updateSize();
-$("example").addEventListener("change",()=>{const s=examples[$("example").value];if(s)setSource(s,"core",true)});
+$("example").addEventListener("change",()=>{const s=examples[$("example").value];if(s)setSource(s,$("example").value.startsWith("prompt-")?"prompt":"core",true)});
 for(const [id,action] of [["run","run"],["validate","validate"],["convert","convert"]])$(id).addEventListener("click",()=>execute(action));
 for(const id of ["stop","mobile-stop"])$(id).addEventListener("click",()=>clearWorker("Stopped. Run again to restart."));
-$("save-source").addEventListener("click",()=>download($("format").value==="core"?"program.alpha":"program.alm",$("source").value,"text/plain;charset=utf-8"));
+$("save-source").addEventListener("click",()=>download($("format").value==="core"?"program.alpha":$("format").value==="prompt"?"program.alpha-prompt.txt":"program.alm",$("source").value,"text/plain;charset=utf-8"));
 function closePreview(){exported=null;$("preview-shell").replaceChildren();const p=document.createElement("p");p.textContent="No preview running."; $("preview-shell").append(p);$("clear-preview").disabled=true;$("download-app").disabled=true}
 $("clear-preview").addEventListener("click",closePreview);
 $("download-app").addEventListener("click",()=>{if(exported)download("alpha-app.html",exported,"text/html;charset=utf-8")});
@@ -110,9 +121,10 @@ async function buildPreview(){
     frame.setAttribute("sandbox","allow-scripts allow-forms");frame.referrerPolicy="no-referrer";frame.srcdoc=data.html;
     $("preview-shell").replaceChildren(frame);$("clear-preview").disabled=false;$("download-app").disabled=false;
     $("preview-state").textContent="Isolated preview. No storage or API grants; close or download the generated app.";
-    if(!$("output").textContent)status("App preview ready");
+    if(data.generated_source){$("output").textContent=data.generated_source;status("Prompt compiled; app preview ready");}
+    else if(!$("output").textContent)status("App preview ready");
     if(smallScreen.matches&&activePanel==="output-panel"){$("preview-heading").focus({preventScroll:true});$("preview-heading").scrollIntoView({block:"start"})}
-  }catch(e){$("preview-state").textContent=String(e.message||e)}finally{setBusy(-1)}
+  }catch(e){$("preview-state").textContent=String(e.message||e);showError(e)}finally{setBusy(-1)}
 }
 for(const id of ["preview","mobile-preview"])$(id).addEventListener("click",buildPreview);
 let searchGen=0,searchTimer=null;

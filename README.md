@@ -15,6 +15,27 @@ Function factorial with n
 Show factorial(6)
 ```
 
+## Natural instructions (experimental, deterministic)
+
+In Alpha Studio choose **Natural instructions (offline)**, paste the prompt,
+then select **Build app**. The prompt parser, module selector, compiler and
+preview run locally with no AI model or API key. For example:
+
+```text
+create A page
+heading
+alpha works
+than space 4 cm
+than alpha is good sub heading
+```
+
+This uses a heading, a 151 CSS-pixel spacer (4 cm CSS units), and a subheading.
+Try `Build a calculator with dark theme` for a reusable module. Read
+[the prompt compiler's scope](docs/prompt-compiler-roadmap.md): unrestricted
+English, arbitrary new app logic and implicit host access are not supported.
+Generated Alpha source is visible and may be converted/edited as ordinary
+Alpha.
+
 ## Ready-made modules
 
 Alpha v0.16.0-beta.1 includes a 168-entry [module catalog](modules/README.md).

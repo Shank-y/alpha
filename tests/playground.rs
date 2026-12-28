@@ -116,3 +116,43 @@ fn genuine_module_generation_and_app_export_without_permissions() {
         false
     );
 }
+
+#[test]
+fn natural_prompt_real_source_and_hostless_export() {
+    let mut p = Playground::default();
+    let prompt =
+        "create A page\nheading\nalpha works\nthan space 4 cm\nthan alpha is good sub heading";
+    let converted = call(
+        &p,
+        json!({"action":"convert","format":"prompt","source":prompt}),
+    );
+    assert_eq!(converted["ok"], true);
+    let code = converted["result"]["source"].as_str().unwrap();
+    assert!(code.contains("Alpha Works") && code.contains("151") && code.contains("Alpha is good"));
+    assert_eq!(
+        call(
+            &p,
+            json!({"action":"validate","format":"prompt","source":prompt})
+        )["ok"],
+        true
+    );
+    p.set_runtime(b"\0asm\x01\0\0\0".to_vec()).unwrap();
+    let built = call(
+        &p,
+        json!({"action":"app_export","format":"prompt","source":prompt}),
+    );
+    assert_eq!(built["ok"], true);
+    assert_eq!(built["result"]["generated_source"], code);
+    assert_eq!(built["result"]["host_access"], false);
+    assert_eq!(built["result"]["storage"], false);
+    assert!(built["result"]["html"]
+        .as_str()
+        .unwrap()
+        .contains("Alpha application"));
+    let invalid = call(
+        &p,
+        json!({"action":"app_export","format":"prompt","source":"create page\nheading hi\nlaunch missiles"}),
+    );
+    assert_eq!(invalid["ok"], false);
+    assert_eq!(invalid["diagnostic"]["line"], 3);
+}

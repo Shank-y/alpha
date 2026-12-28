@@ -262,3 +262,6 @@ pub mod intent;
 
 /// Exact module selection and safe reusable-source assembly.
 pub mod selection;
+
+/// Checked Core-source emission and hostless app compilation.
+pub mod emit;

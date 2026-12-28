@@ -1,0 +1,143 @@
+//! Emit checked Alpha source; never execute user input as Rust/JS/HTML.
+//! The existing compiler/runtime decides validity and renders a typed view.
+use super::{
+    intent::{self, Element, Plan},
+    selection,
+};
+use crate::{core, Diagnostic};
+use serde_json::{json, Value};
+
+fn quote(s: &str) -> Result<String, Diagnostic> {
+    if s.len() > 8192
+        || s.chars()
+            .any(|c| c.is_control() && !matches!(c, '\n' | '\t' | '\r'))
+    {
+        return Err(Diagnostic::new(
+            1,
+            "Prompt text exceeds the safe literal boundary",
+        ));
+    }
+    Ok(format!(
+        "\"{}\"",
+        s.replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('\n', "\\n")
+            .replace('\t', "\\t")
+            .replace('\r', "\\r")
+    ))
+}
+fn literal(v: &Value) -> Result<String, Diagnostic> {
+    Ok(match v {
+        Value::String(s) => quote(s)?,
+        Value::Bool(b) => b.to_string(),
+        Value::Number(n) => n.to_string(),
+        Value::Array(xs) => format!(
+            "[{}]",
+            xs.iter()
+                .map(literal)
+                .collect::<Result<Vec<_>, _>>()?
+                .join(",")
+        ),
+        Value::Object(xs) => format!(
+            "{{{}}}",
+            xs.iter()
+                .map(|(k, v)| Ok(format!("{}:{}", quote(k)?, literal(v)?)))
+                .collect::<Result<Vec<_>, Diagnostic>>()?
+                .join(",")
+        ),
+        Value::Null => "nothing".into(),
+    })
+}
+/// Compile a custom page as a real hostless Core/Wasm app. Spacing is a
+/// height-controlled empty section rather than the normal capped flex gap.
+fn page(plan: &Plan) -> Result<String, Diagnostic> {
+    let mut nodes = Vec::new();
+    let mut title = "Alpha page".to_owned();
+    for row in &plan.elements {
+        let node = match &row.element {
+            Element::Heading { level, text } => {
+                if *level == 1 && title == "Alpha page" {
+                    title = text.clone()
+                }
+                json!({"kind":"heading","level":level,"text":text,"style":{"margin":0}})
+            }
+            Element::Paragraph(text) => json!({"kind":"text","text":text,"style":{"margin":0}}),
+            Element::Spacer(px) => {
+                json!({"kind":"section","children":[],"style":{"height":px,"min_height":px,"margin":0,"padding":0,"gap":0}})
+            }
+        };
+        nodes.push(node);
+    }
+    let (bg, fg) = if plan.style.theme.as_deref() == Some("dark") {
+        ("#112233", "#FFFFFF")
+    } else {
+        ("#FFFFFF", "#182435")
+    };
+    let style = json!({"display":"flex","direction":"column","gap":0,"padding":16,"margin":0,"background":plan.style.background.as_deref().unwrap_or(bg),"color":plan.style.color.as_deref().unwrap_or(fg),"text_align":plan.style.align.as_deref().unwrap_or("left"),"min_height":320,"compact":{"padding":12}});
+    let view = json!({"kind":"column","style":style,"children":nodes});
+    Ok(format!("Program {}\n\nFunction APP_INIT returns Map\n    Return {{\"ready\":true}}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Return state\n\nFunction APP_VIEW with state as Map returns Map\n    Return {}\n",quote(&title)?,literal(&view)?))
+}
+pub fn source(input: &str) -> Result<String, Diagnostic> {
+    let plan = intent::plan(input)?;
+    let code = match selection::generate(&plan)? {
+        Some(code) => code,
+        None => page(&plan)?,
+    };
+    let program = core::compile(&code).map_err(|d| {
+        Diagnostic::new(
+            1,
+            format!("Generated Alpha source did not validate: {}", d.message),
+        )
+    })?;
+    #[cfg(feature = "browser")]
+    crate::app::App::new(program).map_err(|d| {
+        Diagnostic::new(
+            1,
+            format!(
+                "The requested layout or module could not be built: {}",
+                d.message
+            ),
+        )
+    })?;
+    #[cfg(not(feature = "browser"))]
+    let _ = program;
+    Ok(code)
+}
+pub fn compile(input: &str) -> Result<core::ir::Program, Diagnostic> {
+    core::compile(&source(input)?)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const USER: &str =
+        "create A  page\nheading\nalpha works\nthan space 4 cm\nthan alpha is good sub heading";
+    #[test]
+    fn exact_user_page_emits_real_alpha() {
+        let code = source(USER).unwrap();
+        assert!(code.contains("Alpha Works"));
+        assert!(code.contains("Alpha is good"));
+        assert!(code.contains("151"));
+        assert_eq!(code, source(USER).unwrap());
+        compile(USER).unwrap();
+    }
+    #[test]
+    fn literals_are_inert() {
+        let code=source("create page; heading \"<script>alert(1)</script>\"; paragraph \"quotes: \\\"hello\\\" lines\"").unwrap();
+        assert!(code.contains("<script>"));
+        assert!(code.contains("\\\"hello\\\""));
+        core::compile(&code).unwrap();
+    }
+    #[cfg(feature = "browser")]
+    #[test]
+    fn app_view_is_exact() {
+        let app = crate::app::App::new(compile(USER).unwrap()).unwrap();
+        let v = app.response();
+        let children = v["view"]["children"].as_array().unwrap();
+        assert_eq!(children[0]["text"], "Alpha Works");
+        assert_eq!(children[0]["level"], 1);
+        assert_eq!(children[1]["style"]["base"]["height"], "151px");
+        assert_eq!(children[2]["text"], "Alpha is good");
+        assert_eq!(children[2]["level"], 2);
+        assert!(!app.storage_allowed());
+    }
+}

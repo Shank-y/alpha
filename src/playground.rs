@@ -14,6 +14,7 @@ pub const RESPONSE_LIMIT: usize = 6_291_456;
 enum Format {
     Core,
     Model,
+    Prompt,
 }
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
@@ -77,6 +78,7 @@ fn program(format: Format, source: &str) -> Result<core::ir::Program, Diagnostic
     match format {
         Format::Core => core::compile(source),
         Format::Model => core::model::Document::from_compact(source)?.compile(),
+        Format::Prompt => crate::prompt::emit::compile(source),
     }
 }
 fn limits() -> core::Limits {
@@ -130,7 +132,7 @@ impl Playground {
                 "version":env!("CARGO_PKG_VERSION"),
                 "mode":"browser-local; no host capabilities",
                 "limits":{"source_bytes":SOURCE_LIMIT,"input_count":32,"input_bytes":16_384,"steps":limits().max_steps,"output_bytes":limits().max_output_bytes},
-                "formats":["core","model"], "module_count":modules::list(None)?["total"],
+                "formats":["core","model","prompt"], "module_count":modules::list(None)?["total"],
                 "app_export_available":self.runtime.is_some()
             })),
             Request::Validate { format, source } => {
@@ -146,6 +148,11 @@ impl Playground {
             } => {
                 if inputs.len() > 32 || inputs.iter().any(|v| v.len() > 16_384) {
                     return Err(bad("playground input count or byte limit"));
+                }
+                if matches!(format, Format::Prompt) {
+                    return Err(bad(
+                        "Natural prompt mode creates an app; use Build & preview",
+                    ));
                 }
                 let p = program(format, &source)?;
                 let result = core::execute(&p, &inputs, limits())?;
@@ -164,6 +171,7 @@ impl Playground {
                         "core",
                         core::model::Document::from_compact(&source)?.english(),
                     ),
+                    Format::Prompt => ("core", crate::prompt::emit::source(&source)?),
                 };
                 check_source(&result)?;
                 Ok(json!({"format":format,"source":result}))
@@ -211,11 +219,22 @@ impl Playground {
                     .runtime
                     .as_ref()
                     .ok_or_else(|| bad("matching browser runtime unavailable"))?;
-                let p = program(format, &source)?;
+                let generated = if matches!(format, Format::Prompt) {
+                    Some(crate::prompt::emit::source(&source)?)
+                } else {
+                    None
+                };
+                let p = if let Some(code) = generated.as_deref() {
+                    core::compile(code)?
+                } else {
+                    program(format, &source)?
+                };
                 // Default API/platform policies and storage=false: never expose
                 // host, same-origin APIs, local storage, or platform grants.
                 let html = app::bundle::build(p, runtime, false)?;
-                Ok(json!({"html":html,"host_access":false,"storage":false}))
+                Ok(
+                    json!({"html":html,"host_access":false,"storage":false,"generated_source":generated}),
+                )
             }
         }
     }

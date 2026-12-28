@@ -44,3 +44,13 @@ Explicit compositions combine compatible logic/view modules using the existing
 module composer. Browser prompt mode rejects native host adapters and bundles;
 standalone applications are not silently merged, and arbitrary extra page style
 overrides/config options are rejected instead of ignored.
+
+## Phase 4: real compiler workflow
+Studio now exposes Natural instructions (offline) and a first acceptance
+example. Build app runs the real prompt frontend and Alpha compiler in Wasm,
+returns generated Alpha Core source and opens the isolated preview. Convert
+generates the checked Alpha source for editing. CLI:
+`alpha prompt check INPUT`, `alpha prompt compile INPUT NEW_OUTPUT`, and
+`cargo run --features browser -- prompt build INPUT WASM NEW_HTML`.
+No user-authored JavaScript/HTML is synthesized; typed views render through the
+existing validated app ABI. No network or host grant is added.

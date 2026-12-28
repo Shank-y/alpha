@@ -270,6 +270,7 @@ jobs:
           npx playwright install --with-deps chromium webkit
           node tests/browser/playground.cjs target/playground
           ALPHA_TEST_WEBKIT=1 node tests/browser/mobile-playground.cjs target/playground
+          ALPHA_TEST_WEBKIT=1 node tests/browser/natural-prompt.cjs target/playground
       - uses: actions/upload-artifact@v4
         with:
           name: alpha-browser-playground-preview
