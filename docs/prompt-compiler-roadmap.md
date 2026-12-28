@@ -34,3 +34,13 @@ At phase 1 only, this is a lexical foundation, not an end-user prompt compiler.
   applications and unsupported custom module/page mixes report diagnostics.
 - The typed plan is not yet a runtime application; Phase 4 connects it to the
   real Alpha compiler. Exact module resolution is added in Phase 3.
+
+## Phase 3 module scope
+Named module prompts resolve all existing catalog addresses/aliases and unique
+exact titles; unknown or ambiguous targets never silently choose a lookalike.
+Standalone browser-compatible logic/view/app modules use the existing checked
+module generator with title, theme, and exact typed configuration keys.
+Explicit compositions combine compatible logic/view modules using the existing
+module composer. Browser prompt mode rejects native host adapters and bundles;
+standalone applications are not silently merged, and arbitrary extra page style
+overrides/config options are rejected instead of ignored.

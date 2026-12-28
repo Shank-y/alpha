@@ -259,3 +259,6 @@ mod tests {
 
 /// Typed, bounded intent planning.
 pub mod intent;
+
+/// Exact module selection and safe reusable-source assembly.
+pub mod selection;

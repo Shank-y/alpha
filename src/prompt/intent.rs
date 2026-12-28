@@ -7,6 +7,7 @@ use crate::Diagnostic;
 pub enum Target {
     Page,
     Module(String),
+    Composition(Vec<String>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,6 +37,7 @@ pub struct Plan {
     pub target: Target,
     pub elements: Vec<LocatedElement>,
     pub style: Style,
+    pub config: serde_json::Map<String, serde_json::Value>,
 }
 
 fn err(line: usize, msg: impl Into<String>) -> Diagnostic {
@@ -80,6 +82,11 @@ fn command_start(ts: &[Token]) -> bool {
     ts.first().is_some_and(|t| {
         [
             "create",
+            "combine",
+            "compose",
+            "module",
+            "modules",
+            "configure",
             "heading",
             "subheading",
             "sub",
@@ -303,6 +310,8 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
     let mut target = None;
     let mut elements = Vec::new();
     let mut style = Style::default();
+    let mut config = serde_json::Map::new();
+    let mut selections: Vec<String> = Vec::new();
     let mut pending = None;
     for clause in split_inline(lex(input)?)? {
         let line = clause.line;
@@ -331,6 +340,55 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
                     text: heading_text(ts, level),
                 },
             });
+            continue;
+        }
+        if ["combine", "compose", "module", "modules"].contains(&key(&ts[0]).as_str()) {
+            if matches!(target, Some(Target::Module(_))) {
+                return Err(err(line,"A standalone module cannot be silently combined; create a page of compatible components"));
+            }
+            let rest = article(&ts[1..]);
+            let mut start = 0;
+            for i in 0..=rest.len() {
+                if i == rest.len() || ["and", "plus"].contains(&key(&rest[i]).as_str()) {
+                    let values = article(&rest[start..i]);
+                    if values.is_empty() {
+                        return Err(err(line, "Name each module explicitly"));
+                    }
+                    selections.push(words(values));
+                    start = i + 1;
+                }
+            }
+            if selections.len() > 24 {
+                return Err(err(line, "At most 24 modules can be composed"));
+            }
+            target = Some(Target::Page);
+            continue;
+        }
+        if is(&ts[0], "configure") {
+            if ts.len() < 3 {
+                return Err(err(line, "Use configure FIELD to VALUE"));
+            }
+            let name = ts[1].text.to_ascii_lowercase();
+            if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') || name.is_empty() {
+                return Err(err(
+                    line,
+                    "Configuration keys must be exact catalog field names",
+                ));
+            }
+            let v = text_value(&ts[2..]);
+            if v.is_empty() {
+                return Err(err(line, "Provide a configuration value"));
+            }
+            let val = if v.len() == 1 && !v[0].quoted {
+                serde_json::from_str(&v[0].text)
+                    .unwrap_or_else(|_| serde_json::Value::String(v[0].text.clone()))
+            } else {
+                serde_json::Value::String(words(v))
+            };
+            if config.get(&name).is_some_and(|prior| prior != &val) {
+                return Err(err(line, "Conflicting module configuration values"));
+            }
+            config.insert(name, val);
             continue;
         }
         if is(&ts[0], "create") {
@@ -362,7 +420,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
             }
             continue;
         }
-        if matches!(target, Some(Target::Module(_)))
+        if (matches!(target, Some(Target::Module(_))) || !selections.is_empty())
             && ["heading", "name"].contains(&key(&ts[0]).as_str())
         {
             let v = text_value(&ts[1..]);
@@ -491,7 +549,20 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
     if let Some((_, line)) = pending {
         return Err(err(line, "Provide the heading text on the next line"));
     }
-    let target = target.unwrap_or(Target::Page);
+    let target = if selections.is_empty() {
+        target.unwrap_or(Target::Page)
+    } else {
+        if !elements.is_empty() {
+            return Err(err(elements[0].line,"Custom page content with modules is not yet supported; use the composition title or choose a custom page"));
+        }
+        Target::Composition(selections)
+    };
+    if !config.is_empty() && !matches!(target, Target::Module(_)) {
+        return Err(err(
+            1,
+            "Configuration fields apply to one explicitly named module",
+        ));
+    }
     if matches!(target, Target::Page)
         && elements
             .iter()
@@ -506,6 +577,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
         target,
         elements,
         style,
+        config,
     })
 }
 
