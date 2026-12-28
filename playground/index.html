@@ -44,14 +44,16 @@
       <div class="panel-heading"><div><h1 id="work-heading" tabindex="-1">Make something in Alpha.</h1><p>A real compiler, running locally in your browser.</p></div></div>
       <div class="toolbar">
         <label for="format" class="label">Language format</label>
-        <select id="format"><option value="prompt">Natural instructions (offline)</option><option value="core" selected>Readable Alpha</option><option value="model">Compact AI model</option></select>
+        <select id="format"><option value="prompt" selected>Natural instructions (offline)</option><option value="core">Readable Alpha</option><option value="model">Compact AI model</option></select>
         <label for="example" class="label">Example</label>
         <select id="example"><option value="">Choose an example</option><option value="hello">Hello world</option><option value="math">Input and math</option><option value="factorial">Factorial</option><option value="prompt-page">Prompt: Alpha Works page</option><option value="prompt-calculator">Prompt: calculator</option></select>
       </div>
-      <label for="source" class="label editor-label">Program <span id="source-size" class="small"></span></label>
-      <textarea id="source" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="editor-help" rows="17">Program "Welcome to Alpha"
-Show "Hello, Alpha!"
-Show sum([2, 3, 5])</textarea>
+      <label for="source" class="label editor-label">Program / instructions <span id="source-size" class="small"></span></label>
+      <textarea id="source" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="editor-help" rows="17">create A page
+heading
+alpha works
+than space 4 cm
+than alpha is good sub heading</textarea>
       <p class="small" id="editor-help">Choose Natural instructions for prompt-like pages or named modules, or write structured Alpha. Nothing is sent to an AI model. Save your source before changing examples.</p>
       <p id="editor-message" class="small" role="status"></p>
       <label for="inputs" class="label">Program inputs <span class="small">one value per line</span></label>

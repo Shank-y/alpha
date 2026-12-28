@@ -102,7 +102,7 @@ async function execute(action){
     const r=result(await request(payload));
     if(action==="run"){$("output").textContent=(r.output||"(No printed output)")+(r.return!=="NOTHING"?"\nReturn: "+r.return:"");$("steps").textContent=r.steps+" steps";$("inputs-used").textContent=r.inputs_consumed+" inputs";status("Execution complete");}
     if(action==="validate"){$("output").textContent="Valid Alpha program.\n"+r.functions+" functions · "+r.instructions+" main instructions";status("Validation passed; not executed")}
-    if(action==="convert"){setSource(r.source,r.format);$("output").textContent="Converted using Alpha's semantic model.";status("Conversion complete");$("editor-message").textContent="Converted using Alpha’s semantic model."}
+    if(action==="convert"){setSource(r.source,r.format);const note=payload.format==="prompt"?"Generated checked Alpha source from your natural instructions.":"Converted using Alpha's semantic model.";$("output").textContent=note;status("Conversion complete");$("editor-message").textContent=note}
   }catch(e){showError(e);mobilePanel("output-panel",true)}finally{setBusy(-1)}
 }
 $("source").addEventListener("input",()=>{updateSize();$("example").value="";$("editor-message").textContent="";if(exported)$("preview-state").textContent="Editor changed. Rebuild to preview this version.";if($("output").textContent)status("Editor changed. Run again for current output.")});updateSize();
@@ -114,7 +114,7 @@ function closePreview(){exported=null;$("preview-shell").replaceChildren();const
 $("clear-preview").addEventListener("click",closePreview);
 $("download-app").addEventListener("click",()=>{if(exported)download("alpha-app.html",exported,"text/html;charset=utf-8")});
 async function buildPreview(){
-  setBusy(1);$("preview-state").textContent="Building actual Alpha/Wasm app…";mobilePanel("output-panel",true);
+  closePreview();setBusy(1);$("output").textContent="";status("Building app…");$("preview-state").textContent="Building actual Alpha/Wasm app…";mobilePanel("output-panel",true);
   try{
     const data=result(await request(editorPayload("app_export")));closePreview();exported=data.html;
     const frame=document.createElement("iframe");frame.title="Alpha interactive app preview";

@@ -54,3 +54,13 @@ generates the checked Alpha source for editing. CLI:
 `cargo run --features browser -- prompt build INPUT WASM NEW_HTML`.
 No user-authored JavaScript/HTML is synthesized; typed views render through the
 existing validated app ABI. No network or host grant is added.
+
+## Phase 5: recoverable diagnostics
+An explicit unquoted "then" separates instructions even when the next
+instruction is unsupported. Quote literal text containing connectors. Unknown
+or ambiguous module names list bounded candidate addresses, without selecting
+one. Configuration and style conflicts report their originating line. A
+failed Studio build closes the old preview rather than showing a previous
+successful app as the result of a failed request. The editor starts in natural
+instruction mode with the exact example; structured/compact modes remain
+selectable and tested.

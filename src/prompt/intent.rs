@@ -38,6 +38,9 @@ pub struct Plan {
     pub elements: Vec<LocatedElement>,
     pub style: Style,
     pub config: serde_json::Map<String, serde_json::Value>,
+    pub target_line: usize,
+    pub style_line: usize,
+    pub config_lines: std::collections::BTreeMap<String, usize>,
 }
 
 fn err(line: usize, msg: impl Into<String>) -> Diagnostic {
@@ -55,10 +58,25 @@ fn is(t: &Token, k: &str) -> bool {
     !t.quoted && key(t) == k
 }
 fn words(ts: &[Token]) -> String {
-    ts.iter()
-        .map(|t| t.text.as_str())
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut text = String::new();
+    for (i, token) in ts.iter().enumerate() {
+        // Sentence punctuation outside a quoted literal is not part of it.
+        if i > 0
+            && ts[i - 1].quoted
+            && !token.quoted
+            && token
+                .text
+                .chars()
+                .all(|c| matches!(c, '.' | ',' | '!' | '?'))
+        {
+            continue;
+        }
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(&token.text);
+    }
+    text
 }
 fn skip_prefix(mut ts: &[Token]) -> &[Token] {
     while ts.first().is_some_and(|t| {
@@ -194,12 +212,21 @@ fn split_inline(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
             }
         }
         for i in (start + 1)..tokens.len() {
-            let separator = ["then", "and", "with"].contains(&key(&tokens[i]).as_str());
-            // An unquoted separator is structural only if a recognized
-            // command follows. Quote content that contains command words.
-            if separator
-                && (command_start(&tokens[i + 1..]) || sub_suffix(&tokens[i + 1..]).is_some())
+            let connector = key(&tokens[i]);
+            let tail = &tokens[i + 1..];
+            // Explicit "then" is always structural even if the following
+            // instruction is unsupported. Never swallow it as heading text.
+            // "than" alone can remain literal; it is a typo only in command context.
+            let explicit_then = !tokens[i].quoted && tokens[i].key() == "then";
+            let recognized = command_start(tail)
+                || sub_suffix(tail).is_some()
+                || tail.iter().take(3).any(|t| is(t, "space") || is(t, "gap"));
+            if explicit_then
+                || (["then", "and", "with"].contains(&connector.as_str()) && recognized)
             {
+                if tail.is_empty() || start == i {
+                    return Err(err(line,"Incomplete instruction after connector; describe the next element or quote literal text"));
+                }
                 let mut part = tokens[start..i].to_vec();
                 if let Some(last) = part.last_mut() {
                     if !last.quoted {
@@ -313,6 +340,9 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
     let mut config = serde_json::Map::new();
     let mut selections: Vec<String> = Vec::new();
     let mut pending = None;
+    let mut target_line = 1;
+    let mut style_line = 1;
+    let mut config_lines = std::collections::BTreeMap::new();
     for clause in split_inline(lex(input)?)? {
         let line = clause.line;
         let mut ts = skip_prefix(&clause.tokens);
@@ -362,6 +392,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
                 return Err(err(line, "At most 24 modules can be composed"));
             }
             target = Some(Target::Page);
+            target_line = line;
             continue;
         }
         if is(&ts[0], "configure") {
@@ -388,6 +419,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
             if config.get(&name).is_some_and(|prior| prior != &val) {
                 return Err(err(line, "Conflicting module configuration values"));
             }
+            config_lines.insert(name.clone(), line);
             config.insert(name, val);
             continue;
         }
@@ -402,6 +434,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
                     "Specify what to create, such as a page or calculator",
                 ));
             }
+            target_line = line;
             let k = rest.iter().map(key).collect::<Vec<_>>().join(" ");
             if [
                 "page",
@@ -427,6 +460,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
             if v.is_empty() {
                 return Err(err(line, "Provide a module title"));
             }
+            style_line = line;
             set_once(&mut style.title, words(v), line, "module titles")?;
             continue;
         }
@@ -475,6 +509,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
             continue;
         }
         if is(&ts[0], "background") {
+            style_line = line;
             let rest = if ts
                 .get(1)
                 .is_some_and(|t| ["color", "colour"].contains(&key(t).as_str()))
@@ -492,6 +527,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
             continue;
         }
         if ["color", "colour"].contains(&key(&ts[0]).as_str()) {
+            style_line = line;
             set_once(
                 &mut style.color,
                 parse_color(&ts[1..], line)?,
@@ -501,6 +537,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
             continue;
         }
         if ["center", "centre", "left", "right", "align"].contains(&key(&ts[0]).as_str()) {
+            style_line = line;
             let rest = if is(&ts[0], "align") {
                 text_value(&ts[1..])
             } else {
@@ -519,6 +556,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
             continue;
         }
         if (ts.len() == 2 && is(&ts[1], "theme")) || is(&ts[0], "theme") {
+            style_line = line;
             let v = if is(&ts[0], "theme") {
                 text_value(&ts[1..])
             } else {
@@ -578,6 +616,9 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
         elements,
         style,
         config,
+        target_line,
+        style_line,
+        config_lines,
     })
 }
 
@@ -669,5 +710,37 @@ mod tests {
             plan("create page\nheading hi\nunknown").unwrap_err().line,
             3
         );
+    }
+}
+
+#[cfg(test)]
+mod clarification_tests {
+    use super::*;
+    #[test]
+    fn explicit_then_cannot_hide_an_unsupported_instruction() {
+        assert!(plan("create page; heading Hello then add mystery functionality").is_err());
+        assert!(plan("create page; heading Hello then unsupported capability").is_err());
+        assert!(plan("create page; heading Hello then").is_err());
+        let ok = plan("create page; heading \"First then second\"").unwrap();
+        assert_eq!(
+            ok.elements[0].element,
+            Element::Heading {
+                level: 1,
+                text: "First then second".into()
+            }
+        );
+    }
+    #[test]
+    fn answer_locations_and_conflicts_are_preserved() {
+        let e = plan("create page\nheading X\nbackground red\nbackground blue").unwrap_err();
+        assert_eq!(e.line, 4);
+        assert!(e.message.contains("Conflicting"));
+        let e = plan("create page\nheading\nspace 4 cm").unwrap_err();
+        assert_eq!(e.line, 2);
+        let p = plan("please\ncreate a calculator\nconfigure invalid to 2");
+        assert!(p.is_err());
+        let p = plan("build a calculator\nconfigure invalid to 2").unwrap();
+        assert_eq!(p.config_lines["invalid"], 2);
+        assert_eq!(crate::prompt::selection::generate(&p).unwrap_err().line, 2);
     }
 }

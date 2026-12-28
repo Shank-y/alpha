@@ -27,6 +27,7 @@ const server=http.createServer((req,res)=>{
     const status=async t=>until(async()=>(await page.locator("#result-status").innerText()).includes(t));
     const output=async t=>until(async()=>(await page.locator("#output").innerText()).includes(t));
     await page.goto(origin);await until(async()=>(await page.locator("#runtime-status").innerText()).includes("ready"));
+    await page.locator("#format").selectOption("core");await page.locator("#source").fill('Program "Welcome to Alpha"\nShow "Hello, Alpha!"\nShow sum([2, 3, 5])');
     await button("Run program").click();await status("Execution complete");await output("Hello, Alpha!");await output("10");
     await page.locator("#example").selectOption("math");await page.locator("#inputs").fill("21");
     await button("Run program").click();await status("Execution complete");await output("42");
@@ -78,6 +79,7 @@ const server=http.createServer((req,res)=>{
     let hold=true;
     await second.route("**/alpha_playground.wasm",async route=>{if(hold)await delay(1500);try{await route.continue()}catch(_){}});
     await second.goto(origin);
+    await second.locator("#example").selectOption("hello");
     await second.getByRole("button",{name:"Run program",exact:true}).click();
     await second.getByRole("button",{name:"Stop",exact:true}).click();
     await until(async()=>(await second.locator("#result-status").innerText()).includes("Stopped"));

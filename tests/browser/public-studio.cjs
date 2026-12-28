@@ -29,6 +29,7 @@ async function check(){
  page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin+'/'))external.push(r.url())});
  const btn=name=>page.getByRole('button',{name,exact:true});
  await page.goto(origin);await page.waitForFunction(()=>document.querySelector('#runtime-status')?.innerText.includes('ready'),null,{timeout:25000});
+ await page.locator('#format').selectOption('core');await page.locator('#source').fill('Program "Welcome to Alpha"\nShow "Hello, Alpha!"\nShow sum([2, 3, 5])');
  await btn('Run program').click();await page.waitForFunction(()=>document.querySelector('#output').innerText.includes('Hello, Alpha!'));assert.match(await page.locator('#output').innerText(),/10/);
  if(mobile)await btn('Code').click();await page.locator('#example').selectOption('math');await page.locator('#inputs').fill('21');
  await btn('Run program').click();await page.waitForFunction(()=>document.querySelector('#output').innerText.includes('42'));

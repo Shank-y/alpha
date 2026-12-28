@@ -15,7 +15,9 @@ fn bad(msg: impl Into<String>) -> Diagnostic {
     Diagnostic::new(1, msg)
 }
 fn normalized(text: &str) -> String {
-    text.split_whitespace()
+    text.trim()
+        .trim_end_matches(['.', ',', '!', '?'])
+        .split_whitespace()
         .collect::<Vec<_>>()
         .join("-")
         .to_ascii_lowercase()
@@ -41,7 +43,45 @@ pub fn resolve(name: &str) -> Result<ModuleSelection, Diagnostic> {
                 })
                 .collect::<Vec<_>>();
             if matches.len() != 1 {
-                return Err(bad(format!("Unknown or ambiguous module '{name}'. Use the exact module name, ID or alias from Alpha's catalog.")));
+                // Present bounded suggestions only, never choose a fuzzy match.
+                let words = name
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .filter(|w| w.len() >= 3)
+                    .map(str::to_ascii_lowercase)
+                    .collect::<Vec<_>>();
+                let mut hints = all["modules"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter_map(|m| {
+                        let n = m["name"].as_str()?;
+                        let title = m["title"].as_str().unwrap_or("").to_ascii_lowercase();
+                        let score = words
+                            .iter()
+                            .filter(|w| n.contains(w.as_str()) || title.contains(w.as_str()))
+                            .count();
+                        if score > 0 {
+                            Some((std::cmp::Reverse(score), n))
+                        } else {
+                            None
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                hints.sort();
+                let hint = hints
+                    .iter()
+                    .take(4)
+                    .map(|(_, n)| *n)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let suffix = if hint.is_empty() {
+                    "Search the Alpha module catalog for a supported target.".to_owned()
+                } else {
+                    format!("Did you mean: {hint}? Choose an exact module name.")
+                };
+                return Err(bad(format!(
+                    "Unknown or ambiguous module '{name}'. {suffix}"
+                )));
             }
             let address = matches[0]["id"]
                 .as_str()
@@ -76,11 +116,17 @@ fn browser_selection(name: &str) -> Result<ModuleSelection, Diagnostic> {
 pub fn select(plan: &Plan) -> Result<Vec<ModuleSelection>, Diagnostic> {
     match &plan.target {
         Target::Page => Ok(Vec::new()),
-        Target::Module(name) => Ok(vec![browser_selection(name)?]),
+        Target::Module(name) => {
+            Ok(vec![browser_selection(name).map_err(|d| {
+                Diagnostic::new(plan.target_line, d.message)
+            })?])
+        }
         Target::Composition(names) => {
             let out = names
                 .iter()
-                .map(|n| browser_selection(n))
+                .map(|n| {
+                    browser_selection(n).map_err(|d| Diagnostic::new(plan.target_line, d.message))
+                })
                 .collect::<Result<Vec<_>, _>>()?;
             if out
                 .iter()
@@ -100,18 +146,29 @@ pub fn generate(plan: &Plan) -> Result<Option<String>, Diagnostic> {
         return Ok(None);
     }
     if plan.style.background.is_some() || plan.style.color.is_some() || plan.style.align.is_some() {
-        return Err(bad("Module prompts support dark/light theme, title and known configuration keys, not arbitrary page style overrides"));
+        return Err(Diagnostic::new(plan.style_line,"Module prompts support dark/light theme, title and known configuration keys, not arbitrary page style overrides"));
     }
     let theme = plan.style.theme.as_deref().unwrap_or("light");
     let title = plan.style.title.as_deref();
     match &plan.target {
-        Target::Module(_) => Ok(Some(modules::generate(
-            &selections[0].address,
-            &Json::Object(plan.config.clone()),
-            title,
-            theme,
-            true,
-        )?)),
+        Target::Module(_) => Ok(Some(
+            modules::generate(
+                &selections[0].address,
+                &Json::Object(plan.config.clone()),
+                title,
+                theme,
+                true,
+            )
+            .map_err(|d| {
+                let line = plan
+                    .config_lines
+                    .iter()
+                    .find(|(k, _)| d.message.contains(k.as_str()))
+                    .map(|(_, n)| *n)
+                    .unwrap_or(plan.target_line);
+                Diagnostic::new(line, d.message)
+            })?,
+        )),
         Target::Composition(_) => {
             let selections = selections
                 .iter()

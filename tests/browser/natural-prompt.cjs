@@ -16,7 +16,7 @@ async function test(browser,origin,viewport,mobile,name){
     page.on("pageerror",e=>errors.push(e.message));
     page.on("request",r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin+"/"))external.push(r.url())});
     await page.goto(origin);await page.waitForFunction(()=>document.querySelector("#runtime-status").innerText.includes("ready"),null,{timeout:25000});
-    await page.locator("#format").selectOption("prompt");
+    assert.equal(await page.locator("#format").inputValue(),"prompt");
     await page.locator("#source").fill(exact);
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#result-status").textContent.includes("Prompt compiled"),null,{timeout:25000});

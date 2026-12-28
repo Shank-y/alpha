@@ -76,6 +76,7 @@ async function test(browser,origin,width,height,name){
     const second=await context.newPage();
     await second.route("**/alpha_playground.wasm",async route=>{await pause(900);try{await route.continue()}catch(_){}});
     await second.goto(origin);
+    await second.locator("#example").selectOption("hello");
     await second.getByRole("button",{name:"Run program",exact:true}).tap();
     await second.getByRole("button",{name:"Stop execution",exact:true}).tap();
     await until(async()=>(await second.locator("#result-status").innerText()).includes("Stopped"));

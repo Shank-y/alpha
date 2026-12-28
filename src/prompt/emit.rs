@@ -92,7 +92,7 @@ pub fn source(input: &str) -> Result<String, Diagnostic> {
     #[cfg(feature = "browser")]
     crate::app::App::new(program).map_err(|d| {
         Diagnostic::new(
-            1,
+            plan.style_line,
             format!(
                 "The requested layout or module could not be built: {}",
                 d.message
