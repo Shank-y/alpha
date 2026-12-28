@@ -1,7 +1,7 @@
 # Alpha
 
 [![Alpha checks](https://github.com/Shank-y/alpha/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Shank-y/alpha/actions/workflows/ci.yml)
-[First 10 minutes](docs/first-steps.md) · [Start here](#start-here-try-alpha-with-your-ai) · [Quick start](#run-alpha) · [Examples](examples/README.md) · [Language reference](docs/core-language.md) · [Contributing](CONTRIBUTING.md)
+[**Open Alpha Studio — free browser beta**](https://alpha-studio-beta-none-dbe5.vercel.app/) · [First 10 minutes](docs/first-steps.md) · [Start here](#start-here-try-alpha-with-your-ai) · [Quick start](#run-alpha) · [Examples](examples/README.md) · [Language reference](docs/core-language.md) · [Contributing](CONTRIBUTING.md)
 
 Alpha is an experimental programming language written in Rust. Write a program in
 structured English, edit individual instructions in a compact model, and run either
@@ -17,7 +17,7 @@ Show factorial(6)
 
 ## Ready-made modules
 
-This development branch includes a 168-entry [module catalog](modules/README.md).
+Alpha v0.16.0-beta.1 includes a 168-entry [module catalog](modules/README.md).
 Use alpha module search calculator, alpha module inspect calculator, and
 alpha module create calculator calculator.alpha to select prewritten Alpha
 logic and a configurable browser app without regenerating it. Project
@@ -27,18 +27,14 @@ remain an open benchmark, not a proven claim.
 
 ## Start here: try Alpha with your AI
 
-**Alpha v0.16.0-beta.1 is a release candidate, not a public release.** This public-beta development branch
-includes the tested Stockroom upgrades and 168 modules; it is not yet the
-released main branch. Anyone can try the repository source for free. You do not need an Alpha account or an AI API key. Choose a [verified desktop package](docs/release-install.md) (no Rust required),
-a source build (Git and Rust 1.89+), or the [browser-local Alpha Studio candidate](docs/playground.md).
-Studio is not publicly hosted yet. Your coding AI needs repository access and a
-terminal to test its own code. Start with the [first 10 minutes guide](docs/first-steps.md).
+**Alpha v0.16.0-beta.1 is an experimental public browser beta.** Open [Alpha Studio](https://alpha-studio-beta-none-dbe5.vercel.app/) on a desktop or phone without a login, installation, or AI API key. It runs the real Rust/Wasm compiler and VM locally in the browser. For native host-enabled apps or tool-enabled AI coding, use Git and Rust 1.89+ with the versioned release branch `release/v0.16.0-beta.1` (recommended), or review the [unsigned desktop CI preview packages](docs/release-install.md) if you have GitHub access. The browser beta has no native host or remote API access. Start with the [first 10 minutes guide](docs/first-steps.md).
 
 ### Copy this prompt into your preferred coding AI
 
 > Use Alpha from https://github.com/Shank-y/alpha, not a different language
-> named Alpha. For this development candidate, clone branch
-> `pika/public-beta` and read README.md and AGENTS.md. Record the exact commit.
+> named Alpha. Clone the versioned branch `release/v0.16.0-beta.1`, read README.md
+> and AGENTS.md, and record the exact commit with `git rev-parse HEAD`.
+> Confirm `cargo run --locked -- --version` reports 0.16.0-beta.1.
 > Run the first example to verify the compiler works. Read the machine-readable
 > guide using `cargo run --locked -- ai guide`. Use bounded search and exact
 > inspection to discover the capabilities you need; do not invent syntax.
@@ -91,19 +87,18 @@ You can share this with the maintainer or open a GitHub issue; never include
 credentials or private data.
 
 Alpha is intentionally structured rather than unrestricted natural language.
-The Core/Wasm path supports dynamic UI and authenticated same-origin APIs in this development candidate; the static Web compiler is separate. Arbitrary third-party imports and production-grade deployment are not guaranteed. See the [Stockroom trial](examples/inventory-app/README.md) for fictional data and local run instructions on this branch. Host access is optional and denied by default: use only
+The Core/Wasm path supports dynamic UI and authenticated same-origin APIs in this beta source release; the static Web compiler is separate. Arbitrary third-party imports and production-grade deployment are not guaranteed. See the [Stockroom trial](examples/inventory-app/README.md) for fictional data and local run instructions in this source release. Host access is optional and denied by default: use only
 fictional/local data and your own explicit permission policy for trials.
 Token savings are a goal, not a proven result. See the [release acceptance gates](docs/public-beta-release.md) for the foundation-first beta work.
 
 ## Run Alpha
 
-For the beta candidate, [install a verified ZIP without Rust](docs/release-install.md)
-once its target-specific CI artifact passes. No global installation is required.
+For the public browser beta, [open Studio](https://alpha-studio-beta-none-dbe5.vercel.app/) without installing anything. For native work, prefer a source build; [desktop CI preview archives](docs/release-install.md) remain unsigned, sign-in and expiration limited. No global installation is required.
 For source builds, install [Rust and Cargo](https://rustup.rs/) (Rust 1.89 or newer) and Git.
 Run these commands in a terminal, including Windows PowerShell.
 
 ```sh
-git clone --branch pika/public-beta https://github.com/Shank-y/alpha.git
+git clone --branch release/v0.16.0-beta.1 https://github.com/Shank-y/alpha.git
 cd alpha
 git rev-parse HEAD
 cargo run --quiet --locked -- run examples/factorial-simple.alpha

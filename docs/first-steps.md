@@ -2,24 +2,14 @@
 
 Alpha is a programming language, not a chatbot. Its compiler understands a
 defined, readable grammar and a compact AI format. No Alpha account or AI
-API key is needed. The 0.16.0-beta.1 candidate is not a public production
-release; use sample data only.
+API key is needed. The 0.16.0-beta.1 browser beta is experimental, not a production
+certification; use sample data only.
 
 ## Choose your route
 
-- **Just want to try code:** Alpha Studio runs the real compiler in a browser.
-  The candidate is not hosted publicly. If you have the reviewed Studio
-  artifact, extract its files into a new folder and serve that folder with
-  `python -m http.server --bind 127.0.0.1 8080`, then open
-  `http://127.0.0.1:8080`. Follow [Studio setup](playground.md) for source
-  builds. No native host, external API or account access is available in Studio.
-- **Want to build locally or use an AI coding assistant:** choose a verified
-  [desktop package](release-install.md) or build from source. A package runs
-  without Rust; the source checkout requires Git and Rust 1.89 or newer.
-  Record the tested commit. Do not download from unreviewed branches.
-- **Want to try on a phone:** use the Code, Modules and Results sections in the reviewed browser preview
-  when available. Mobile viewport/touch tests are not physical phone tests;
-  a ZIP alone is not a mobile installation.
+- **Just want to try code:** [Open Alpha Studio](https://alpha-studio-beta-none-dbe5.vercel.app/) in a browser. No install, account, or AI key. No native host, external API or account access is available in Studio.
+- **Want to build locally or use an AI coding assistant:** clone the versioned source branch with `git clone --branch release/v0.16.0-beta.1 https://github.com/Shank-y/alpha.git`, then `cd alpha` and record `git rev-parse HEAD`. Install Git and Rust 1.89+. [Desktop packages](release-install.md) are unsigned CI previews only; source setup is preferred.
+- **Want to try on a phone:** open the same [Studio link](https://alpha-studio-beta-none-dbe5.vercel.app/) and use the Code, Modules and Results sections. Mobile viewport/touch tests do not prove physical phone compatibility.
 
 ## Try your first program
 
@@ -85,7 +75,7 @@ modules have different requirements: inspect them before using them.
 ## Let a coding AI find its way
 
 A tool-enabled AI can start with this same guide and [AGENTS.md](../AGENTS.md).
-It needs permission to read the candidate source and run its compiler, not
+It needs permission to read the versioned release source and run its compiler, not
 your production credentials. Give it a specific small task, then tell it to:
 
 1. Run `alpha ai guide` and `alpha ai search "calculator" --limit 4`.
@@ -107,7 +97,7 @@ AI model. A chat-only AI may suggest source but cannot verify its execution.
 Send the maintainer a short report or open an [issue](https://github.com/Shank-y/alpha/issues)
 with this checklist:
 
-- Candidate commit / version, operating system, browser or AI model (if used)
+- Release commit / version, operating system, browser or AI model (if used)
 - What you tried, the smallest non-private sample and the command
 - Expected result vs actual result, complete diagnostic and retries
 - Did you find the operation or module easily? What was missing?

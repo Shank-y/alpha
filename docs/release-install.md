@@ -1,7 +1,6 @@
 # Install Alpha beta candidate without Rust
 
-The candidate is version **0.16.0-beta.1** on the separate release branch.
-These builds are test artifacts until the maintainer approves a public release.
+Alpha version **0.16.0-beta.1** has a [public browser beta](https://alpha-studio-beta-none-dbe5.vercel.app/). The desktop builds remain unsigned CI preview artifacts, not public installers.
 They do not require an AI service, API key, Cargo, or a global installer.
 
 ## Choose the package matching your computer
@@ -25,9 +24,7 @@ verified browser-local candidate.
 
 ## Verify and extract
 
-On the repository's Actions page, choose the **approved, successful candidate
-commit** and the release-preview artifact for your target. GitHub may require
-sign-in to download CI artifacts. The outer Actions download is a container
+Use the [verified CI run](https://github.com/Shank-y/alpha/actions/runs/52096062306) for the original code commit `aab29d2c5db8ca735cbbcd0dbde1c33950cce3be` and select the release-preview artifact for your target. GitHub requires sign-in to download CI artifacts, and these expire on 2027-01-10. Prefer Studio or the versioned source release after expiration. The outer Actions download is a container
 holding the ZIP and its SHA-256 sidecar. Extract the outer container.
 
 1. Compare the ZIP's SHA-256 to the digest independently obtained from the

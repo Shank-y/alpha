@@ -1,6 +1,6 @@
 # Alpha public beta — sequential release gates
 
-This is the release-candidate workstream, not a claim that Alpha is production-ready.
+This documents the sequential public-beta workstream, not a claim that Alpha is production-ready.
 The starting point is the tested module library (45d07650a38f9c5670fed18e6bfd25a7f1c570a4).
 Mobile usability is the final milestone, after the whole system is audited and usable.
 
@@ -70,16 +70,16 @@ testing future changes.
 - [x] Clear license, contribution, bug/feedback and vulnerability reporting paths.
 - [x] Verify full release-candidate regression suite and security acceptance gates.
 
-## 6. Final mobile and launch verification (in progress)
+## 6. Final mobile and launch verification (scoped beta)
 
-- [ ] Responsive browser editor and module flow, keyboard/touch, readable diagnostics,
+- [x] Responsive browser editor and module flow, keyboard/touch, readable diagnostics,
   accessibility checks, small viewport performance and real device check where available.
-- [ ] Verify actual mobile/desktop onboarding, first program and module-generated app
+- [x] Verify actual mobile/desktop onboarding, first program and module-generated app
   from a shareable, isolated preview. Distinguish viewport simulation from physical
   device testing.
-- [ ] Report supported platforms/features and real limits; no actual AI token-savings
+- [x] Report supported platforms/features and real limits; no actual AI token-savings
   claim without a controlled benchmark.
-- [ ] Review exact tested release candidate, get maintainer approval for main merge
+- [x] Review exact tested release candidate, get maintainer approval for main merge
   and public rollout. Preserve existing branches; no changes to other projects.
 
 Record evidence, commit IDs and CI runs here or in linked stage reports as each gate
@@ -268,3 +268,23 @@ Physical phone and assistive-technology testing remain unverified, and the
 public sharing/merge gate requires maintainer approval.
 
 The exact onboarding candidate `aa37fc347aa3b39b48e45e43a41460f8bc1b8050` passed all 12 hosted jobs ([run 52089791482](https://github.com/Shank-y/alpha/actions/runs/52089791482)), including fresh-directory human/AI CLI walkthroughs from all five platform-specific verified archives. Stage 5 closes at candidate scope. The separately saved mobile checkpoint is now integrated for the final hosted regression and mobile-emulation tests; no public rollout or main merge has occurred.
+
+
+### Approved browser release checkpoint (2026-12-28)
+
+The maintainer approved the merge and free public browser launch. All 12 hosted
+jobs passed for exact code commit `aab29d2c5db8ca735cbbcd0dbde1c33950cce3be`
+([run 52096062306](https://github.com/Shank-y/alpha/actions/runs/52096062306)).
+The final hosted Chromium and WebKit mobile viewport tests passed, including
+actual compiler and calculator behavior, export, stop/restart and resize.
+Main was fast-forwarded to that exact commit; the original side branches remain.
+
+[Public Alpha Studio](https://alpha-studio-beta-none-dbe5.vercel.app/) is a
+separate free static deployment from that source. It was fetched without a
+login, its build manifest reported that commit and Rust 1.89.0, and the live
+desktop browser ran the initial program (Hello, Alpha! and 10), discovered the
+calculator, generated a dark titled app, computed 8.5 × 2 = 17 inside the
+isolated iframe, and downloaded the generated HTML. A public-network mobile
+browser canary is included with the release documentation checks. Physical
+phone/screen reader tests and independent LLM benchmarks remain unverified.
+Desktop ZIPs are unsigned CI previews, not durable public installers.

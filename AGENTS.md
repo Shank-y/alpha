@@ -1,4 +1,4 @@
-# Alpha — AI coding guide (v0.16.0-beta.1 candidate)
+# Alpha — AI coding guide (v0.16.0-beta.1 public browser beta)
 
 Alpha has one source of program meaning and two authoring formats. Use the
 compact model for targeted AI edits; use English for human collaboration.
@@ -6,10 +6,11 @@ No retraining or AI API is required. Validate every generated program.
 
 ## Start here
 
-Record the exact candidate commit and run the first example in
+Clone the versioned branch `release/v0.16.0-beta.1` and record the exact commit.
+Run the first example in
 [First 10 minutes](docs/first-steps.md). You can use either an installed verified
-Alpha executable or `cargo run --locked --` from the candidate checkout. The
-CLI and Alpha Studio are offline deterministic tools, not hosted AI models.
+Alpha executable or `cargo run --locked --` from the versioned release checkout. The
+CLI and [Alpha Studio](https://alpha-studio-beta-none-dbe5.vercel.app/) are deterministic browser-local/offline tools, not hosted AI models.
 Use compact or readable Alpha source and report every unsupported feature.
 
 ## Discover without loading the full reference
@@ -93,7 +94,7 @@ headers or function changes. Never reuse deleted IDs.
 
 ## v0.8 foundation
 
-Read [Phase 1 foundation](docs/phase1-foundation.md) for typed schemas, results, callback references, defaults, local project lock/test and exact extension grants. Discover IDs 46–54 through the catalog before use. Dynamic calls require all parameters; only explicit FAIL/assertion is recoverable. A project uses a caller-selected manifest; run alpha project lock/check/test and do not fabricate dependencies. Never treat a function reference or extension name as a grant. For the public beta candidate, keep stable module IDs and original aliases compatible; see docs/public-beta-release.md.
+Read [Phase 1 foundation](docs/phase1-foundation.md) for typed schemas, results, callback references, defaults, local project lock/test and exact extension grants. Discover IDs 46–54 through the catalog before use. Dynamic calls require all parameters; only explicit FAIL/assertion is recoverable. A project uses a caller-selected manifest; run alpha project lock/check/test and do not fabricate dependencies. Never treat a function reference or extension name as a grant. For the public beta, keep stable module IDs and original aliases compatible; see docs/public-beta-release.md.
 
 ## Developer preview tools (v0.13)
 Use alpha ai plan QUERY to retrieve a bounded list of exact catalog addresses, then inspect only the required contracts. Use alpha ide complete|definition SOURCE NAME, alpha ide lint SOURCE, and alpha format SOURCE NEW_FILE for checked editing. The local alpha preview SOURCE WASM LOOPBACK_BIND requires server,browser features; alpha app audit FORMAT INPUT checks the initial view, not full accessibility compliance. Package installation requires a trusted SHA-256 pin. Benchmark reports are deterministic task correctness and local runtime measurements; do not claim AI token savings unless actual caller-provided usage reports are available.

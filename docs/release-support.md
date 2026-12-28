@@ -1,7 +1,6 @@
-# Alpha release-candidate support matrix
+# Alpha 0.16.0-beta.1 support matrix
 
-This describes the candidate's scope, not a finished beta release or a guarantee
-for production workloads. Check the exact commit and CI results before reporting
+This describes the public browser beta and versioned source release scope, not a guarantee for production workloads. Check the exact commit and CI results before reporting
 a successful test. See [release acceptance gates](public-beta-release.md).
 
 | Capability | Current implementation | Important limits |
@@ -12,12 +11,12 @@ a successful test. See [release acceptance gates](public-beta-release.md).
 | Standard library and modules | Source-backed imports; 168 reusable modules, stable IDs and aliases | Explicit module configuration; no arbitrary combination of unrelated standalone state or host grants. |
 | Legacy static Web language | Static HTML/CSS/navigation output | Separate grammar; not the interactive Core/Wasm app model. |
 | Core interactive web apps | Live Alpha VM state/actions, checked UI/style, forms, routes, storage, Canvas/SVG | Build with browser feature and matching Wasm runtime; not arbitrary JavaScript/browser access. |
-| Browser-local Alpha Studio | Real bounded compiler/VM worker, module discovery, source and compact editing, sandboxed app preview | No native host, remote services or server execution. Responsive touch sections tested with browser emulation; physical phone and public rollout require separate verification. |
+| Browser-local Alpha Studio | Real bounded compiler/VM worker, module discovery, source and compact editing, sandboxed app preview | No native host, remote services or server execution. Responsive touch sections tested with browser emulation; physical phone testing remains unverified. |
 | Backend and reports | Server routes, scoped sessions/roles, SQLite/PostgreSQL, permissioned report creation/downloads | Run with explicit server configuration and isolated storage. Prototype not certified for public production data. |
 | Provider connectors | Permission-gated file/HTTP/DB operations, Supabase/Firebase and module adapters | Fixtures are not live-service verification; user supplies trusted, scoped credentials and policies outside source. |
 | Desktop/mobile/embedded | Desktop/mobile export scaffolds, platform simulation, native/C ABI and embedded simulator | No physical device/hardware support guarantee; verify actual target. |
 | AI assistance | Offline catalog, search/inspect, validate, targeted editing and plan | No built-in hosted AI model; token savings remain unmeasured. |
-| Release packages | Versioned native candidate ZIPs and matching Wasm; checksum-pinned extraction and clean-install smoke tests in CI | Only targets whose exact jobs pass are verified. No signed/notarized assets or production release yet. |
+| Release packages | Versioned native candidate ZIPs and matching Wasm; checksum-pinned extraction and clean-install smoke tests in CI | Only targets whose exact jobs pass are verified. No signed/notarized desktop release assets; CI preview ZIPs expire. |
 
 ## Interface stability
 

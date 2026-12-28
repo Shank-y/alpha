@@ -1,6 +1,6 @@
-# Alpha Studio browser-local playground (release candidate)
+# Alpha Studio — public browser beta
 
-This is a repository-native static tool, not a deployed public service. The
+[Open Alpha Studio](https://alpha-studio-beta-none-dbe5.vercel.app/) without login or install. It is a static browser-local tool, not server-hosted execution. The
 reviewed candidate CI artifact `alpha-browser-playground-preview` contains
 the compiled static files and build-info.json. Extract it to a new directory
 and serve it from that directory using Python:
@@ -11,7 +11,7 @@ python -m http.server --bind 127.0.0.1 8080
 
 No Rust is needed to try a prebuilt artifact; GitHub may require sign-in.
 Verify the reviewed commit and artifact manifest first. If building from source,
-follow the pinned build steps below from the candidate checkout:
+follow the pinned build steps below from the versioned release branch `release/v0.16.0-beta.1`:
 
 ```sh
 rustup toolchain install 1.89.0 --profile minimal --target wasm32-unknown-unknown
@@ -20,8 +20,7 @@ python3 -m http.server --bind 127.0.0.1 --directory target/playground 8080
 ```
 
 Open `http://127.0.0.1:8080`. The static output is self-contained, with no
-backing server execution, backend credentials, AI API or database. Candidate CI
-packages this as an artifact, not a public rollout.
+backing server execution, backend credentials, AI API or database. The hosted browser beta serves this same static tool; CI packages remain limited preview downloads.
 
 ## Use Alpha Studio
 
@@ -87,4 +86,4 @@ real code, module selection, calculator preview, download, stop/reset and
 keyboard section navigation, and viewport switching (including 667×375
 landscape) without page horizontal overflow. Hosted Chromium and
 WebKit checks are required for the exact integrated release candidate. No
-physical handset, screen reader or public network rollout has been verified.
+physical handset or screen reader has been independently verified. See the [release gates](public-beta-release.md) for public-network verification.
