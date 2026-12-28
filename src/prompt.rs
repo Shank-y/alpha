@@ -256,3 +256,6 @@ mod tests {
         assert!(lex(&"a ".repeat(MAX_TOKENS + 1)).is_err());
     }
 }
+
+/// Typed, bounded intent planning.
+pub mod intent;

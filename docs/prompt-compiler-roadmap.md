@@ -22,3 +22,15 @@ unchanged until a separate release is approved.
    coverage and unresolved requirements, not universal understanding.
 
 At phase 1 only, this is a lexical foundation, not an end-user prompt compiler.
+
+## Phase 2 supported intent (after local verification)
+- Page/website/landing page and explicitly named module targets.
+- Prefix/suffix headings and subheadings, separated heading text, paragraphs,
+  explicit gaps in CSS units, common command spelling variants.
+- Background/text colour, alignment, dark/light theme and module title.
+- Semicolons/newlines and recognized inline connectors. Quoted text is literal;
+  entirely lowercase unquoted heading labels receive title/sentence casing.
+- Unknown clauses, conflicting styles, incomplete headings, multiple target
+  applications and unsupported custom module/page mixes report diagnostics.
+- The typed plan is not yet a runtime application; Phase 4 connects it to the
+  real Alpha compiler. Exact module resolution is added in Phase 3.
