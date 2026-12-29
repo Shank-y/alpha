@@ -304,7 +304,7 @@ fn spacer(ts: &[Token], line: usize) -> Result<u32, Diagnostic> {
     if ts.is_empty() || ts.len() > 2 {
         return Err(err(line, "Specify spacing, for example space 4 cm"));
     }
-    let raw = ts[0].key();
+    let raw = ts[0].text.trim_matches(',').to_ascii_lowercase();
     let (number, unit) = if ts.len() == 2 {
         (raw, ts[1].key())
     } else {

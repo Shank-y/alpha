@@ -64,3 +64,17 @@ failed Studio build closes the old preview rather than showing a previous
 successful app as the result of a failed request. The editor starts in natural
 instruction mode with the exact example; structured/compact modes remain
 selectable and tested.
+
+## Phase 6 acceptance gate
+
+The integration suite `tests/prompt_acceptance.rs` exercises a 400-case
+cross-product of supported create verbs, page targets, heading spellings and
+spacing variants. Each renders the identical checked Alpha program for the
+same intent. Separate cases cover all native host and bundle names, resource
+limits, invalid or conflicting instructions, fractional lengths, Unicode and
+inert markup-like literals. The browser suite checks desktop and phone-sized
+Chromium and WebKit, the exact requested 151 CSS px spacer and calculator
+results, literal text, rejected instructions, no leftover failed preview and
+no external requests. These are bounded grammar checks, not an assessment of
+arbitrary natural-language comprehension, LLM token savings, physical-device
+compatibility or hosted integrations.

@@ -42,6 +42,19 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByLabel("operation",{exact:true}).selectOption("multiply");
     await frame.getByRole("button",{name:"Run",exact:true}).click();
     await frame.getByText("17",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('create page; heading "<script>alert(1)</script>"; paragraph "First then second"');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"<script>alert(1)</script>",exact:true}).waitFor();
+    await frame.getByText("First then second",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('create page; heading Hi then read file');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.match(await page.locator("#result-status").innerText(),/unsupported|ambiguous/i);
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
     console.log(name,viewport.width,"exact prompt -> genuine Wasm preview; measured gap",gap,"calculator 17; no external requests");
   }finally{await context.close()}
@@ -54,7 +67,7 @@ async function test(browser,origin,viewport,mobile,name){
     try{await test(b,origin,{width:1440,height:900},false,"Chromium");await test(b,origin,{width:390,height:844},true,"Chromium");await test(b,origin,{width:320,height:640},true,"Chromium");}finally{await b.close()}
     if(process.env.ALPHA_TEST_WEBKIT==="1"){
       const b=await webkit.launch({headless:true});
-      try{await test(b,origin,{width:390,height:844},true,"WebKit")}finally{await b.close()}
+      try{await test(b,origin,{width:1440,height:900},false,"WebKit");await test(b,origin,{width:390,height:844},true,"WebKit")}finally{await b.close()}
     }
   }finally{server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
