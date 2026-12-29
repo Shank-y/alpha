@@ -48,7 +48,8 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await frame.getByRole("heading",{name:"<script>alert(1)</script>",exact:true}).waitFor();
     await frame.getByText("First then second",{exact:true}).waitFor();
-    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    // Keep the old app open: the rejected build itself must remove it.
+    assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill('create page; heading Hi then read file');
     await page.getByRole("button",{name:"Build app",exact:true}).click();
