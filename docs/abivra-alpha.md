@@ -244,3 +244,22 @@ accepts no incorrect result in this corpus, and safely rejects all six negative
 cases. The earlier 50 + 20 + 16 scoped valid checks remain green locally.
 These are measured development scenarios, not general English accuracy.
 See [machine-readable before/after results](../benchmarks/phase-h1-results.json).
+
+### Phase H2: complete English constructions for multiple typed clauses
+
+A bounded prose normalizer handles fully consumed constructions: supplied
+text placed side by side; named cards with a stated responsive column count;
+tables whose named records share one explicitly stated numeric measure;
+named themed standalone modules; local form categories with supplied field
+labels; and a group of distinct named checkboxes sharing an explicit initial
+state. Every generated clause goes through the existing typed planner,
+module resolver, compiler and checked runtime. Counts, conflicting labels,
+mixed measures, unsupported behaviors and external destinations are rejected
+rather than dropped or treated as successful instructions. It does not
+perform real account registration or transmit data.
+
+On the identical 30 ordinary plus six negative broad development scenarios,
+H2 completes 19/30, rejects the other eleven and all six negative scenarios.
+No incorrect accepted output was observed on this corpus. Additional
+targeted regression variations and the earlier 86 scoped ordinary cases were also
+tested locally. See [H2 results](../benchmarks/phase-h2-results.json).

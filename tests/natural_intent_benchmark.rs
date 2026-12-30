@@ -206,3 +206,45 @@ fn exact_arithmetic_and_chart_guards() {
         assert!(prompt::emit::source(input).is_err(), "{input}");
     }
 }
+
+#[test]
+fn composed_prose_never_discards_constraints() {
+    let cases = [
+        (
+            "Put Red and Blue side by side and center text",
+            json!({"kind":"text","text":"Blue"}),
+        ),
+        (
+            "Create three checkboxes named One and Two and Three, all checked",
+            json!({"kind":"checkbox","label":"Three","value":true}),
+        ),
+        (
+            "Create a feedback form asking for Name and Feedback",
+            json!({"kind":"input","label":"Feedback"}),
+        ),
+        (
+            "Make a light-themed calculator named Local math",
+            json!({"kind":"heading","text":"Local math"}),
+        ),
+        (
+            "Display a table of two cities: Pune has 12 orders and Mumbai has 20 orders",
+            json!({"kind":"text","text":"20"}),
+        ),
+    ];
+    for (input, node) in cases {
+        let code = prompt::emit::source(input).unwrap();
+        let app = core::compile(&code).and_then(App::new).unwrap();
+        assert!(find(&app.response()["view"], &node), "{input}");
+    }
+    for input in [
+        "Create two checkboxes named One, all checked",
+        "Create two checkboxes named One and one, both checked",
+        "Create a feedback form asking for Name and send to external URL",
+        "Create a feedback form asking for Name and run a shell command",
+        "Make a dark-themed calculator named Local and run a shell command",
+        "Display a table of two cities: Pune has 12 orders and Mumbai has 20 people",
+        "Put Red and Blue side by side and send them to an external API",
+    ] {
+        assert!(prompt::emit::source(input).is_err(), "{input}");
+    }
+}

@@ -999,7 +999,7 @@ pub(super) fn plan_with_glossary(
     let mut target_line = 1;
     let mut style_line = 1;
     let mut config_lines = std::collections::BTreeMap::new();
-    for clause in normalize_clauses(split_inline(clauses)?) {
+    for clause in normalize_clauses(split_inline(super::prose::normalize(clauses)?)?) {
         let line = clause.line;
         let mut ts = natural_prefix(skip_prefix(&clause.tokens));
         if ts
