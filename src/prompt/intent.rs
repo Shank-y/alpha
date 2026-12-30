@@ -78,7 +78,7 @@ fn words(ts: &[Token]) -> String {
     }
     text
 }
-fn skip_prefix(mut ts: &[Token]) -> &[Token] {
+pub(super) fn skip_prefix(mut ts: &[Token]) -> &[Token] {
     while ts.first().is_some_and(|t| {
         [
             "then",
@@ -95,7 +95,7 @@ fn skip_prefix(mut ts: &[Token]) -> &[Token] {
     }
     ts
 }
-fn natural_prefix(mut ts: &[Token]) -> &[Token] {
+pub(super) fn natural_prefix(mut ts: &[Token]) -> &[Token] {
     for prefix in [
         &["could", "you"][..],
         &["can", "you"][..],
@@ -103,6 +103,9 @@ fn natural_prefix(mut ts: &[Token]) -> &[Token] {
         &["i", "would", "like", "to"][..],
         &["i", "want", "to"][..],
         &["i", "need", "to"][..],
+        &["i'd", "like", "to"][..],
+        &["i’d", "like", "to"][..],
+        &["i", "prefer", "to"][..],
     ] {
         if ts.len() > prefix.len()
             && ts
@@ -327,6 +330,11 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         &["i", "would", "like"][..],
         &["i", "want"][..],
         &["i", "need"][..],
+        &["i'd", "like"][..],
+        &["i’d", "like"][..],
+        &["i'd", "prefer"][..],
+        &["i’d", "prefer"][..],
+        &["i", "prefer"][..],
         &["change"][..],
         &["set"][..],
         &["make"][..],

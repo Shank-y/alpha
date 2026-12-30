@@ -1,0 +1,67 @@
+# ABIVRA-inspired Alpha: intent and verification
+
+Goal: a person can use ordinary English to build software for supported
+capabilities without learning a prescribed sentence format. Alpha executes
+deterministic Rust/Wasm and prewritten modules, without model calls or
+external service permissions.
+
+We adapt two ideas from ABIVRA (Adaptive Behavioral Intent & Verified
+Response Architecture): separate understanding from verification, and ask a
+small clarification rather than guessing. The original research proposal was
+not an executable semantic model. These are measurable engineering layers,
+not a claim of arbitrary English comprehension.
+
+## Phase A: verified initial views and contextual refinement
+
+Pipeline:
+
+1. Lex and resolve into a bounded, typed target, ordered elements and style
+   requirements. The existing planner decides supported instructions.
+2. Generate real Alpha source, compile once and initialize its hostless app.
+3. Independently compare the typed requirements with the runtime's normalized
+   initial view: element count/order, actual heading level and text, paragraph,
+   spacer geometry, explicitly requested color and alignment, viewport and
+   theme defaults. Reject mismatches instead of exporting them.
+4. Return explicit evidence for each initial-view check. Named modules are
+   reported as initialized/validated, not fully semantically verified.
+5. In Studio, refine the last successful custom page rather than rebuilding it
+   from a vague fragment. Explicit new style values replace previous values;
+   a unique heading/paragraph/spacer can be edited, and “add” appends content.
+   Ambiguous pronoun + color requests present background/text choices and allow
+   a free-text correction. Unsupported changes keep the previous preview.
+6. Reconstruct a canonical prompt with escaped literals from the updated
+   typed plan; reparse and compare all prior elements and styles before
+   generating. User-confirmed edits apply only to this page session.
+
+No context is stored across sessions; no private behavioral data is collected.
+A failed ordinary new build still clears the old preview, while a failed
+explicit refinement keeps the last successful one.
+
+## Next engineering gates
+
+- **B – Semantic capability contracts:** Generalize properties and elements
+  using typed schemas and capability labels, including size, spacing, text,
+  borders, layout and responsive constraints. Compose properties with
+  elements, not only page-global styles. Implement independently written
+  request and negative examples, not only aliases of old templates.
+- **C – Composable interactive intent:** Generate controls, state, events and
+  simple forms with explicitly supported actions and module contracts. Stable
+  component IDs permit targeted edits and removal. Multiple possible
+  references should surface candidates or ask for an exact target.
+- **D – Behavioral verification:** Compare actual rendered DOM and expected
+  interactions, derived state, validation, edge cases, and preservation of
+  unchanged requirements. Use isolated browser tests and typed fixtures;
+  source compilation or a screenshot alone is not an acceptance test.
+- **E – Adaptive context:** Keep explicit current request above selected
+  project context and user-approved terminology. Optional local corrections
+  must be explainable, editable and resettable. Do not infer enduring personal
+  traits or overwrite current intent with past behavior.
+- **F – Evaluation:** Test unseen, independently authored requests across UI,
+  logic, data and module composition. Classify as correct, clarify, unsupported
+  or incorrect. Track exact task completion, silent omissions, clarification
+  rate, false verification, regressions and execution cost. Compare to the
+  existing baseline; hold failures as acceptance tests rather than hide them.
+
+A high score on a narrow list of paraphrases does not prove open-domain
+language understanding. Each release must show exactly which capability
+families were tested and preserve the existing compiler and safety boundary.

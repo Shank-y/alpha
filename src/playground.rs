@@ -56,6 +56,10 @@ enum Request {
         format: Format,
         source: String,
     },
+    AppRefine {
+        previous: String,
+        instruction: String,
+    },
 }
 fn empty_object() -> Json {
     json!({})
@@ -214,28 +218,52 @@ impl Playground {
                 check_source(&source)?;
                 Ok(json!({"source":source,"format":"core","native_only":kind=="host"}))
             }
-            Request::AppExport { format, source } => {
-                let runtime = self
-                    .runtime
-                    .as_ref()
-                    .ok_or_else(|| bad("matching browser runtime unavailable"))?;
-                let generated = if matches!(format, Format::Prompt) {
-                    Some(crate::prompt::emit::source(&source)?)
-                } else {
-                    None
-                };
-                let p = if let Some(code) = generated.as_deref() {
-                    core::compile(code)?
-                } else {
-                    program(format, &source)?
-                };
-                // Default API/platform policies and storage=false: never expose
-                // host, same-origin APIs, local storage, or platform grants.
-                let html = app::bundle::build(p, runtime, false)?;
-                Ok(
-                    json!({"html":html,"host_access":false,"storage":false,"generated_source":generated}),
-                )
+            Request::AppExport { format, source } => self.export(format, &source),
+            Request::AppRefine {
+                previous,
+                instruction,
+            } => {
+                use crate::prompt::revision::Resolution;
+                match crate::prompt::revision::resolve(&previous, &instruction)? {
+                    Resolution::Ready { prompt } => {
+                        let mut export = self.export(Format::Prompt, &prompt)?;
+                        export["status"] = json!("ready");
+                        export["resolved_prompt"] = json!(prompt);
+                        Ok(export)
+                    }
+                    Resolution::Clarify { question, choices } => {
+                        let choices = choices
+                            .into_iter()
+                            .map(|c| json!({"label":c.label,"instruction":c.instruction}))
+                            .collect::<Vec<_>>();
+                        Ok(json!({"status":"clarify","question":question,"choices":choices}))
+                    }
+                }
             }
         }
+    }
+
+    fn export(&self, format: Format, source: &str) -> Result<Json, Diagnostic> {
+        let runtime = self
+            .runtime
+            .as_ref()
+            .ok_or_else(|| bad("matching browser runtime unavailable"))?;
+        check_source(source)?;
+        let (p, generated, verification, editable) = if matches!(format, Format::Prompt) {
+            let built = crate::prompt::emit::build(source)?;
+            (
+                built.program,
+                Some(built.source),
+                Some(built.verification),
+                built.editable,
+            )
+        } else {
+            (program(format, source)?, None, None, false)
+        };
+        // Default API/platform policies and storage=false; no grants.
+        let html = app::bundle::build(p, runtime, false)?;
+        Ok(
+            json!({"html":html,"host_access":false,"storage":false,"generated_source":generated,"verification":verification,"editable":editable}),
+        )
     }
 }

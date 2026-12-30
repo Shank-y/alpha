@@ -5,7 +5,7 @@ const examples={hello:'Program "Hello"\nShow "Hello, Alpha!"',
   'prompt-page':'create A page\nheading\nalpha works\nthan space 4 cm\nthan alpha is good sub heading',
   'prompt-calculator':'Build a calculator with dark theme; title "My calculator"',
   factorial:'Function factorial with n\n    If n below 2 return 1\n    Return n times factorial(n - 1)\nShow factorial(6)'};
-let worker=null, ready=null, seq=0, pending=new Map(), busy=0, module=null, selectedAddress=null, exported=null;
+let worker=null, ready=null, seq=0, pending=new Map(), busy=0, module=null, selectedAddress=null, exported=null, editBase=null;
 let startupTimer=null,startupReject=null;
 const smallScreen=window.matchMedia("(max-width:700px)");
 const panelIds=["work-panel","library-panel","output-panel"];
@@ -70,6 +70,9 @@ function setBusy(delta){
   for(const id of ["source","inputs","module-config","module-name"])$(id).readOnly=locked;
   $("module-app").disabled=locked||module?.kind==="host"||module?.kind==="bundle";
   for(const b of $("module-results").children)b.disabled=locked;
+  $("refine-submit").disabled=locked||!editBase;
+  $("refine-input").readOnly=locked;
+  for(const b of $("refine-choices").children)b.disabled=locked;
   $("generate").disabled=locked||!module||module.kind==="bundle";
 }
 function status(message,error=false){$("result-status").textContent=message;$("result-status").className="result-status"+(error?" error":"")}
@@ -83,7 +86,7 @@ function formatChanged(){
   $("inputs").disabled=prompt;
   $("editor-help").textContent=prompt?"Describe a page, heading, spacing, theme or known module. This deterministic compiler handles supported wording offline; quote exact text.":"Choose Natural instructions for prompt-like pages and modules, or write structured Alpha. Nothing is sent to an AI service.";
 }
-$("format").addEventListener("change",formatChanged);formatChanged();
+$("format").addEventListener("change",()=>{formatChanged();invalidateRefinement()});formatChanged();
 function updateSize(){const s=$("source").value;$("source-size").textContent=s.split("\n").length+" lines · "+new TextEncoder().encode(s).length+" bytes"}
 function setSource(source,format,keepExample=false){
   $("source").value=source;$("format").value=format;formatChanged();if(!keepExample)$("example").value="";
@@ -105,27 +108,78 @@ async function execute(action){
     if(action==="convert"){setSource(r.source,r.format);const note=payload.format==="prompt"?"Generated checked Alpha source from your natural instructions.":"Converted using Alpha's semantic model.";$("output").textContent=note;status("Conversion complete");$("editor-message").textContent=note}
   }catch(e){showError(e);mobilePanel("output-panel",true)}finally{setBusy(-1)}
 }
-$("source").addEventListener("input",()=>{updateSize();$("example").value="";$("editor-message").textContent="";if(exported)$("preview-state").textContent="Editor changed. Rebuild to preview this version.";if($("output").textContent)status("Editor changed. Run again for current output.")});updateSize();
+$("source").addEventListener("input",()=>{invalidateRefinement();updateSize();$("example").value="";$("editor-message").textContent="";if(exported)$("preview-state").textContent="Editor changed. Rebuild to preview this version.";if($("output").textContent)status("Editor changed. Run again for current output.")});updateSize();
 $("example").addEventListener("change",()=>{const s=examples[$("example").value];if(s)setSource(s,$("example").value.startsWith("prompt-")?"prompt":"core",true)});
 for(const [id,action] of [["run","run"],["validate","validate"],["convert","convert"]])$(id).addEventListener("click",()=>execute(action));
 for(const id of ["stop","mobile-stop"])$(id).addEventListener("click",()=>clearWorker("Stopped. Run again to restart."));
 $("save-source").addEventListener("click",()=>download($("format").value==="core"?"program.alpha":$("format").value==="prompt"?"program.alpha-prompt.txt":"program.alm",$("source").value,"text/plain;charset=utf-8"));
-function closePreview(){exported=null;$("preview-shell").replaceChildren();const p=document.createElement("p");p.textContent="No preview running."; $("preview-shell").append(p);$("clear-preview").disabled=true;$("download-app").disabled=true}
+function invalidateRefinement(){
+  editBase=null;$("refinement-panel").hidden=true;$("refine-submit").disabled=true;
+  $("refine-choices").replaceChildren();$("refine-message").textContent="";
+}
+function closePreview(){
+  exported=null;invalidateRefinement();$("verification-report").hidden=true;
+  $("verification-list").replaceChildren();
+  $("preview-shell").replaceChildren();
+  const p=document.createElement("p");p.textContent="No preview running."; $("preview-shell").append(p);
+  $("clear-preview").disabled=true;$("download-app").disabled=true;
+}
 $("clear-preview").addEventListener("click",closePreview);
 $("download-app").addEventListener("click",()=>{if(exported)download("alpha-app.html",exported,"text/html;charset=utf-8")});
+function renderExport(data, source){
+  closePreview();exported=data.html;
+  const frame=document.createElement("iframe");frame.title="Alpha interactive app preview";
+  frame.setAttribute("sandbox","allow-scripts allow-forms");frame.referrerPolicy="no-referrer";frame.srcdoc=data.html;
+  $("preview-shell").replaceChildren(frame);$("clear-preview").disabled=false;$("download-app").disabled=false;
+  $("preview-state").textContent="Isolated preview. No storage or API grants; close or download the generated app.";
+  if(data.generated_source){
+    $("output").textContent=data.generated_source;status("Prompt compiled; app preview ready");
+    if(data.verification){
+      const report=data.verification;
+      $("verification-summary").textContent=report.status==="verified"?
+        "Intent verified · "+report.count+" initial-view checks":"Validated · "+report.scope;
+      for(const check of report.checks||[]){
+        const row=document.createElement("li");row.textContent=check.requirement+" — "+JSON.stringify(check.observed);$("verification-list").append(row);
+      }
+      $("verification-report").hidden=false;
+    }
+    if(data.editable){
+      editBase=source;
+      $("refinement-panel").hidden=false;$("refine-input").value="";
+      $("refine-submit").disabled=busy>0;
+    }
+  }else if(!$("output").textContent)status("App preview ready");
+}
 async function buildPreview(){
   closePreview();setBusy(1);$("output").textContent="";status("Building app…");$("preview-state").textContent="Building actual Alpha/Wasm app…";mobilePanel("output-panel",true);
+  const payload=editorPayload("app_export");
   try{
-    const data=result(await request(editorPayload("app_export")));closePreview();exported=data.html;
-    const frame=document.createElement("iframe");frame.title="Alpha interactive app preview";
-    frame.setAttribute("sandbox","allow-scripts allow-forms");frame.referrerPolicy="no-referrer";frame.srcdoc=data.html;
-    $("preview-shell").replaceChildren(frame);$("clear-preview").disabled=false;$("download-app").disabled=false;
-    $("preview-state").textContent="Isolated preview. No storage or API grants; close or download the generated app.";
-    if(data.generated_source){$("output").textContent=data.generated_source;status("Prompt compiled; app preview ready");}
-    else if(!$("output").textContent)status("App preview ready");
+    const data=result(await request(payload));renderExport(data,payload.source);
     if(smallScreen.matches&&activePanel==="output-panel"){$("preview-heading").focus({preventScroll:true});$("preview-heading").scrollIntoView({block:"start"})}
   }catch(e){$("preview-state").textContent=String(e.message||e);showError(e)}finally{setBusy(-1)}
 }
+async function refinePage(instruction){
+  if(!editBase||busy||!instruction.trim())return;
+  const base=editBase;setBusy(1);
+  $("refine-message").textContent="Resolving your change…";$("refine-choices").replaceChildren();
+  try{
+    const data=result(await request({action:"app_refine",previous:base,instruction}));
+    if(data.status==="clarify"){
+      $("refine-message").textContent=data.question;
+      for(const option of data.choices){
+        const button=document.createElement("button");button.type="button";button.textContent=option.label;
+        button.addEventListener("click",()=>refinePage(option.instruction));$("refine-choices").append(button);
+      }
+      // Keep the free-text field available for anything outside the options.
+    }else if(data.status==="ready"){
+      setSource(data.resolved_prompt,"prompt");renderExport(data,data.resolved_prompt);
+      $("refine-message").textContent="Change applied and verified. Other page content preserved.";
+    }else throw Error("Unknown refinement response");
+  }catch(e){$("refine-message").textContent=String(e.message||e)+" Previous preview kept."}
+  finally{setBusy(-1)}
+}
+$("refine-submit").addEventListener("click",()=>refinePage($("refine-input").value));
+$("refine-input").addEventListener("input",()=>{$("refine-choices").replaceChildren();$("refine-message").textContent=""});
 for(const id of ["preview","mobile-preview"])$(id).addEventListener("click",buildPreview);
 let searchGen=0,searchTimer=null;
 async function searchModules(){

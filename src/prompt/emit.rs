@@ -119,8 +119,18 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
     let view = json!({"kind":"column","style":style,"children":nodes});
     Ok(format!("Program {}\n\nFunction APP_INIT returns Map\n    Return {{\"ready\":true}}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Return state\n\nFunction APP_VIEW with state as Map returns Map\n    Return {}\n",quote(&title)?,literal(&view)?))
 }
-pub fn source(input: &str) -> Result<String, Diagnostic> {
+/// A single checked program with the evidence actually obtained. Only a
+/// custom page has requirement-by-requirement verification; module behavior
+/// is not declared verified just because initialization succeeds.
+pub struct CompiledPrompt {
+    pub source: String,
+    pub program: core::ir::Program,
+    pub verification: Value,
+    pub editable: bool,
+}
+pub fn build(input: &str) -> Result<CompiledPrompt, Diagnostic> {
     let plan = intent::plan(input)?;
+    let editable = matches!(plan.target, intent::Target::Page);
     let code = match selection::generate(&plan)? {
         Some(code) => code,
         None => page(&plan)?,
@@ -132,21 +142,37 @@ pub fn source(input: &str) -> Result<String, Diagnostic> {
         )
     })?;
     #[cfg(feature = "browser")]
-    crate::app::App::new(program).map_err(|d| {
-        Diagnostic::new(
-            plan.style_line,
-            format!(
-                "The requested layout or module could not be built: {}",
-                d.message
-            ),
-        )
-    })?;
+    let verification = {
+        let app = crate::app::App::new(program.clone()).map_err(|d| {
+            Diagnostic::new(
+                plan.style_line,
+                format!(
+                    "The requested layout or module could not be built: {}",
+                    d.message
+                ),
+            )
+        })?;
+        if editable {
+            super::verification::verify_page(&plan, &app.response())?
+        } else {
+            json!({"status":"validated","scope":"module initial view; not full behavior","count":0,"checks":[]})
+        }
+    };
     #[cfg(not(feature = "browser"))]
-    let _ = program;
-    Ok(code)
+    let verification =
+        json!({"status":"validated","scope":"compiled source only","count":0,"checks":[]});
+    Ok(CompiledPrompt {
+        source: code,
+        program,
+        verification,
+        editable,
+    })
+}
+pub fn source(input: &str) -> Result<String, Diagnostic> {
+    Ok(build(input)?.source)
 }
 pub fn compile(input: &str) -> Result<core::ir::Program, Diagnostic> {
-    core::compile(&source(input)?)
+    Ok(build(input)?.program)
 }
 #[cfg(test)]
 mod tests {
