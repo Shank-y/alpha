@@ -1,0 +1,626 @@
+[
+  {
+    "id": "T01",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Revenue: 1200, Orders: 18",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Revenue"
+            },
+            {
+              "kind": "text",
+              "text": "1200"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Orders"
+            },
+            {
+              "kind": "text",
+              "text": "18"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T02",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Make a dashboard with Sales: ₹500, Returns: 2",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Sales"
+            },
+            {
+              "kind": "text",
+              "text": "₹500"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Returns"
+            },
+            {
+              "kind": "text",
+              "text": "2"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T03",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Build a responsive dashboard showing Visitors: 100 and Conversion: 2.5%",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Visitors"
+            },
+            {
+              "kind": "text",
+              "text": "100"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Conversion"
+            },
+            {
+              "kind": "text",
+              "text": "2.5%"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T04",
+    "domain": "concise_metric_dashboards",
+    "prompt": "I want a dashboard with metrics Revenue = $250.50, Stock = 20, Pending = 3",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Revenue"
+            },
+            {
+              "kind": "text",
+              "text": "$250.50"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Stock"
+            },
+            {
+              "kind": "text",
+              "text": "20"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Pending"
+            },
+            {
+              "kind": "text",
+              "text": "3"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T05",
+    "domain": "concise_metric_dashboards",
+    "prompt": "I need a dashboard showing \"Net Profit\": -12.50 and \"Profit Margin\": -2%",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Net Profit"
+            },
+            {
+              "kind": "text",
+              "text": "-12.50"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Profit Margin"
+            },
+            {
+              "kind": "text",
+              "text": "-2%"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T06",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard\nRevenue: 1200\nOrders: 18\nRefunds: 2",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Revenue"
+            },
+            {
+              "kind": "text",
+              "text": "1200"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Orders"
+            },
+            {
+              "kind": "text",
+              "text": "18"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Refunds"
+            },
+            {
+              "kind": "text",
+              "text": "2"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T07",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Make a responsive dashboard with metrics\nPune: 17\nMumbai: 21\nDelhi: 8",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Pune"
+            },
+            {
+              "kind": "text",
+              "text": "17"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Mumbai"
+            },
+            {
+              "kind": "text",
+              "text": "21"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Delhi"
+            },
+            {
+              "kind": "text",
+              "text": "8"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T08",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Orders: 1,250, Revenue: ₹2,500.75",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Orders"
+            },
+            {
+              "kind": "text",
+              "text": "1,250"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Revenue"
+            },
+            {
+              "kind": "text",
+              "text": "₹2,500.75"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T09",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Build a dashboard showing Stock: 20, Status: \"At risk\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Stock"
+            },
+            {
+              "kind": "text",
+              "text": "20"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Status"
+            },
+            {
+              "kind": "text",
+              "text": "At risk"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T10",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Please create a dashboard showing Team A: 5, Team B: 8, Team C: 3, Team D: 1",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Team A"
+            },
+            {
+              "kind": "text",
+              "text": "5"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Team B"
+            },
+            {
+              "kind": "text",
+              "text": "8"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Team C"
+            },
+            {
+              "kind": "text",
+              "text": "3"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Team D"
+            },
+            {
+              "kind": "text",
+              "text": "1"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T11",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Budget:$100 and Spent:$25.5",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Budget"
+            },
+            {
+              "kind": "text",
+              "text": "$100"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Spent"
+            },
+            {
+              "kind": "text",
+              "text": "$25.5"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T12",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Make a dashboard showing \"Paid orders\" = 9, \"Outstanding balance\" = INR 400.00",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Paid orders"
+            },
+            {
+              "kind": "text",
+              "text": "9"
+            }
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Outstanding balance"
+            },
+            {
+              "kind": "text",
+              "text": "INR 400.00"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T13",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Revenue: 120, Revenue: 90.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "T14",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Revenue: 120, Orders:",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "T15",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Revenue: 120, Orders: fetch API.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "T16",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Revenue: 120, Orders: 12 and upload to cloud.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "T17",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Revenue: 120, Orders: 12 if admin.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "T18",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Revenue: 12,45, Orders: 2.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "T19",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Revenue: 120, Orders: https://example.com.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "T20",
+    "domain": "concise_metric_dashboards",
+    "prompt": "Create a dashboard showing Revenue: 120, Orders: 12, Unknown metric.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]
