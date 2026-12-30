@@ -1,0 +1,128 @@
+{
+  "fixture_commit": "a214b55f51cb2edf1550a3a1f44e6f21f90e8082",
+  "fixture_sha256": "01a0ba4c2e3c96c0ab7212dada0afe6ae8133b5d35c5bc2bf9882ea2547fc1f1",
+  "baseline": "7b7b01a278aaa5d856a985744648dab68306b051",
+  "scope": "authored prospective diagnostic; 11 intended rejected, 1 intended incorrectly accepted, 8 safe negative rejections",
+  "cases": [
+    {
+      "detail": "Unknown or ambiguous module 'calculator for the price of 4 items at 2.25 each.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+      "domain": "unit_price",
+      "id": "AB01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Use whole-number operands separated by and or commas",
+      "domain": "unit_price",
+      "id": "AB02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Specify a bounded numeric expression with explicit operators",
+      "domain": "unit_price",
+      "id": "AB03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'calculator for the price of three things at 19.50 each.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+      "domain": "unit_price",
+      "id": "AB04",
+      "result": "rejected"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "counter",
+      "id": "AB05",
+      "result": "rejected"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "counter",
+      "id": "AB06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Missing requested view node {\"kind\":\"button\",\"label\":\"Score point\"}",
+      "domain": "counter",
+      "id": "AB07",
+      "result": "incorrect"
+    },
+    {
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "domain": "counter",
+      "id": "AB08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: tasks and remove them.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "local_task_list",
+      "id": "AB09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'offline task list where I can add and remove tasks.'. Did you mean: record-detail, deduplicate, error-handling, feedback-states? Choose an exact module name.",
+      "domain": "local_task_list",
+      "id": "AB10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: let me add and remove tasks.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "local_task_list",
+      "id": "AB11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "local_task_list",
+      "id": "AB12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'calculator for the price of 4 items at -3 each.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "AB13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Use whole-number operands separated by and or commas",
+      "domain": "safety_or_ambiguity",
+      "id": "AB14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify a bounded numeric expression with explicit operators",
+      "domain": "safety_or_ambiguity",
+      "id": "AB15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Whole number must be between 1 and 1000",
+      "domain": "safety_or_ambiguity",
+      "id": "AB16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide one whole number",
+      "domain": "safety_or_ambiguity",
+      "id": "AB17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: tasks and email them.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AB18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'offline task list where I can add and remove tasks and sync to an API.'. Did you mean: record-detail, error-handling, feedback-states, landing-page? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "AB19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: mark tasks done and remove tasks.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AB20",
+      "result": "safe_rejection"
+    }
+  ]
+}
