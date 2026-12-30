@@ -114,3 +114,10 @@ and rejection of an unregistered event without state changes. Every expected
 state map includes unrelated fields; any unexpected mutation fails the build.
 Actual browser tests click controls and type into inputs. This is bounded
 evidence, not verification of every possible future app or event sequence.
+
+Refinement pins previously accepted implicit targets to their resolved names
+before adding more fields. If an appended action could apply to several
+existing counters or inputs, present up to five real target choices plus
+free-text entry instead of guessing. Rebuilding a running interactive page
+resets live values; Studio explicitly discloses that distinction from
+preservation of the page instructions.

@@ -82,6 +82,7 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
             "Refinement currently supports custom pages, not standalone modules.",
         ));
     }
+    super::interactive::pin_targets(&mut prior)?;
     let clauses = super::lex(instruction)?;
     // A color without an object is genuinely ambiguous. Offer the two
     // typed, supported alternatives only if the supplied color is valid.
@@ -280,6 +281,7 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
             return Err(bad(format!("Multiple {} elements exist. Edit the exact one in the main page instructions, or say 'add' to append another.",kind_label(&element))));
         }
     }
+    super::interactive::pin_targets(&mut prior)?;
     let prompt = canonical(&prior);
     // A round-trip proves literal serialization and resulting constraints.
     let rebuilt = intent::plan(&prompt)?;

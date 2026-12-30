@@ -154,3 +154,26 @@ fn ambiguous_refinement_names_real_target_choices() {
         assert_eq!(app.response()["view"]["children"][1]["text"], "B: 1");
     }
 }
+
+#[test]
+fn accepted_implicit_target_is_pinned_when_another_counter_is_added() {
+    let base = "counter Score; button \"Plus\" adds one to Score";
+    let Resolution::Ready { prompt } = revision::resolve(base, "add a counter Other").unwrap()
+    else {
+        panic!()
+    };
+    emit::build(&prompt).unwrap();
+    let base = "counter Score; button \"Plus\" increments counter";
+    let Resolution::Ready { prompt } = revision::resolve(base, "add a counter Other").unwrap()
+    else {
+        panic!()
+    };
+    assert!(prompt.contains("increments counter \"Score\""));
+    #[cfg(feature = "browser")]
+    {
+        let mut app = alpha_lang::app::App::new(emit::build(&prompt).unwrap().program).unwrap();
+        app.dispatch("control-1", json!(null)).unwrap();
+        assert_eq!(app.response()["view"]["children"][0]["text"], "Score: 1");
+        assert_eq!(app.response()["view"]["children"][2]["text"], "Other: 0");
+    }
+}

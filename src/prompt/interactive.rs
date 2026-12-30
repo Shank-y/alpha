@@ -190,7 +190,9 @@ pub fn parse(ts: &[Token], line: usize) -> Result<Option<Widget>, Diagnostic> {
                 "decrease",
                 "decreases",
                 "subtract",
+                "subtracts",
                 "add",
+                "adds",
                 "reset",
                 "resets",
                 "clear",
@@ -222,7 +224,26 @@ pub fn parse(ts: &[Token], line: usize) -> Result<Option<Widget>, Diagnostic> {
                 }
             } else {
                 let split = rest.iter().position(|t| !t.quoted && t.key() == "by");
-                let (name, amount) = if let Some(j) = split {
+                let directional =
+                    if ["add", "adds", "subtract", "subtracts"].contains(&verb.as_str()) {
+                        rest.iter().position(|t| {
+                            !t.quoted
+                                && t.key()
+                                    == if ["add", "adds"].contains(&verb.as_str()) {
+                                        "to"
+                                    } else {
+                                        "from"
+                                    }
+                        })
+                    } else {
+                        None
+                    };
+                let (name, amount) = if let Some(j) = directional {
+                    (
+                        target(&rest[j + 1..], "counter", line)?,
+                        number(&rest[..j], line, 1, 1000)?,
+                    )
+                } else if let Some(j) = split {
                     (
                         target(&rest[..j], "counter", line)?,
                         number(&rest[j + 1..], line, 1, 1000)?,
@@ -236,6 +257,7 @@ pub fn parse(ts: &[Token], line: usize) -> Result<Option<Widget>, Diagnostic> {
                     "decrease",
                     "decreases",
                     "subtract",
+                    "subtracts",
                 ]
                 .contains(&verb.as_str())
                 {
@@ -496,6 +518,34 @@ pub fn link(plan: &Plan) -> Result<Links, Diagnostic> {
         }
     }
     Ok(links)
+}
+/// Pin implicit targets that were already resolved in an accepted page.
+/// Adding another component must not change earlier button semantics.
+pub fn pin_targets(plan: &mut Plan) -> Result<(), Diagnostic> {
+    let links = link(plan)?;
+    for (index, target_index) in &links.targets {
+        let field = links.field(*target_index);
+        let Element::Interactive(widget) = &mut plan.elements[*index].element else {
+            continue;
+        };
+        let target = match widget {
+            Widget::DisplayInput { target }
+            | Widget::DisplaySubmitted { target }
+            | Widget::Button {
+                action:
+                    Action::CounterDelta { target, .. }
+                    | Action::ResetCounter { target }
+                    | Action::ClearInput { target }
+                    | Action::SubmitInput { target },
+                ..
+            } => target,
+            _ => continue,
+        };
+        if target.is_none() {
+            *target = Some(field.name.clone());
+        }
+    }
+    Ok(())
 }
 pub fn expression(widget: &Widget, index: usize, links: &Links) -> Result<String, Diagnostic> {
     let text_view = |field: &Field| {
