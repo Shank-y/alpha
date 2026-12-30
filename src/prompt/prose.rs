@@ -1358,12 +1358,16 @@ fn named_pairs(
     }
     Ok(result)
 }
+struct SectionPageHeader<'a> {
+    title: Option<String>,
+    tail: &'a [Token],
+}
 /// Recognize only explicit page targets and the "with/containing/showing
 /// sections" marker. An optional named title remains a separate H1.
 fn sectioned_page_header(
     ts: &[Token],
     line: usize,
-) -> Result<Option<(Option<String>, &[Token])>, Diagnostic> {
+) -> Result<Option<SectionPageHeader<'_>>, Diagnostic> {
     let Some(rest) = explicit_create(ts) else {
         return Ok(None);
     };
@@ -1398,7 +1402,10 @@ fn sectioned_page_header(
         }
         Some(title)
     };
-    Ok(Some((title, &rest[marker + 2..])))
+    Ok(Some(SectionPageHeader {
+        title,
+        tail: &rest[marker + 2..],
+    }))
 }
 fn metric_header(ts: &[Token]) -> Option<(&[Token], bool)> {
     let rest = explicit_create(ts)?;
@@ -1550,7 +1557,7 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                 }
             }
         }
-        if let Some((title, tail)) = sectioned_page_header(ts, c.line)? {
+        if let Some(SectionPageHeader { title, tail }) = sectioned_page_header(ts, c.line)? {
             let mut sections = if tail.is_empty() {
                 Vec::new()
             } else {
