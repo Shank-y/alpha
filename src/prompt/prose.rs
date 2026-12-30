@@ -1114,6 +1114,138 @@ fn consume(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     }
     Ok(None)
 }
+// Concise static dashboard values are explicitly supplied, never fetched,
+// recalculated from invented data, or interpreted as external actions.
+fn metric_delimiter(ts: &[Token]) -> bool {
+    ts.iter().any(|t| !t.quoted && t.text.contains([':', '=']))
+}
+fn metric_pairs(ts: &[Token], line: usize) -> Result<Vec<(String, String)>, Diagnostic> {
+    let invalid = || {
+        bad(
+            line,
+            "Supply each metric as Name: number or Name: quoted displayed text",
+        )
+    };
+    let mut groups = Vec::<Vec<Token>>::new();
+    let mut cur = Vec::new();
+    for tok in strip_end(ts) {
+        if !tok.quoted && (tok.text == "," || tok.key() == "and") {
+            if !cur.is_empty() {
+                groups.push(std::mem::take(&mut cur));
+            } else if groups.is_empty() || tok.text == "," {
+                return Err(invalid());
+            }
+            continue;
+        }
+        if !tok.quoted && tok.text.ends_with(',') {
+            let content = tok.text.strip_suffix(',').unwrap_or_default();
+            if content.is_empty() {
+                return Err(invalid());
+            }
+            cur.push(t(content));
+            groups.push(std::mem::take(&mut cur));
+        } else if !tok.text.is_empty() {
+            cur.push(tok);
+        }
+    }
+    if cur.is_empty() {
+        return Err(invalid());
+    }
+    groups.push(cur);
+    if groups.is_empty() || groups.len() > 12 {
+        return Err(invalid());
+    }
+    let number = regex::Regex::new(r"^(?:(?:₹|\$|€|£|INR |USD |EUR |GBP ))?[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]{1,2})?%?$").map_err(|_| invalid())?;
+    let mut result = Vec::new();
+    for group in groups {
+        let mut left = Vec::new();
+        let mut right = Vec::new();
+        let mut separated = false;
+        for tok in group {
+            if !tok.quoted && tok.text.contains([':', '=']) {
+                if separated || tok.text.matches([':', '=']).count() != 1 {
+                    return Err(invalid());
+                }
+                let (a, b) = tok.text.split_once([':', '=']).ok_or_else(invalid)?;
+                if !a.is_empty() {
+                    left.push(t(a));
+                }
+                if !b.is_empty() {
+                    right.push(t(b));
+                }
+                separated = true;
+            } else if separated {
+                right.push(tok);
+            } else {
+                left.push(tok);
+            }
+        }
+        if !separated || left.is_empty() || right.is_empty() {
+            return Err(invalid());
+        }
+        if left.iter().any(|t| {
+            !t.quoted
+                && (!t
+                    .text
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+                    || [
+                        "send",
+                        "upload",
+                        "fetch",
+                        "delete",
+                        "execute",
+                        "run",
+                        "shell",
+                        "api",
+                        "webhook",
+                        "if",
+                        "when",
+                        "then",
+                        "automatically",
+                    ]
+                    .contains(&t.key().as_str()))
+        }) {
+            return Err(invalid());
+        }
+        let title = phrase(&left);
+        let value = phrase(&right);
+        if title.is_empty()
+            || title.len() > 128
+            || value.is_empty()
+            || value.len() > 256
+            || title.chars().any(char::is_control)
+            || value.chars().any(char::is_control)
+            || (!(right.len() == 1 && right[0].quoted)
+                && (right.iter().any(|t| t.quoted) || !number.is_match(&value)))
+        {
+            return Err(invalid());
+        }
+        result.push((title, value));
+    }
+    Ok(result)
+}
+fn metric_header(ts: &[Token]) -> Option<(&[Token], bool)> {
+    let rest = explicit_create(ts)?;
+    let start = usize::from(k(rest, 0) == "responsive");
+    if k(rest, start) != "dashboard" {
+        return None;
+    }
+    let rest = &rest[start + 1..];
+    if starts_at(rest, 0, &["showing"]) {
+        return Some((&rest[1..], true));
+    }
+    if starts_at(rest, 0, &["with", "metrics"]) {
+        return Some((&rest[2..], true));
+    }
+    if starts_at(rest, 0, &["with"]) && metric_delimiter(&rest[1..]) {
+        return Some((&rest[1..], true));
+    }
+    if rest.is_empty() {
+        return Some((rest, false));
+    }
+    None
+}
 pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut out = Vec::new();
     let mut pending = clauses.into_iter().peekable();
@@ -1191,6 +1323,61 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                     pending.next();
                     continue;
                 }
+            }
+        }
+        // Short inline and list-like dashboard prompts preserve the pairing
+        // of supplied metrics, with a responsive grid derived from card count.
+        if let Some((tail, explicit)) = metric_header(ts) {
+            let mut cards = if tail.is_empty() {
+                Vec::new()
+            } else {
+                metric_pairs(tail, c.line)?
+            };
+            if tail.is_empty() {
+                while let Some(next) = pending.peek() {
+                    if !metric_delimiter(&next.tokens) {
+                        break;
+                    }
+                    match metric_pairs(&next.tokens, next.line) {
+                        Ok(mut values) => {
+                            cards.append(&mut values);
+                            pending.next();
+                        }
+                        Err(e) if explicit => return Err(e),
+                        Err(_) => break,
+                    }
+                }
+            }
+            if explicit || !cards.is_empty() {
+                let mut names = std::collections::BTreeSet::new();
+                if cards.is_empty()
+                    || cards.len() > 12
+                    || cards
+                        .iter()
+                        .any(|(name, _)| !names.insert(name.to_lowercase()))
+                    || out.len() + cards.len() + 1 > super::MAX_CLAUSES
+                {
+                    return Err(bad(
+                        c.line,
+                        "Supply 1–12 distinctly named dashboard metrics with explicit values",
+                    ));
+                }
+                out.push(clause(
+                    c.line,
+                    vec![t("grid columns"), t(&cards.len().min(4).to_string())],
+                ));
+                out.extend(cards.into_iter().map(|(name, value)| {
+                    clause(
+                        c.line,
+                        vec![
+                            t("metric-card"),
+                            literal(&name),
+                            t("value"),
+                            literal(&value),
+                        ],
+                    )
+                }));
+                continue;
             }
         }
         // A responsive dashboard with a declared card count and explicitly

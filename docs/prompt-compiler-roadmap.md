@@ -272,3 +272,27 @@ labels and unsupported tails are rejected. The frozen
 and eight boundary negatives; the R [baseline](../benchmarks/phase-s-baseline.json)
 rejects all 12 valid cases, and S [results](../benchmarks/phase-s-results.json)
 record 12 correct and eight safe rejections.
+
+### T — concise static metric dashboards
+
+A short, everyday instruction can now create a responsive dashboard from
+explicit name/value pairs without the longer named-card construction:
+
+```text
+Create a dashboard showing Orders: 1,250, Revenue: ₹2,500.75, Status: "On track"
+```
+
+Use a colon or equals sign, comma/and separators, or one metric per line after
+a dashboard declaration. Explicit numeric values (including signs, currency,
+percentages and conventional comma grouping) and quoted text are displayed
+literally. One to twelve distinct metric cards are laid out in a responsive grid
+(up to four columns on wide screens, one column in the compact view). Titles
+and values remain paired in each card. Duplicate/missing labels or values,
+unquoted behavioral or external requests and malformed numeric groupings are
+rejected; no API, invented data, persistence or computed metric is implied.
+The frozen [T fixture](../benchmarks/phase-t-concise-dashboard.json) has 12
+valid requests and eight boundary negatives; all 12 were rejected on the
+[baseline](../benchmarks/phase-t-baseline.json), and the implemented
+[results](../benchmarks/phase-t-results.json) report all 12 correct and eight
+safe rejections. The fixture is unchanged: ordered nested node assertions
+match requested fields exactly and ignore only renderer-added metadata.
