@@ -532,9 +532,24 @@ async function test(browser,origin,viewport,mobile,name){
     assert.deepEqual(titled.cards,[["Stock","80"],["Pending","12"],["Status","On track"]]);
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
     assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
-    // Next non-export custom record preview must revoke the download sandbox grant.
+    // Compound everyday page instructions preserve ordered, literal text and reject unsupported tails.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create a page with a heading "Welcome", a subtitle "Read and then begin", and a paragraph "<em>Literal</em> and more."');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Welcome",exact:true}).waitFor({timeout:25000});
+    const compound=await frame.locator("#alpha-root > :first-child").evaluate(el=>Array.from(el.children).map(n=>[n.tagName,n.textContent]));
+    assert.deepEqual(compound,[["H1","Welcome"],["H2","Read and then begin"],["P","<em>Literal</em> and more."]]);
+    assert.equal(await frame.locator("#alpha-root em").count(),0);
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create a page with a heading "Welcome", and send it to an API');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.match(await page.locator("#result-status").innerText(),/unsupported/i);
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // Next non-export custom record preview must revoke the download sandbox grant.
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await frame.getByRole("heading",{name:"book tracker",exact:true}).waitFor({timeout:25000});

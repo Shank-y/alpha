@@ -599,6 +599,123 @@ fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     }
     Ok(None)
 }
+/// Recognize a named content role while preserving the exact following literal.
+fn page_content_role(mut ts: &[Token]) -> Option<(&'static str, &[Token])> {
+    if ["a", "an", "the", "some"].contains(&k(ts, 0).as_str()) {
+        ts = &ts[1..];
+    }
+    let (role, used) = if starts_at(ts, 0, &["main", "heading"]) {
+        ("heading", 2)
+    } else if starts_at(ts, 0, &["smaller", "heading"]) {
+        ("subheading", 2)
+    } else {
+        let role = match k(ts, 0).as_str() {
+            "heading" | "title" | "headline" => "heading",
+            "subtitle" | "subheading" | "sub-heading" => "subheading",
+            "paragraph" | "text" => "paragraph",
+            _ => return None,
+        };
+        (role, 1)
+    };
+    Some((role, super::intent::text_value(&ts[used..])))
+}
+/// Consume complete quoted content lists on explicitly requested pages. This
+/// handles comma/and-separated noun phrases without treating unsupported
+/// action requests as visible text. Non-content instructions following an
+/// explicit connector still use the normal typed planner.
+fn compound_page(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
+    let ts = super::intent::natural_prefix(super::intent::skip_prefix(&c.tokens));
+    let rest = explicit_create(ts).unwrap_or_else(|| {
+        if ["a", "an", "the"].contains(&k(ts, 0).as_str()) {
+            &ts[1..]
+        } else {
+            ts
+        }
+    });
+    let page_len =
+        if starts_at(rest, 0, &["web", "page"]) || starts_at(rest, 0, &["landing", "page"]) {
+            2
+        } else if ["page", "website", "webpage", "site"].contains(&k(rest, 0).as_str()) {
+            1
+        } else {
+            0
+        };
+    let mut remaining =
+        if page_len > 0 && ["with", "containing"].contains(&k(rest, page_len).as_str()) {
+            &rest[page_len + 1..]
+        } else if page_len == 0
+            && ["subtitle", "headline", "sub-heading"].contains(&k(rest, 0).as_str())
+        {
+            rest
+        } else {
+            return Ok(None);
+        };
+    let Some((_, initial)) = page_content_role(remaining) else {
+        return Ok(None);
+    };
+    // Preserve previous free-form, unquoted content constructions.
+    if !initial.first().is_some_and(|v| v.quoted) {
+        return Ok(None);
+    }
+    let mut out = Vec::new();
+    loop {
+        let (role, values) = page_content_role(remaining).ok_or_else(|| {
+            bad(
+                c.line,
+                "Describe each content item as a heading, subtitle, or paragraph",
+            )
+        })?;
+        let value = values
+            .first()
+            .filter(|v| v.quoted && !v.text.trim().is_empty())
+            .ok_or_else(|| {
+                bad(
+                    c.line,
+                    "Supply nonempty quoted text for each page content item",
+                )
+            })?;
+        out.push(clause(c.line, vec![t(role), value.clone()]));
+        remaining = &values[1..];
+        if remaining.is_empty() {
+            break;
+        }
+        if remaining.len() == 1
+            && !remaining[0].quoted
+            && matches!(remaining[0].text.as_str(), "." | "!" | "?")
+        {
+            break;
+        }
+        let mut separated = false;
+        if remaining
+            .first()
+            .is_some_and(|v| !v.quoted && v.text == ",")
+        {
+            remaining = &remaining[1..];
+            separated = true;
+        }
+        if ["and", "then"].contains(&k(remaining, 0).as_str()) {
+            remaining = &remaining[1..];
+            separated = true;
+        }
+        if !separated || remaining.is_empty() {
+            return Err(bad(
+                c.line,
+                "Separate page content or additional instructions explicitly",
+            ));
+        }
+        if page_content_role(remaining).is_none() {
+            if super::intent::command_start(remaining) {
+                out.push(clause(c.line, remaining.to_vec()));
+                break;
+            }
+            return Err(bad(
+                c.line,
+                "Unsupported instruction after the quoted page content",
+            ));
+        }
+    }
+    Ok(Some(out))
+}
 fn local_layout(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     let line = c.line;
     let ts = super::intent::natural_prefix(super::intent::skip_prefix(&c.tokens));
@@ -831,6 +948,9 @@ fn local_layout(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
 fn consume(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     let line = c.line;
     if let Some(pieces) = local_control(c)? {
+        return Ok(Some(pieces));
+    }
+    if let Some(pieces) = compound_page(c)? {
         return Ok(Some(pieces));
     }
     if let Some(pieces) = local_layout(c)? {

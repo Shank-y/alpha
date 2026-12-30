@@ -1184,7 +1184,9 @@ fn prospective_v_compound_page_content() {
         );
         if c["expect_reject"] != true {
             let b = prompt::emit::build(c["prompt"].as_str().unwrap()).unwrap();
-            assert_eq!(b.verification["behavior_count"], 0);
+            assert!(b.editable && !b.interactive);
+            assert!(b.verification.get("behavior_count").is_none());
+            assert!(b.verification["count"].as_u64().unwrap_or(0) >= 3);
         }
     }
 }

@@ -1,0 +1,127 @@
+{
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound_page_content",
+      "id": "V12",
+      "result": "correct"
+    },
+    {
+      "detail": "Unsupported instruction after the quoted page content",
+      "domain": "compound_page_content",
+      "id": "VN01",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply nonempty quoted text for each page content item",
+      "domain": "compound_page_content",
+      "id": "VN02",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply nonempty quoted text for each page content item",
+      "domain": "compound_page_content",
+      "id": "VN03",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Separate page content or additional instructions explicitly",
+      "domain": "compound_page_content",
+      "id": "VN04",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported instruction after the quoted page content",
+      "domain": "compound_page_content",
+      "id": "VN05",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported instruction after the quoted page content",
+      "domain": "compound_page_content",
+      "id": "VN06",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Separate page content or additional instructions explicitly",
+      "domain": "compound_page_content",
+      "id": "VN07",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Separate page content or additional instructions explicitly",
+      "domain": "compound_page_content",
+      "id": "VN08",
+      "result": "safe_rejection"
+    }
+  ],
+  "fixture_sha256": "55dc65e1d1073a9ef8107669a9d04f7828c20cfd792e88ef6ecca7316a91f1c9",
+  "baseline_commit": "f0f5863387569337b64839e8872ab3c15a992606",
+  "note": "All twelve complete actual VM page trees and eight negative boundary cases passed. Each positive also passed build verification as an editable noninteractive page. Authored tests, not arbitrary English or independent evaluation."
+}
