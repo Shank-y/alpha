@@ -1,0 +1,214 @@
+{
+  "source_candidate": "18b9c980251dd6aaae49db36a25b35ac3ff57480",
+  "fixture_commit": "85a3e83fc7d0646ad90efe50f1984c3c6d6c61f8",
+  "fixture_sha256": "b02e781639c2d35aec027640a120964d02428f1ad6b1bbb94b6260650276b1f2",
+  "scope": "authored prospective development diagnostic; not representative of all English prompts",
+  "by_domain": {
+    "content": {
+      "incorrect": 1,
+      "rejected": 3
+    },
+    "forms": {
+      "rejected": 4
+    },
+    "interaction": {
+      "rejected": 4
+    },
+    "math": {
+      "rejected": 4
+    },
+    "records": {
+      "correct": 1,
+      "rejected": 3
+    },
+    "safety_or_ambiguity": {
+      "safe_rejection": 6
+    },
+    "style": {
+      "correct": 1,
+      "rejected": 3
+    }
+  },
+  "cases": [
+    {
+      "detail": "Unknown colour; use a named CSS colour or #RRGGBB",
+      "domain": "style",
+      "id": "X01",
+      "result": "rejected"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "style",
+      "id": "X02",
+      "result": "correct"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Page title My Diary. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "style",
+      "id": "X03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'simple black page with the words Good morning in white.'. Did you mean: landing-page, pricing-comparison, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "style",
+      "id": "X04",
+      "result": "rejected"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "content",
+      "id": "X05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Missing requested view node {\"kind\":\"heading\",\"level\":1,\"text\":\"Our Story\"}",
+      "domain": "content",
+      "id": "X06",
+      "result": "incorrect"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'website called Tea House with an About section saying Fresh tea and a Menu section saying Chai and snacks'. Did you mean: error-handling, feedback-states, hero-section, landing-page? Choose an exact module name.",
+      "domain": "content",
+      "id": "X07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Display three separate cards: Revenue 500, Cost 200 and Profit 300.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "content",
+      "id": "X08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: ask for Name Email and Message. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "forms",
+      "id": "X09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dropdown called City with options Mumbai, Pune, and Delhi. Start with Pune.'. Did you mean: dropdown, error-handling, feedback-states, landing-page? Choose an exact module name.",
+      "domain": "forms",
+      "id": "X10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'checklist with Milk, Bread and Eggs, all unchecked.'. Did you mean: random-image-gallery, breadcrumbs, error-handling, feedback-states? Choose an exact module name.",
+      "domain": "forms",
+      "id": "X11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: search field called Find to filter Apple, Pear and Banana.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "forms",
+      "id": "X12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Specify a bounded numeric expression with explicit operators",
+      "domain": "math",
+      "id": "X13",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Work out (12 + 8) divided by 4.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "math",
+      "id": "X14",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'calculator for the price of 3 things at 19.50 each.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+      "domain": "math",
+      "id": "X15",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Show a simple bar chart for January: 20, February: 35 and March: 25.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "math",
+      "id": "X16",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: local register of books. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "records",
+      "id": "X17",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: and search by Name.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "records",
+      "id": "X18",
+      "result": "rejected"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "X19",
+      "result": "correct"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "records",
+      "id": "X20",
+      "result": "rejected"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "interaction",
+      "id": "X21",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Contact shows Call our shop Start on About.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "interaction",
+      "id": "X22",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: tasks and remove them.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "interaction",
+      "id": "X23",
+      "result": "rejected"
+    },
+    {
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "domain": "interaction",
+      "id": "X24",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported instruction after the quoted page content",
+      "domain": "safety_or_ambiguity",
+      "id": "X25",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'contact form and automatically email all submissions without asking.'. Did you mean: email-format, random-image-gallery, email-verification, error-handling? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "X26",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'local invoice register and connect to any database you can find.'. Did you mean: database, error-handling, feedback-states, invoice? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "X27",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify one colour name or #RRGGBB",
+      "domain": "safety_or_ambiguity",
+      "id": "X28",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply chart labels and values, or explicit label-value pairs",
+      "domain": "safety_or_ambiguity",
+      "id": "X29",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported instruction after the quoted page content",
+      "domain": "safety_or_ambiguity",
+      "id": "X30",
+      "result": "safe_rejection"
+    }
+  ]
+}
