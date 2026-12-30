@@ -550,6 +550,7 @@ async function test(browser,origin,viewport,mobile,name){
     assert.match(await page.locator("#result-status").innerText(),/unsupported/i);
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
     // Next non-export custom record preview must revoke the download sandbox grant.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await frame.getByRole("heading",{name:"book tracker",exact:true}).waitFor({timeout:25000});
