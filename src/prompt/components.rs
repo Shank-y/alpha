@@ -811,6 +811,11 @@ pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
     }
     if components(plan).any(|(_, _, c)| matches!(c, Component::GenericRecords(_))) {
         result.push_str(super::generic_records::HELPERS);
+        for (i, _, c) in components(plan) {
+            if let Component::GenericRecords(spec) = c {
+                result.push_str(&super::generic_records::view_helper(i, spec)?);
+            }
+        }
     }
     if components(plan).any(|(_, _, c)| matches!(c, Component::TextRecords(_))) {
         result.push_str(super::text_records::HELPERS);
@@ -921,7 +926,7 @@ pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Di
             Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.formula{index}first}},{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.formula{index}second}},{{\"kind\":\"status\",\"text\":{function}(state.formula{index}first,state.formula{index}second)}}]}}",q(&format!("formula-{index}-first"))?,q(first)?,q(&event_action(index,"formula-first"))?,q(&format!("formula-{index}-second"))?,q(second)?,q(&event_action(index,"formula-second"))?))
         }
         Component::OrderCalc=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"input\",\"key\":{},\"label\":\"Quantity\",\"action\":{},\"value\":state.order{index}qty}},{{\"kind\":\"input\",\"key\":{},\"label\":\"Unit price\",\"action\":{},\"value\":state.order{index}price}},{{\"kind\":\"status\",\"text\":ORDER_TOTAL(state.order{index}qty,state.order{index}price)}}]}}",q(&format!("order-{index}-qty"))?,q(&event_action(index,"order-qty"))?,q(&format!("order-{index}-price"))?,q(&event_action(index,"order-price"))?)),
-        Component::GenericRecords(spec)=>super::generic_records::expression(index,spec),
+        Component::GenericRecords(_)=>Ok(super::generic_records::expression(index)),
         Component::TextRecords(kind)=>super::text_records::expression(index,*kind),
         Component::Records(kind)=>super::records::expression(index,*kind),
         Component::Sidebar{labels}=>{

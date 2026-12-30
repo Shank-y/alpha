@@ -745,3 +745,31 @@ fn generic_record_declarations_are_typed_and_composable() {
         assert!(prompt::emit::build(input).is_err(), "{input}");
     }
 }
+
+#[test]
+fn generic_record_limit_and_canonical_revision_roundtrip() {
+    use prompt::revision::{resolve, Resolution};
+    let source="Create a local survey register with A (choices Yes or No), B (choices Yes or No), C (choices Yes or No), D (choices Yes or No), E (choices Yes or No) and F (choices Yes or No). Add and remove records.";
+    let Resolution::Ready { prompt } = resolve(source, "Background blue").unwrap() else {
+        panic!("revision did not resolve")
+    };
+    let original = prompt::intent::plan(source).unwrap();
+    let revised = prompt::intent::plan(&prompt).unwrap();
+    assert_eq!(original.elements[0].element, revised.elements[0].element);
+    let built = prompt::emit::build(&prompt).unwrap();
+    let mut app = App::new(built.program).unwrap();
+    for _ in 0..40 {
+        app.dispatch("generic-0-add", Value::Null).unwrap();
+    }
+    let before: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(before["generic0rows"].as_array().unwrap().len(), 40);
+    app.dispatch("generic-0-add", Value::Null).unwrap();
+    let after: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(before["generic0rows"], after["generic0rows"]);
+    assert_eq!(after["generic0message"], "Record limit reached");
+    app.dispatch("generic-0-remove-1", Value::Null).unwrap();
+    app.dispatch("generic-0-add", Value::Null).unwrap();
+    let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(state["generic0rows"].as_array().unwrap().len(), 40);
+    assert_eq!(state["generic0rows"][39]["id"], 41);
+}

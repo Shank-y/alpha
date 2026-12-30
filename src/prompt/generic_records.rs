@@ -531,7 +531,7 @@ Function GENERIC_TOTAL with rows as List,position as Integer,money as Boolean re
     Return RECORD_AMOUNT(total,money)
 
 "#;
-pub fn expression(i: usize, s: &Spec) -> Result<String, Diagnostic> {
+pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
     let mut children = vec![format!(
         "{{\"kind\":\"heading\",\"text\":{}}}",
         q(&s.title)?
@@ -566,11 +566,19 @@ pub fn expression(i: usize, s: &Spec) -> Result<String, Diagnostic> {
         "{{\"kind\":\"status\",\"text\":state.{}}}",
         field(i, "message")
     ));
-    Ok(format!(
-        "{{\"kind\":\"section\",\"children\":[{}]}}",
-        children.join(",")
-    ))
+    let mut result = format!(
+        "Function GENERIC_VIEW_{i} with state as Map returns Map\n    Let children is []\n"
+    );
+    for child in children {
+        result.push_str(&format!("    Set children to append(children,{child})\n"));
+    }
+    result.push_str("    Return {\"kind\":\"section\",\"children\":children}\n\n");
+    Ok(result)
 }
+pub fn expression(i: usize) -> String {
+    format!("GENERIC_VIEW_{i}(state)")
+}
+
 const EMAIL: &str = r"^[A-Za-z0-9_+\-]+(\.[A-Za-z0-9_+\-]+)*@[A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?)+$";
 const WHOLE: &str = r"^[0-9]{1,6}$";
 const MONEY: &str = r"^[0-9]{1,6}(\.[0-9]{1,2})?$";
