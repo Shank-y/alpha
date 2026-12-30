@@ -1017,5 +1017,53 @@ fn prospective_s_date_range() {
         })
         .collect::<Vec<_>>();
     println!("PROSPECTIVE_S_JSON={}", json!({"cases":rows}));
-    assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
+    for row in rows {
+        let c = cases.iter().find(|c| c["id"] == row["id"]).unwrap();
+        let negative = c["expect_reject"] == true;
+        assert_eq!(
+            row["result"],
+            if negative {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        if !negative {
+            let b = prompt::emit::build(c["prompt"].as_str().unwrap())
+                .unwrap_or_else(|e| panic!("{}: {e:?}", c["id"]));
+            assert!(b.verification["behavior_count"].as_u64().unwrap() > 0);
+        }
+    }
+}
+
+#[test]
+fn date_range_invalid_bound_preserves_committed_data() {
+    let b = prompt::emit::build("Create a local visit register with Name and Date (date). Add records and filter by Date date range.").unwrap();
+    let mut app = App::new(b.program).unwrap();
+    for (key, value) in [
+        ("generic-0-draft0", json!("Ada")),
+        ("generic-0-draft1", json!("2028-02-29")),
+        ("generic-0-add", Value::Null),
+    ] {
+        app.dispatch(key, value).unwrap();
+    }
+    let rows: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    app.dispatch("generic-0-rangefrom", json!("2027-02-29"))
+        .unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"status","text":"Invalid date range"})
+    ));
+    assert!(!find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Ada"})
+    ));
+    let after: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(after["generic0rows"], rows["generic0rows"]);
+    app.dispatch("generic-0-rangefrom", json!("")).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Ada"})
+    ));
 }

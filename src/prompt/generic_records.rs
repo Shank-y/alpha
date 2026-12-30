@@ -62,6 +62,7 @@ pub struct Spec {
     pub derived: Option<Derived>,
     count: Option<(usize, String)>,
     filter: Option<usize>,
+    pub(super) range: Option<usize>,
 }
 fn label_ok(s: &str, max: usize) -> bool {
     !s.is_empty()
@@ -136,6 +137,13 @@ impl Spec {
             }))
             .collect::<Vec<_>>()))
     }
+    fn range_labels(&self) -> Option<[String; 2]> {
+        let field = self.fields.get(self.range?)?;
+        Some([
+            format!("From {}", field.label),
+            format!("To {}", field.label),
+        ])
+    }
     pub fn valid(&self) -> bool {
         if !label_ok(&self.title, 80)
             || !(2..=6).contains(&self.fields.len())
@@ -206,6 +214,21 @@ impl Spec {
                 return false;
             }
         }
+        if let Some(n) = self.range {
+            if !matches!(
+                self.fields.get(n).map(|f| &f.kind),
+                Some(Kind::Date | Kind::OptionalDate)
+            ) {
+                return false;
+            }
+            let labels = self.range_labels().unwrap();
+            if labels
+                .iter()
+                .any(|label| self.columns().iter().any(|f| f.eq_ignore_ascii_case(label)))
+            {
+                return false;
+            }
+        }
         self.count.as_ref().is_none_or(|(n, value)| {
             self.count_options(*n)
                 .is_some_and(|opts| opts.contains(&value.as_str()))
@@ -218,7 +241,7 @@ impl Spec {
     pub fn decode(s: &str, line: usize) -> Result<Self, Diagnostic> {
         let bad = || Diagnostic::new(line, "Invalid or noncanonical local record schema");
         let raw: Value = serde_json::from_str(s).map_err(|_| bad())?;
-        if raw.as_object().is_none_or(|o| !(4..=9).contains(&o.len())) {
+        if raw.as_object().is_none_or(|o| !(4..=10).contains(&o.len())) {
             return Err(bad());
         }
         let index = |v: &Value| -> Option<Option<usize>> {
@@ -284,6 +307,11 @@ impl Spec {
             } else {
                 false
             },
+            range: if let Some(v) = raw.get("range") {
+                Some(usize::try_from(v.as_u64().ok_or_else(bad)?).map_err(|_| bad())?)
+            } else {
+                None
+            },
             filter: if let Some(v) = raw.get("filter") {
                 Some(usize::try_from(v.as_u64().ok_or_else(bad)?).map_err(|_| bad())?)
             } else {
@@ -338,6 +366,9 @@ impl Spec {
         }
         if let Some(n) = self.filter {
             value["filter"] = json!(n);
+        }
+        if let Some(n) = self.range {
+            value["range"] = json!(n);
         }
         value.to_string()
     }
@@ -616,6 +647,7 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         derived: None,
         count: None,
         filter: None,
+        range: None,
     };
     let raw_words = c.tokens[tail_idx..]
         .iter()
@@ -776,6 +808,11 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         } else {
             return None;
         }
+        let range_prefix = filter
+            && words.starts_with(&["date".to_string(), "range".to_string(), "for".to_string()]);
+        if range_prefix {
+            words.drain(..3);
+        }
         let (n, len) = match_column(&words, &spec.columns())?;
         words.drain(..len);
         if sort {
@@ -791,6 +828,23 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             continue;
         }
         if filter {
+            let range_suffix = words.starts_with(&["date".to_string(), "range".to_string()]);
+            if range_prefix || range_suffix {
+                if range_prefix && range_suffix {
+                    return None;
+                }
+                if range_suffix {
+                    words.drain(..2);
+                }
+                if !matches!(
+                    spec.fields.get(n).map(|f| &f.kind),
+                    Some(Kind::Date | Kind::OptionalDate)
+                ) || spec.range.replace(n).is_some()
+                {
+                    return None;
+                }
+                continue;
+            }
             spec.count_options(n)?;
             if spec.filter.replace(n).is_some() {
                 return None;
@@ -867,6 +921,10 @@ pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
     if s.filter.is_some() {
         v.push((field(i, "filter"), json!("")));
     }
+    if s.range.is_some() {
+        v.push((field(i, "rangefrom"), json!("")));
+        v.push((field(i, "rangeto"), json!("")));
+    }
     v.extend(
         s.fields
             .iter()
@@ -896,6 +954,44 @@ Function GENERIC_DATE_OK with value as Text returns Boolean
         If (year modulo 400 is 0) or (year modulo 4 is 0 and year modulo 100 is not 0)
             Set limit to 29
     Return day is at most limit
+
+Function GENERIC_DATE_NUMBER with value as Text returns Integer
+    Return integer(replace(value,"-",""))
+
+Function GENERIC_RANGE_OK with lo as Text,hi as Text returns Boolean
+    If lo is not "" and not GENERIC_DATE_OK(lo)
+        Return false
+    If hi is not "" and not GENERIC_DATE_OK(hi)
+        Return false
+    If lo is "" or hi is ""
+        Return true
+    Return GENERIC_DATE_NUMBER(lo) is at most GENERIC_DATE_NUMBER(hi)
+
+Function GENERIC_RANGE_STATUS with lo as Text,hi as Text returns Text
+    If not GENERIC_RANGE_OK(lo,hi)
+        Return "Invalid date range"
+    If lo is "" and hi is ""
+        Return "Date range: all dates"
+    Return "Date range applied"
+
+Function GENERIC_RANGE_ROWS with rows as List,position as Integer,lo as Text,hi as Text returns List
+    If not GENERIC_RANGE_OK(lo,hi)
+        Return []
+    If lo is "" and hi is ""
+        Return rows
+    Let low_num is 0
+    Let high_num is 99991231
+    If lo is not ""
+        Set low_num to GENERIC_DATE_NUMBER(lo)
+    If hi is not ""
+        Set high_num to GENERIC_DATE_NUMBER(hi)
+    Let result is []
+    For each item in rows
+        If item.values[position] is not ""
+            Let value is GENERIC_DATE_NUMBER(item.values[position])
+            If value is at least low_num and value is at most high_num
+                Set result to append(result,item)
+    Return result
 
 Function GENERIC_FILTER with rows as List,position as Integer,choice as Text returns List
     If choice is ""
@@ -1048,6 +1144,23 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
         )
     } else {
         "display_rows".to_string()
+    };
+    let visible_rows = if let Some(n) = s.range {
+        for (suffix, label) in ["rangefrom", "rangeto"]
+            .into_iter()
+            .zip(s.range_labels().unwrap())
+        {
+            let k = q(&key(i, suffix))?;
+            children.push(format!("{{\"kind\":\"input\",\"key\":{k},\"label\":{},\"input_type\":\"date\",\"action\":{k},\"value\":state.{}}}",q(&label)?,field(i,suffix)));
+        }
+        let lo = field(i, "rangefrom");
+        let hi = field(i, "rangeto");
+        children.push(format!(
+            "{{\"kind\":\"status\",\"text\":GENERIC_RANGE_STATUS(state.{lo},state.{hi})}}"
+        ));
+        format!("GENERIC_RANGE_ROWS({visible_rows},{n},state.{lo},state.{hi})")
+    } else {
+        visible_rows
     };
     let ordered = if let Some((n, _)) = s.sort {
         let kind = match s.column_kind(n).expect("valid sort column") {
@@ -1202,6 +1315,14 @@ pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> 
             format!("Set state.{} to event.value", field(i, "filter")),
         ));
     }
+    if s.range.is_some() {
+        for suffix in ["rangefrom", "rangeto"] {
+            out.push((
+                key(i, suffix),
+                format!("Set state.{} to event.value", field(i, suffix)),
+            ));
+        }
+    }
     let reset = |indent: &str| clear.join(&format!("\n{indent}"));
     out.push((key(i,"edit"),format!("For each item in state.{rows}\n                If item.id is event.value\n                    {}\n                    Set state.{msg} to \"Editing\"",restore.join("\n                    "))));
     out.push((
@@ -1310,6 +1431,7 @@ pub fn verify(
             + usize::from(s.total.is_some())
             + usize::from(s.count.is_some())
             + usize::from(s.filter.is_some())
+            + if s.range.is_some() { 3 } else { 0 }
             + usize::from(s.sort.is_some())
             + if s.export { 2 } else { 0 }
     {
@@ -1438,6 +1560,42 @@ pub fn verify(
     } else {
         ""
     };
+    let (lo, hi, range_ok) = if let Some(labels) = s.range_labels() {
+        let lo = state[field(i, "rangefrom")].as_str().ok_or_else(fail)?;
+        let hi = state[field(i, "rangeto")].as_str().ok_or_else(fail)?;
+        for (label, value) in labels.iter().zip([lo, hi]) {
+            if children[p]["kind"] != "input"
+                || children[p]["input_type"] != "date"
+                || children[p]["label"] != *label
+                || children[p]["value"] != value
+            {
+                return Err(fail());
+            }
+            p += 1;
+        }
+        let valid_bound = |v: &str| {
+            v.is_empty()
+                || (v.len() == 10
+                    && !v.starts_with("0000")
+                    && chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d")
+                        .is_ok_and(|d| d.format("%Y-%m-%d").to_string() == v))
+        };
+        let ok = valid_bound(lo) && valid_bound(hi) && (lo.is_empty() || hi.is_empty() || lo <= hi);
+        let status = if !ok {
+            "Invalid date range"
+        } else if lo.is_empty() && hi.is_empty() {
+            "Date range: all dates"
+        } else {
+            "Date range applied"
+        };
+        if children[p]["kind"] != "status" || children[p]["text"] != status {
+            return Err(fail());
+        }
+        p += 1;
+        (lo, hi, ok)
+    } else {
+        ("", "", true)
+    };
     let table = &children[p];
     let headers = table["children"][0]["children"][0]["children"]
         .as_array()
@@ -1455,6 +1613,17 @@ pub fn verify(
         .filter(|r| {
             s.filter.is_none_or(|n| {
                 filter_value.is_empty() || r["values"][n].as_str() == Some(filter_value)
+            })
+        })
+        .filter(|r| {
+            s.range.is_none_or(|n| {
+                range_ok
+                    && ((lo.is_empty() && hi.is_empty())
+                        || r["values"][n].as_str().is_some_and(|v| {
+                            !v.is_empty()
+                                && (lo.is_empty() || v >= lo)
+                                && (hi.is_empty() || v <= hi)
+                        }))
             })
         })
         .filter(|r| {

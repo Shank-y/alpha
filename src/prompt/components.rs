@@ -1588,6 +1588,20 @@ pub fn verify_behavior(
                     }
                     compare(&app, &expected, line)?;
                 }
+                if spec.range.is_some() {
+                    for (suffix, value) in [
+                        ("rangefrom", "2027-01-02"),
+                        ("rangeto", "2027-01-01"),
+                        ("rangefrom", "2027-01-01"),
+                        ("rangeto", "2027-01-03"),
+                        ("rangefrom", ""),
+                        ("rangeto", ""),
+                    ] {
+                        app.dispatch(&key(i, suffix), json!(value))?;
+                        expected[field(i, suffix)] = json!(value);
+                        compare(&app, &expected, line)?;
+                    }
+                }
                 app.dispatch(&key(i, "remove-1"), Value::Null)?;
                 expected[field(i, "rows")].as_array_mut().unwrap().remove(0);
                 expected[field(i, "message")] = json!("Removed");

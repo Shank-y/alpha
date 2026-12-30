@@ -467,6 +467,41 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByRole("cell",{name:"Jo",exact:true}).waitFor();
     await frame.getByRole("cell",{name:"Kim",exact:true}).waitFor();
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // Inclusive Gregorian date range: blank optional records appear only when both bounds are empty.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local visit register with Name, Visit (optional date) and State (choices Open or Closed). Add, edit and remove records, filter by Visit date range, filter by State and export CSV.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"visit register",exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.getByLabel("From Visit",{exact:true}).getAttribute("type"),"date");
+    assert.equal(await frame.getByLabel("To Visit",{exact:true}).getAttribute("type"),"date");
+    for(const [name,date,state] of [["Ada","2028-02-29","Open"],["Ben","2028-02-28","Closed"],["Cara","","Open"]]){
+      await frame.getByLabel("Name",{exact:true}).fill(name);
+      await frame.getByLabel("Visit",{exact:true}).fill(date);
+      await frame.getByLabel("State",{exact:true}).selectOption(state);
+      await frame.getByRole("button",{name:"Add",exact:true}).click();
+      await frame.getByRole("cell",{name,exact:true}).waitFor();
+    }
+    await frame.getByLabel("From Visit",{exact:true}).fill("2028-02-29");
+    await frame.getByLabel("To Visit",{exact:true}).fill("2028-02-29");
+    await frame.getByRole("cell",{name:"Ben",exact:true}).waitFor({state:"detached"});
+    await frame.getByRole("cell",{name:"Cara",exact:true}).waitFor({state:"detached"});
+    await frame.getByRole("cell",{name:"Ada",exact:true}).waitFor();
+    await frame.getByLabel("Filter by State",{exact:true}).selectOption("Closed");
+    await frame.getByRole("cell",{name:"Ada",exact:true}).waitFor({state:"detached"});
+    await frame.getByLabel("Filter by State",{exact:true}).selectOption("");
+    await frame.getByRole("cell",{name:"Ada",exact:true}).waitFor();
+    const rangeDownload=page.waitForEvent("download");
+    await frame.getByRole("button",{name:"Export CSV",exact:true}).click();
+    const rangeCsv=await rangeDownload;
+    assert.equal(fs.readFileSync(await rangeCsv.path(),"utf8"),'"Name","Visit","State"\r\n"Ada","2028-02-29","Open"\r\n"Ben","2028-02-28","Closed"\r\n"Cara","","Open"\r\n');
+    await frame.getByLabel("From Visit",{exact:true}).fill("2028-03-01");
+    await frame.getByText("Invalid date range",{exact:true}).waitFor();
+    await frame.getByRole("cell",{name:"Ada",exact:true}).waitFor({state:"detached"});
+    await frame.getByLabel("From Visit",{exact:true}).fill("");
+    await frame.getByLabel("To Visit",{exact:true}).fill("");
+    for(const name of ["Ada","Ben","Cara"])await frame.getByRole("cell",{name,exact:true}).waitFor();
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Next non-export custom record preview must revoke the download sandbox grant.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

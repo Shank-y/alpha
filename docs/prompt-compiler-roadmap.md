@@ -245,3 +245,30 @@ multi-event valid cases and eight boundary negatives. Q
 [baseline](../benchmarks/phase-r-baseline.json) rejects all 12 valid requests;
 R [results](../benchmarks/phase-r-results.json) record all 12 correct and
 eight safe rejections.
+
+### S — inclusive date-range filters
+
+A local record app can expose a date range for one declared date or optional
+date field. This composes with exact choice/checkbox filtering and named search,
+without changing the underlying committed rows.
+
+```text
+Create a local appointment register with Name, Visit (optional date) and
+Confirmed (checkbox). Add and edit records, filter by Visit date range,
+filter by Confirmed and search by Name.
+```
+
+The equivalent phrasing `filter by date range for Visit` is also supported.
+The From and To controls are native date inputs, both bounds inclusive and
+independently optional. When a bound is active, blank record dates are excluded;
+with both bounds empty, all rows (including optional blank dates) are included.
+Invalid Gregorian or reversed bounds show an explicit Invalid date range
+status with no matching rows, not a deletion or silently widened query. Clearing
+both restores the original records. Totals, counts and explicit CSV export
+continue to cover all committed records; sorting and search operate on the
+visible subset. Unknown/non-date fields, duplicate ranges, colliding control
+labels and unsupported tails are rejected. The frozen
+[S fixture](../benchmarks/phase-s-date-range.json) contains 12 valid scenarios
+and eight boundary negatives; the R [baseline](../benchmarks/phase-s-baseline.json)
+rejects all 12 valid cases, and S [results](../benchmarks/phase-s-results.json)
+record 12 correct and eight safe rejections.
