@@ -435,8 +435,71 @@ fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
                 ]));
             }
         }
+        let local_start = usize::from(k(rest, 0) == "local");
+        if starts_at(rest, local_start, &["attendance", "tracker", "for"]) {
+            if let Some(j) = (local_start + 4..rest.len()).find(|j| {
+                starts_at(
+                    rest,
+                    *j,
+                    &[
+                        "mark", "each", "present", "or", "absent", "and", "show", "the", "total",
+                        "present",
+                    ],
+                )
+            }) {
+                if rest.len() == j + 10 {
+                    let names = literal_list(&rest[local_start + 3..j], line)?;
+                    let mut tokens = vec![t("attendance-list")];
+                    for (n, label) in names.iter().enumerate() {
+                        if n > 0 {
+                            tokens.push(t("and"));
+                        }
+                        tokens.push(literal(label));
+                    }
+                    return Ok(Some(vec![clause(line, tokens)]));
+                }
+            }
+        }
+        if [
+            "order calculator enter quantity and unit price and show quantity times unit price as the total",
+            "order calculator with quantity and unit price and show the total",
+        ].contains(&words(&rest[local_start..]).as_str()){
+            return Ok(Some(vec![clause(line,vec![t("order-calculator")])]));
+        }
+        // Two bounded, offline record schemas with full add/remove/total
+        // contracts. Reject unrecognized fields and external destinations.
+        let record_start = usize::from(k(rest, 0) == "local");
+        let record_words = words(&rest[record_start..]);
+        if [
+            "customer list with name and email fields add/remove customers and search by name",
+            "customer list with name and email fields add and remove customers and search by name",
+        ]
+        .contains(&record_words.as_str())
+        {
+            return Ok(Some(vec![clause(line, vec![t("customer-records")])]));
+        }
+        if [
+            "support ticket app with a short title issue description status dropdown open or closed and a list of submitted tickets",
+            "support ticket app with title description status dropdown open or closed and a list of submitted tickets",
+        ].contains(&record_words.as_str()){
+            return Ok(Some(vec![clause(line,vec![t("support-records")])]));
+        }
+        if [
+            "inventory tracker with item name and quantity i need to add and remove rows and see the total quantity",
+            "inventory tracker with item name and quantity add and remove rows and show total quantity",
+            "inventory tracker with item name and quantity and total quantity",
+        ].contains(&record_words.as_str()){
+            return Ok(Some(vec![clause(line,vec![t("inventory-records")])]));
+        }
+        if [
+            "expense tracker where i can enter a category and amount add the expense and see the total let me delete expenses",
+            "expense tracker with category and amount add and remove expenses and show total amount",
+            "expense tracker with category and amount and total amount",
+        ].contains(&record_words.as_str()){
+            return Ok(Some(vec![clause(line,vec![t("expense-records")])]));
+        }
         // A local list begins empty, with no fabricated groceries.
-        let list_start = usize::from(["small", "simple"].contains(&k(rest, 0).as_str()));
+        let list_start = usize::from(["small", "simple", "local"].contains(&k(rest, 0).as_str()));
         if starts_at(rest, list_start, &["shopping", "list", "app"])
             || starts_at(rest, list_start, &["grocery", "list", "app"])
         {

@@ -39,6 +39,12 @@ pub enum Component {
     Sidebar {
         labels: Vec<String>,
     },
+    Records(super::records::Kind),
+    TextRecords(super::text_records::Kind),
+    Attendance {
+        names: Vec<String>,
+    },
+    OrderCalc,
     Goal {
         name: String,
         initial: i64,
@@ -121,7 +127,9 @@ pub fn starts(tokens: &[Token]) -> bool {
     let ts = strip(tokens);
     match key(ts, 0).as_str() {
         "navigation" | "timer" | "form" | "dropdown" | "drop-down" | "echo-input"
-        | "email-form" | "shopping-list" | "goal-counter" | "sidebar-menu" => true,
+        | "email-form" | "shopping-list" | "goal-counter" | "sidebar-menu"
+        | "inventory-records" | "expense-records" | "attendance-list" | "order-calculator"
+        | "customer-records" | "support-records" => true,
         "search" => key(ts, 1) == "box",
         "contact" => key(ts, 1) == "form",
         _ => false,
@@ -219,6 +227,23 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
                 initial,
             }
         }
+        "attendance-list" => {
+            let names = blocks::entries(strip(&ts[1..]), line)?;
+            distinct(&names, 24, line)?;
+            if names.iter().any(|n| n.contains("://")) {
+                return Err(bad(line, "Attendance requires literal local names"));
+            }
+            Component::Attendance { names }
+        }
+        "order-calculator" if ts.len() == 1 => Component::OrderCalc,
+        "customer-records" if ts.len() == 1 => {
+            Component::TextRecords(super::text_records::Kind::Customer)
+        }
+        "support-records" if ts.len() == 1 => {
+            Component::TextRecords(super::text_records::Kind::Support)
+        }
+        "inventory-records" if ts.len() == 1 => Component::Records(super::records::Kind::Inventory),
+        "expense-records" if ts.len() == 1 => Component::Records(super::records::Kind::Expense),
         "sidebar-menu" => {
             let labels = blocks::entries(strip(&ts[1..]), line)?;
             distinct(&labels, 12, line)?;
@@ -548,6 +573,10 @@ impl Component {
                 }
             }
             Self::Shopping => "shopping-list".into(),
+            Self::Records(kind) => kind.canonical().into(),
+            Self::TextRecords(kind) => kind.canonical().into(),
+            Self::Attendance { names } => format!("attendance-list {}", list(names)),
+            Self::OrderCalc => "order-calculator".into(),
             Self::Sidebar { labels } => format!("sidebar-menu {}", list(labels)),
             Self::Goal {
                 name,
@@ -657,6 +686,25 @@ pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
             Component::Timer { .. } => {
                 state.insert(timer_state(i), json!(0));
             }
+            Component::Attendance { names } => {
+                for n in 0..names.len() {
+                    state.insert(format!("attendance{i}field{n}"), json!(false));
+                }
+            }
+            Component::OrderCalc => {
+                state.insert(format!("order{i}qty"), json!(""));
+                state.insert(format!("order{i}price"), json!(""));
+            }
+            Component::TextRecords(kind) => {
+                for (key, value) in super::text_records::initial(i, *kind) {
+                    state.insert(key, value);
+                }
+            }
+            Component::Records(_) => {
+                for (key, value) in super::records::initial(i) {
+                    state.insert(key, value);
+                }
+            }
             Component::Sidebar { labels } => {
                 state.insert(format!("sidebar{i}selected"), json!(labels[0]));
             }
@@ -718,6 +766,34 @@ pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
 "#,
         );
     }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::TextRecords(_))) {
+        result.push_str(super::text_records::HELPERS);
+    }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::Attendance { .. })) {
+        result.push_str(
+            r#"Function PRESENT_COUNT with values as List returns Text
+    Let count is 0
+    For each value in values
+        If value
+            Set count to count plus 1
+    Return text(count)
+
+"#,
+        );
+    }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::OrderCalc)) {
+        result.push_str(r#"Function ORDER_TOTAL with qty as Text, price as Text returns Text
+    If length(regex_find("^[0-9]{1,6}$",trim(qty))) is 0 or length(regex_find("^[0-9]{1,6}(\\.[0-9]{1,2})?$",trim(price))) is 0
+        Return "Enter valid quantity and unit price"
+    Let cents is integer(decimal_op("mul",trim(price),"100",0))
+    Let value is integer(trim(qty)) times cents
+    Return "Total: " plus RECORD_AMOUNT(value,true)
+
+"#);
+    }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::Records(_) | Component::OrderCalc)) {
+        result.push_str(super::records::HELPERS);
+    }
     if components(plan).any(|(_, _, c)| matches!(c, Component::Goal { .. })) {
         result.push_str("Function GOAL_STATUS with value as Integer, threshold as Integer, message as Text returns Text\n    If value is at least threshold\n        Return message\n    Return \"\"\n\n");
     }
@@ -752,6 +828,18 @@ pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Di
             )?;
             Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"status\",\"text\":{} plus text(state.{})}},{timer}]}}",q(&format!("{name}: "))?,timer_state(index)))
         }
+        Component::Attendance{names}=>{
+            let mut children=Vec::new();
+            for (n,label) in names.iter().enumerate(){
+                children.push(format!("{{\"kind\":\"checkbox\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.attendance{index}field{n}}}",q(&format!("attendance-{index}-{n}"))?,q(label)?,q(&event_action(index,&format!("attendance-{n}")))?));
+            }
+            let values=(0..names.len()).map(|n|format!("state.attendance{index}field{n}")).collect::<Vec<_>>().join(",");
+            children.push(format!("{{\"kind\":\"status\",\"text\":\"Present: \" plus PRESENT_COUNT([{values}])}}"));
+            Ok(format!("{{\"kind\":\"section\",\"children\":[{}]}}",children.join(",")))
+        }
+        Component::OrderCalc=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"input\",\"key\":{},\"label\":\"Quantity\",\"action\":{},\"value\":state.order{index}qty}},{{\"kind\":\"input\",\"key\":{},\"label\":\"Unit price\",\"action\":{},\"value\":state.order{index}price}},{{\"kind\":\"status\",\"text\":ORDER_TOTAL(state.order{index}qty,state.order{index}price)}}]}}",q(&format!("order-{index}-qty"))?,q(&event_action(index,"order-qty"))?,q(&format!("order-{index}-price"))?,q(&event_action(index,"order-price"))?)),
+        Component::TextRecords(kind)=>super::text_records::expression(index,*kind),
+        Component::Records(kind)=>super::records::expression(index,*kind),
         Component::Sidebar{labels}=>{
             let buttons=labels.iter().enumerate().map(|(n,label)|json!({"kind":"button","key":format!("sidebar-{index}-{n}"),"label":label,"action":event_action(index,"sidebar"),"payload":label})).collect::<Vec<_>>();
             Ok(format!("{{\"kind\":\"row\",\"style\":{{\"gap\":12,\"direction\":\"row\",\"compact\":{{\"direction\":\"column\"}}}},\"children\":[{{\"kind\":\"column\",\"children\":{}}},{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":state.sidebar{index}selected}}]}}]}}",emit::literal(&json!(buttons))?))
@@ -798,6 +886,15 @@ pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
             Component::Navigation{..}=>cases.push(case("route","Set state.route to event.value\n            Set state.route_params to event.params")?),
             Component::Search{..}=>cases.push(case(&event_action(i,"search"),&format!("Set state.{} to event.value",search_state(i)))?),
             Component::Timer{seconds,..}=>cases.push(case(&event_action(i,"tick"),&format!("Set state.{0} to state.{0} plus {seconds}",timer_state(i)))?),
+            Component::Attendance{names}=>{
+                for n in 0..names.len(){cases.push(case(&event_action(i,&format!("attendance-{n}")),&format!("Set state.attendance{i}field{n} to event.value"))?);}
+            }
+            Component::OrderCalc=>{
+                cases.push(case(&event_action(i,"order-qty"),&format!("Set state.order{i}qty to event.value"))?);
+                cases.push(case(&event_action(i,"order-price"),&format!("Set state.order{i}price to event.value"))?);
+            }
+            Component::TextRecords(kind)=>{for (action,body) in super::text_records::actions(i,*kind)?{cases.push(case(&action,&body)?);}}
+            Component::Records(kind)=>{for (action,body) in super::records::actions(i,*kind)?{cases.push(case(&action,&body)?);}}
             Component::Sidebar{..}=>cases.push(case(&event_action(i,"sidebar"),&format!("Set state.sidebar{i}selected to event.value"))?),
             Component::Goal{..}=>cases.push(case(&event_action(i,"goal"),&format!("Set state.goal{i}value to state.goal{i}value plus 1"))?),
             Component::Shopping=>{
@@ -923,6 +1020,45 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                     return Err(fail());
                 }
             }
+            Component::Attendance { names } => {
+                let children = view["children"].as_array().ok_or_else(fail)?;
+                if view["kind"] != "section" || children.len() != names.len() + 1 {
+                    return Err(fail());
+                }
+                let mut count = 0;
+                for (n, label) in names.iter().enumerate() {
+                    let value = state[format!("attendance{i}field{n}")]
+                        .as_bool()
+                        .ok_or_else(fail)?;
+                    count += usize::from(value);
+                    if children[n]["kind"] != "checkbox"
+                        || children[n]["label"] != *label
+                        || children[n]["value"] != json!(value)
+                    {
+                        return Err(fail());
+                    }
+                }
+                if children[names.len()]["text"] != format!("Present: {count}") {
+                    return Err(fail());
+                }
+            }
+            Component::OrderCalc => {
+                let qty = state[format!("order{i}qty")].as_str().ok_or_else(fail)?;
+                let price = state[format!("order{i}price")].as_str().ok_or_else(fail)?;
+                let expected = super::records::order_total(qty, price);
+                if view["children"][0]["label"] != "Quantity"
+                    || view["children"][0]["value"] != qty
+                    || view["children"][1]["label"] != "Unit price"
+                    || view["children"][1]["value"] != price
+                    || view["children"][2]["text"] != expected
+                {
+                    return Err(fail());
+                }
+            }
+            Component::TextRecords(kind) => {
+                super::text_records::verify(i, *kind, state, view, line)?
+            }
+            Component::Records(kind) => super::records::verify(i, *kind, state, view, line)?,
             Component::Sidebar { labels } => {
                 let buttons = view["children"][0]["children"]
                     .as_array()
@@ -1114,6 +1250,117 @@ pub fn verify_behavior(
                     compare(&app, &expected, line)?;
                 }
                 "Timer tick advances elapsed seconds"
+            }
+            Component::Attendance { names } => {
+                for n in 0..names.len() {
+                    app.dispatch(&format!("attendance-{i}-{n}"), json!(true))?;
+                    expected[format!("attendance{i}field{n}")] = json!(true);
+                    compare(&app, &expected, line)?;
+                }
+                app.dispatch(&format!("attendance-{i}-0"), json!(false))?;
+                expected[format!("attendance{i}field0")] = json!(false);
+                compare(&app, &expected, line)?;
+                "Attendance toggles independent people and recomputes total present"
+            }
+            Component::OrderCalc => {
+                for (suffix, value) in [
+                    ("qty", "4"),
+                    ("price", "12.5"),
+                    ("qty", "3"),
+                    ("price", "0.01"),
+                    ("qty", "bad"),
+                ] {
+                    app.dispatch(&format!("order-{i}-{suffix}"), json!(value))?;
+                    expected[format!("order{i}{suffix}")] = json!(value);
+                    compare(&app, &expected, line)?;
+                }
+                "Order total uses exact integer quantity and cent-priced input"
+            }
+            Component::TextRecords(kind) => {
+                let (_, _, _, support) = kind.schema();
+                use super::text_records::{field, key};
+                let samples = if support {
+                    [("Login", "Can't sign in"), ("Report", "Missing total")]
+                } else {
+                    [("Ada", "ada@example.org"), ("Ben", "ben@example.org")]
+                };
+                for (n, (first, second)) in samples.iter().enumerate() {
+                    app.dispatch(&key(i, "first"), json!(first))?;
+                    expected[field(i, "first")] = json!(first);
+                    compare(&app, &expected, line)?;
+                    app.dispatch(&key(i, "second"), json!(second))?;
+                    expected[field(i, "second")] = json!(second);
+                    compare(&app, &expected, line)?;
+                    if support {
+                        let status = if n == 0 { "Open" } else { "Closed" };
+                        app.dispatch(&key(i, "status"), json!(status))?;
+                        expected[field(i, "status")] = json!(status);
+                        compare(&app, &expected, line)?;
+                    }
+                    app.dispatch(&key(i, "add"), Value::Null)?;
+                    let status = expected[field(i, "status")].clone();
+                    expected[field(i, "rows")]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(json!({"id":n+1,"first":first,"second":second,"status":status}));
+                    expected[field(i, "first")] = json!("");
+                    expected[field(i, "second")] = json!("");
+                    expected[field(i, "next")] = json!(n + 2);
+                    expected[field(i, "message")] = json!("Added");
+                    compare(&app, &expected, line)?;
+                }
+                if !support {
+                    app.dispatch(&key(i, "query"), json!("ada"))?;
+                    expected[field(i, "query")] = json!("ada");
+                    compare(&app, &expected, line)?;
+                    app.dispatch(&key(i, "query"), json!(""))?;
+                    expected[field(i, "query")] = json!("");
+                    compare(&app, &expected, line)?;
+                }
+                app.dispatch(&key(i, "remove-1"), Value::Null)?;
+                expected[field(i, "rows")].as_array_mut().unwrap().remove(0);
+                expected[field(i, "message")] = json!("Removed");
+                compare(&app, &expected, line)?;
+                "Local text records commit provided fields, filter or select status, and remove only the selected record"
+            }
+            Component::Records(kind) => {
+                let (_, _, _, _, money) = kind.schema();
+                use super::records::{field, key};
+                app.dispatch(&key(i, "add"), Value::Null)?;
+                expected[field(i, "message")] = json!("Enter a record name");
+                compare(&app, &expected, line)?;
+                let samples = if money {
+                    [("Transport", "12.50", 1250), ("Labour", "7.25", 725)]
+                } else {
+                    [("Rice", "3", 3), ("Potato", "4", 4)]
+                };
+                let mut total = 0;
+                for (n, (label, num, amount)) in samples.iter().enumerate() {
+                    app.dispatch(&key(i, "label"), json!(label))?;
+                    expected[field(i, "label")] = json!(label);
+                    compare(&app, &expected, line)?;
+                    app.dispatch(&key(i, "num"), json!(num))?;
+                    expected[field(i, "num")] = json!(num);
+                    compare(&app, &expected, line)?;
+                    app.dispatch(&key(i, "add"), Value::Null)?;
+                    expected[field(i, "label")] = json!("");
+                    expected[field(i, "num")] = json!("");
+                    expected[field(i, "rows")]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(json!({"id":n+1,"label":label,"amount":amount}));
+                    total += amount;
+                    expected[field(i, "total")] = json!(total);
+                    expected[field(i, "next")] = json!(n + 2);
+                    expected[field(i, "message")] = json!("Added");
+                    compare(&app, &expected, line)?;
+                }
+                app.dispatch(&key(i, "remove-1"), Value::Null)?;
+                expected[field(i, "rows")].as_array_mut().unwrap().remove(0);
+                expected[field(i, "total")] = json!(samples[1].2);
+                expected[field(i, "message")] = json!("Removed");
+                compare(&app, &expected, line)?;
+                "Local record collection inserts/removes exact rows and reconciles integer or cent totals"
             }
             Component::Sidebar { labels } => {
                 for (n, label) in labels.iter().enumerate() {

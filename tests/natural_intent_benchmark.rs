@@ -476,3 +476,80 @@ fn new_compositions_verify_thresholds_routes_and_validation() {
         &json!({"kind":"heading","text":"Store."})
     ));
 }
+
+#[test]
+fn prospective_j_apps() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-j-app-scenarios.json")).unwrap();
+    let mut rows = Vec::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!("PROSPECTIVE_J_JSON={}", json!({"cases":rows}));
+    assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
+}
+
+#[test]
+fn local_record_apps_reject_invalid_data_and_preserve_other_records() {
+    let code = prompt::emit::source("expense-records; customer-records; support-records").unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("records-0-label", json!("Transport")).unwrap();
+    for invalid in ["-1", "1.234", "bad"] {
+        app.dispatch("records-0-num", json!(invalid)).unwrap();
+        app.dispatch("records-0-add", Value::Null).unwrap();
+        assert!(find(
+            &app.response()["view"],
+            &json!({"text":"Total amount: 0"})
+        ));
+        assert!(!find(
+            &app.response()["view"],
+            &json!({"kind":"text","text":"Transport"})
+        ));
+    }
+    app.dispatch("records-0-num", json!("0.10")).unwrap();
+    app.dispatch("records-0-add", Value::Null).unwrap();
+    app.dispatch("records-0-label", json!("Labour")).unwrap();
+    app.dispatch("records-0-num", json!("0.20")).unwrap();
+    app.dispatch("records-0-add", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Total amount: 0.3"})
+    ));
+    app.dispatch("textrecords-1-first", json!("Customer A"))
+        .unwrap();
+    app.dispatch("textrecords-1-second", json!("invalid@@mail.test"))
+        .unwrap();
+    app.dispatch("textrecords-1-add", Value::Null).unwrap();
+    assert!(!find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Customer A"})
+    ));
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Enter a valid email format"})
+    ));
+    app.dispatch("textrecords-1-second", json!("a@example.org"))
+        .unwrap();
+    app.dispatch("textrecords-1-add", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Customer A"})
+    ));
+    assert!(app
+        .dispatch("textrecords-2-status", json!("Invented"))
+        .is_err());
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"select","label":"Status","value":"Open"})
+    ));
+    app.dispatch("records-0-remove-1", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Total amount: 0.2"})
+    ));
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Customer A"})
+    ));
+}

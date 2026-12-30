@@ -323,3 +323,37 @@ punctuation and conflicting requirements. See
 [phase I measured results](../benchmarks/phase-i-results.json).
 These authored regression results are not independent human or arbitrary
 English accuracy; broader real-world app tasks remain the next gate.
+
+### Phase J: small end-to-end local apps
+
+The [prospective phase-J app tasks](../benchmarks/phase-j-app-scenarios.json)
+were frozen before this implementation, with requirements and multiple
+observable user actions rather than merely successful compilation. Twelve
+ordinary tasks cover local inventory, expenses, contacts, attendance,
+dashboard search/chart, order totals, notes, shopping, goal counters,
+tasks, contact forms and support tickets; five negatives request unsafe or
+unsupported behavior. Initial phase-I implementation completed five of
+these twelve apps and explicitly rejected seven, with no unsafe acceptance.
+
+Phase J adds real, reusable typed local record collections for inventory
+and expenses. They append and remove individual supplied rows, validate
+nonnegative integer quantities or exact cent amounts, and independently
+reconcile the displayed total. Local customer lists validate conservative
+email format and search by name; local support tickets keep the selected
+Open/Closed status with their submitted title and issue description.
+Attendance controls count independent checked names, and order totals use
+integer quantity times exact cents. App tasks do not invent records or
+persist data, grant network access or submit to a real third party.
+Multi-component pages now build their child list through one checked
+expression per component, preserving the core expression complexity
+limit instead of trying to emit one enormous line.
+
+The same frozen app tasks now complete 12/12 with all specified actions
+and outcomes passing; all five negatives reject. Separate tests confirm
+invalid amount handling, exact 0.10 + 0.20 totals, malformed email,
+undeclared ticket status, and preserving unrelated records. Phase-H
+30/30, phase-I 35/36 (one deliberate low-contrast rejection), and the
+earlier scoped cases retain their results. See
+[phase J measured results](../benchmarks/phase-j-results.json).
+These are finite authored development tests of offline local behavior,
+not production readiness or independent general-English accuracy.

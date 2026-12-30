@@ -153,11 +153,19 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
             style["compact"]["padding"] = value.clone();
         }
     }
+    // Compose one component per bounded expression. The entire view used
+    // to be one huge line and valid multi-widget pages could exceed the
+    // core parser's 256-node-per-expression limit. Keep that safety limit;
+    // build the list through actual checked append operations instead.
+    let mut view_body = String::from("    Let children is []\n");
+    for node in nodes {
+        view_body.push_str(&format!("    Set children to append(children,{node})\n"));
+    }
     let view = format!(
-        "{{\"kind\":\"column\",\"style\":{},\"children\":[{}]}}",
-        literal(&style)?,
-        nodes.join(",")
+        "{{\"kind\":\"column\",\"style\":{},\"children\":children}}",
+        literal(&style)?
     );
+    view_body.push_str(&format!("    Return {view}\n"));
     let init = literal(&super::components::initial(plan, links.initial())?)?;
     let update = super::interactive::update_source(plan, &links)?;
     let helper = if plan.elements.iter().any(|e| {
@@ -171,7 +179,7 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
         ""
     };
     let composite_helpers = super::components::helpers(plan)?;
-    Ok(format!("Program {}\n\n{helper}{composite_helpers}Function APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n    Return {view}\n",quote(&title)?))
+    Ok(format!("Program {}\n\n{helper}{composite_helpers}Function APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n{view_body}",quote(&title)?))
 }
 /// A single checked program with the evidence actually obtained. Only a
 /// custom page has requirement-by-requirement verification; module behavior

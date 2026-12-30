@@ -281,6 +281,8 @@ pub mod verification;
 pub mod blocks;
 pub mod math;
 mod prose;
+mod records;
+mod text_records;
 
 /// Composite local navigation, search, timer and form components.
 pub mod components;
