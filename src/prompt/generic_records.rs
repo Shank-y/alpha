@@ -22,6 +22,8 @@ pub struct Spec {
     pub fields: Vec<Field>,
     pub search: Option<usize>,
     pub total: Option<usize>,
+    pub sort: Option<(usize, bool)>,
+    pub export: bool,
 }
 fn label_ok(s: &str, max: usize) -> bool {
     !s.is_empty()
@@ -38,11 +40,14 @@ impl Spec {
         }
         let mut seen = BTreeSet::new();
         if !self.fields.iter().all(|f| {
+            let reserved = [
+                "add", "edit", "remove", "save", "cancel", "search", "action",
+            ]
+            .contains(&f.label.to_lowercase().as_str())
+                || (self.sort.is_some() && f.label.eq_ignore_ascii_case("Sort"))
+                || (self.export && f.label.eq_ignore_ascii_case("Export CSV"));
             label_ok(&f.label, 48)
-                && ![
-                    "add", "edit", "remove", "save", "cancel", "search", "action",
-                ]
-                .contains(&f.label.to_lowercase().as_str())
+                && !reserved
                 && seen.insert(f.label.to_lowercase())
                 && match &f.kind {
                     Kind::Choices(opts) => {
@@ -60,7 +65,8 @@ impl Spec {
         }) {
             return false;
         }
-        self.search.is_none_or(|n| n < self.fields.len())
+        self.sort.is_none_or(|(n, _)| n < self.fields.len())
+            && self.search.is_none_or(|n| n < self.fields.len())
             && self.total.is_none_or(|n| {
                 self.fields
                     .get(n)
@@ -70,7 +76,7 @@ impl Spec {
     pub fn decode(s: &str, line: usize) -> Result<Self, Diagnostic> {
         let bad = || Diagnostic::new(line, "Invalid or noncanonical local record schema");
         let raw: Value = serde_json::from_str(s).map_err(|_| bad())?;
-        if raw.as_object().is_none_or(|o| o.len() != 4) {
+        if raw.as_object().is_none_or(|o| !(4..=6).contains(&o.len())) {
             return Err(bad());
         }
         let index = |v: &Value| -> Option<Option<usize>> {
@@ -114,6 +120,23 @@ impl Spec {
             fields,
             search: index(raw.get("search").ok_or_else(bad)?).ok_or_else(bad)?,
             total: index(raw.get("total").ok_or_else(bad)?).ok_or_else(bad)?,
+            sort: if let Some(v) = raw.get("sort") {
+                let arr = v.as_array().ok_or_else(bad)?;
+                if arr.len() != 2 {
+                    return Err(bad());
+                }
+                Some((
+                    usize::try_from(arr[0].as_u64().ok_or_else(bad)?).map_err(|_| bad())?,
+                    arr[1].as_bool().ok_or_else(bad)?,
+                ))
+            } else {
+                None
+            },
+            export: if let Some(v) = raw.get("export") {
+                v.as_bool().ok_or_else(bad)?
+            } else {
+                false
+            },
         };
         if !v.valid() || v.canonical() != s {
             return Err(bad());
@@ -122,8 +145,15 @@ impl Spec {
     }
     pub fn canonical(&self) -> String {
         let fields=self.fields.iter().map(|f|json!({"label":f.label,"kind":match &f.kind{Kind::Text=>json!("text"),Kind::Email=>json!("email"),Kind::Whole=>json!("whole"),Kind::Money=>json!("money"),Kind::Choices(opts)=>json!({"choices":opts})}})).collect::<Vec<_>>();
-        json!({"title":self.title,"fields":fields,"search":self.search,"total":self.total})
-            .to_string()
+        let mut value =
+            json!({"title":self.title,"fields":fields,"search":self.search,"total":self.total});
+        if let Some((n, desc)) = self.sort {
+            value["sort"] = json!([n, desc]);
+        }
+        if self.export {
+            value["export"] = json!(true);
+        }
+        value.to_string()
     }
 }
 // Only a narrowly declared named record collection, not a general instruction classifier.
@@ -293,8 +323,7 @@ pub fn parse(c: &Clause) -> Option<Clause> {
     if c.tokens.get(pos)?.key() == "fields" {
         pos += 1;
     }
-    for n in pos..c.tokens.len() {
-        let t = &c.tokens[n];
+    for (n, t) in c.tokens.iter().enumerate().skip(pos) {
         if t.quoted {
             if depth != 0 || !label_ok(&t.text, 48) {
                 return None;
@@ -304,20 +333,26 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             continue;
         }
         let key = t.key();
+        let new_operation = c.tokens.get(n + 1).is_some_and(|next| {
+            !next.quoted
+                && ((key == "sort" && next.key() == "by")
+                    || ((key == "export" || key == "download") && next.key() == "csv"))
+        });
         if depth == 0
-            && [
-                "let",
-                "allow",
-                "add",
-                "edit",
-                "remove",
-                "delete",
-                "search",
-                "show",
-                "display",
-                "calculate",
-            ]
-            .contains(&key.as_str())
+            && (new_operation
+                || [
+                    "let",
+                    "allow",
+                    "add",
+                    "edit",
+                    "remove",
+                    "delete",
+                    "search",
+                    "show",
+                    "display",
+                    "calculate",
+                ]
+                .contains(&key.as_str()))
         {
             tail_idx = Some(n);
             break;
@@ -362,6 +397,8 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         fields: fs,
         search: None,
         total: None,
+        sort: None,
+        export: false,
     };
     let mut words = c.tokens[tail_idx..]
         .iter()
@@ -410,9 +447,23 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             }
             continue;
         }
+        if words.starts_with(&["export".to_string(), "csv".to_string()])
+            || words.starts_with(&["download".to_string(), "csv".to_string()])
+        {
+            if spec.export {
+                return None;
+            }
+            spec.export = true;
+            words.drain(..2);
+            if words.first().is_some_and(|w| w == "button") {
+                words.remove(0);
+            }
+            continue;
+        }
+        let sort = words.starts_with(&["sort".to_string(), "by".to_string()]);
         let search = words.starts_with(&["search".to_string(), "by".to_string()]);
         let total = matches!(words[0].as_str(), "show" | "display" | "calculate");
-        if search {
+        if search || sort {
             words.drain(..2);
         } else if total {
             words.remove(0);
@@ -450,6 +501,18 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             })
             .max_by_key(|(_, len)| *len)?;
         words.drain(..len);
+        if sort {
+            let desc = match words.first()?.as_str() {
+                "ascending" => false,
+                "descending" => true,
+                _ => return None,
+            };
+            words.remove(0);
+            if spec.sort.replace((n, desc)).is_some() {
+                return None;
+            }
+            continue;
+        }
         let slot = if search {
             &mut spec.search
         } else {
@@ -494,6 +557,14 @@ pub(super) fn default(f: &Field) -> String {
         _ => String::new(),
     }
 }
+pub(super) fn sort_options(s: &Spec) -> Option<[String; 3]> {
+    let (n, _) = s.sort?;
+    Some([
+        "Insertion".into(),
+        format!("{} ascending", s.fields[n].label),
+        format!("{} descending", s.fields[n].label),
+    ])
+}
 pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
     let mut v = vec![
         (field(i, "rows"), json!([])),
@@ -502,6 +573,12 @@ pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
         (field(i, "query"), json!("")),
         (field(i, "message"), json!("Enter a record")),
     ];
+    if let Some((_, desc)) = s.sort {
+        v.push((
+            field(i, "sort"),
+            json!(sort_options(s).unwrap()[if desc { 2 } else { 1 }]),
+        ));
+    }
     v.extend(
         s.fields
             .iter()
@@ -530,6 +607,60 @@ Function GENERIC_TOTAL with rows as List,position as Integer,money as Boolean re
             Set total to total plus integer(item.values[position])
     Return RECORD_AMOUNT(total,money)
 
+Function GENERIC_SORT_KEY with item as Map,position as Integer,kind as Text returns Any
+    If kind is "money"
+        Return integer(decimal_op("mul",item.values[position],"100",0))
+    If kind is "whole"
+        Return integer(item.values[position])
+    Return lowercase(item.values[position])
+
+Function GENERIC_ORDER with rows as List,position as Integer,kind as Text,mode as Text,descending as Text returns List
+    If mode is "Insertion"
+        Return rows
+    Let keys is []
+    For each item in rows
+        Let k is GENERIC_SORT_KEY(item,position,kind)
+        If not contains(keys,k)
+            Set keys to append(keys,k)
+    Set keys to sort(keys)
+    If mode is descending
+        Set keys to reverse(keys)
+    Let result is []
+    For each k in keys
+        For each item in rows
+            If GENERIC_SORT_KEY(item,position,kind) is k
+                Set result to append(result,item)
+    Return result
+
+Function GENERIC_CSV_CELL with value as Text returns Text
+    If contains(["=","+","-","@","＝","＋","－","＠"],slice(value,0,1))
+        Set value to "'" plus value
+    Return "\"" plus replace(value,"\"","\"\"") plus "\""
+
+Function GENERIC_CSV_ROW with values as List returns Text
+    Let result is ""
+    Let separator is ""
+    For each value in values
+        Set result to result plus separator plus GENERIC_CSV_CELL(value)
+        Set separator to ","
+    Return result plus "\r\n"
+
+Function GENERIC_CSV with rows as List,labels as List returns Text
+    Let result is GENERIC_CSV_ROW(labels)
+    For each row in rows
+        Set result to result plus GENERIC_CSV_ROW(row.values)
+    Return result
+
+Function GENERIC_EXPORT_OK with csv as Text returns Boolean
+    If length(csv) is above 16000
+        Return false
+    Return length(regex_find("\\x00",csv)) is 0
+
+Function GENERIC_EXPORT_STATUS with csv as Text returns Text
+    If GENERIC_EXPORT_OK(csv)
+        Return "Export includes all committed records in insertion order"
+    Return "CSV exceeds the safe export limit or contains an unsupported character"
+
 "#;
 pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
     let mut children = vec![format!(
@@ -552,8 +683,28 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
         let k = q(&key(i, "query"))?;
         children.push(format!("{{\"kind\":\"input\",\"key\":{k},\"label\":\"Search\",\"input_type\":\"search\",\"action\":{k},\"value\":state.{}}}",field(i,"query")));
     }
+    if let Some(opts) = sort_options(s) {
+        let k = q(&key(i, "sort"))?;
+        children.push(format!("{{\"kind\":\"select\",\"key\":{k},\"label\":\"Sort\",\"action\":{k},\"value\":state.{},\"options\":{}}}",field(i,"sort"),emit::literal(&json!(opts.iter().map(|o|json!({"label":o,"value":o})).collect::<Vec<_>>()))?));
+    }
+    let ordered = if let Some((n, _)) = s.sort {
+        let kind = match s.fields[n].kind {
+            Kind::Money => "money",
+            Kind::Whole => "whole",
+            _ => "text",
+        };
+        format!(
+            "GENERIC_ORDER(state.{},{n},{},state.{},{})",
+            field(i, "rows"),
+            q(kind)?,
+            field(i, "sort"),
+            q(&sort_options(s).unwrap()[2])?
+        )
+    } else {
+        format!("state.{}", field(i, "rows"))
+    };
     let header = json!({"kind":"table_head","children":[{"kind":"table_row","children":s.fields.iter().map(|f|f.label.as_str()).chain(["Action"]).map(|l|json!({"kind":"table_header","children":[{"kind":"text","text":l}]})).collect::<Vec<_>>()}]});
-    children.push(format!("{{\"kind\":\"table\",\"children\":[{},{{\"kind\":\"table_body\",\"children\":GENERIC_ROWS(state.{},{},{},{},state.{},{})}}]}}",emit::literal(&header)?,field(i,"rows"),q(&format!("generic-{i}-"))?,q(&key(i,"remove"))?,q(&key(i,"edit"))?,field(i,"query"),s.search.unwrap_or(0)));
+    children.push(format!("{{\"kind\":\"table\",\"children\":[{},{{\"kind\":\"table_body\",\"children\":GENERIC_ROWS({ordered},{},{},{},state.{},{})}}]}}",emit::literal(&header)?,q(&format!("generic-{i}-"))?,q(&key(i,"remove"))?,q(&key(i,"edit"))?,field(i,"query"),s.search.unwrap_or(0)));
     if let Some(n) = s.total {
         children.push(format!(
             "{{\"kind\":\"status\",\"text\":{} plus GENERIC_TOTAL(state.{},{n},{})}}",
@@ -571,6 +722,16 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
     );
     for child in children {
         result.push_str(&format!("    Set children to append(children,{child})\n"));
+    }
+    if s.export {
+        let labels = s.fields.iter().map(|f| f.label.clone()).collect::<Vec<_>>();
+        result.push_str(&format!(
+            "    Let csv is GENERIC_CSV(state.{},{})\n",
+            field(i, "rows"),
+            emit::literal(&json!(labels))?
+        ));
+        result.push_str(&format!("    If GENERIC_EXPORT_OK(csv)\n        Set children to append(children,{{\"kind\":\"local-download\",\"key\":{},\"label\":\"Export CSV\",\"filename\":\"records.csv\",\"content\":csv}})\n    Else\n        Set children to append(children,{{\"kind\":\"status\",\"text\":\"Export CSV unavailable\"}})\n",q(&key(i,"export"))?));
+        result.push_str("    Set children to append(children,{\"kind\":\"status\",\"text\":GENERIC_EXPORT_STATUS(csv)})\n");
     }
     result.push_str("    Return {\"kind\":\"section\",\"children\":children}\n\n");
     Ok(result)
@@ -631,6 +792,12 @@ pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> 
             format!("Set state.{} to event.value", field(i, "query")),
         ));
     }
+    if s.sort.is_some() {
+        out.push((
+            key(i, "sort"),
+            format!("Set state.{} to event.value", field(i, "sort")),
+        ));
+    }
     let reset = |indent: &str| clear.join(&format!("\n{indent}"));
     out.push((key(i,"edit"),format!("For each item in state.{rows}\n                If item.id is event.value\n                    {}\n                    Set state.{msg} to \"Editing\"",restore.join("\n                    "))));
     out.push((
@@ -689,7 +856,12 @@ pub fn verify(
     };
     let children = view["children"].as_array().ok_or_else(fail)?;
     if children.len()
-        != s.fields.len() + 5 + usize::from(s.search.is_some()) + usize::from(s.total.is_some())
+        != s.fields.len()
+            + 5
+            + usize::from(s.search.is_some())
+            + usize::from(s.total.is_some())
+            + usize::from(s.sort.is_some())
+            + if s.export { 2 } else { 0 }
     {
         return Err(fail());
     }
@@ -764,6 +936,24 @@ pub fn verify(
     } else if !query.is_empty() {
         return Err(fail());
     }
+    let sort_mode = if let Some(opts) = sort_options(s) {
+        let mode = state[field(i, "sort")].as_str().ok_or_else(fail)?;
+        if !opts.iter().any(|o| o == mode)
+            || children[p]["label"] != "Sort"
+            || children[p]["value"] != mode
+            || children[p]["options"]
+                != json!(opts
+                    .iter()
+                    .map(|o| json!({"label":o,"value":o}))
+                    .collect::<Vec<_>>())
+        {
+            return Err(fail());
+        }
+        p += 1;
+        mode
+    } else {
+        "Insertion"
+    };
     let table = &children[p];
     let headers = table["children"][0]["children"][0]["children"]
         .as_array()
@@ -776,7 +966,7 @@ pub fn verify(
     {
         return Err(fail());
     }
-    let visible = rows
+    let mut visible = rows
         .iter()
         .filter(|r| {
             r["values"][s.search.unwrap_or(0)]
@@ -786,6 +976,25 @@ pub fn verify(
                 .contains(&query.to_lowercase())
         })
         .collect::<Vec<_>>();
+    if let Some((n, _)) = s.sort {
+        if sort_mode != "Insertion" {
+            let desc = sort_mode == sort_options(s).unwrap()[2];
+            visible.sort_by(|a, b| {
+                let a = a["values"][n].as_str().unwrap();
+                let b = b["values"][n].as_str().unwrap();
+                let ord = match s.fields[n].kind {
+                    Kind::Money => cents(a, true).cmp(&cents(b, true)),
+                    Kind::Whole => cents(a, false).cmp(&cents(b, false)),
+                    _ => a.to_lowercase().cmp(&b.to_lowercase()),
+                };
+                if desc {
+                    ord.reverse()
+                } else {
+                    ord
+                }
+            });
+        }
+    }
     let drawn = table["children"][1]["children"]
         .as_array()
         .ok_or_else(fail)?;
@@ -831,7 +1040,64 @@ pub fn verify(
         }
         p += 1;
     }
-    if children.len() != p + 1 || children[p]["text"] != state[field(i, "message")] {
+    if children[p]["text"] != state[field(i, "message")] {
+        return Err(fail());
+    }
+    p += 1;
+    if s.export {
+        let csv_cell = |v: &str| {
+            let prefix = if v.starts_with(['=', '+', '-', '@', '＝', '＋', '－', '＠']) {
+                "'"
+            } else {
+                ""
+            };
+            format!("\"{prefix}{}\"", v.replace('"', "\"\""))
+        };
+        let mut csv = s
+            .fields
+            .iter()
+            .map(|f| csv_cell(&f.label))
+            .collect::<Vec<_>>()
+            .join(",")
+            + "\r\n";
+        for row in rows {
+            csv.push_str(
+                &row["values"]
+                    .as_array()
+                    .ok_or_else(fail)?
+                    .iter()
+                    .map(|v| csv_cell(v.as_str().unwrap()))
+                    .collect::<Vec<_>>()
+                    .join(","),
+            );
+            csv.push_str("\r\n");
+        }
+        let ok = csv.chars().count() <= 16000 && !csv.contains('\0');
+        let text = if ok {
+            "Export includes all committed records in insertion order"
+        } else {
+            "CSV exceeds the safe export limit or contains an unsupported character"
+        };
+        let export = &children[p];
+        if ok {
+            if export["kind"] != "button"
+                || export["local_download"] != true
+                || export["label"] != "Export CSV"
+                || export["filename"] != "records.csv"
+                || export["disabled"] != false
+                || export["content"] != csv
+            {
+                return Err(fail());
+            }
+        } else if export["kind"] != "status" || export["text"] != "Export CSV unavailable" {
+            return Err(fail());
+        }
+        if children[p + 1]["text"] != text {
+            return Err(fail());
+        }
+        p += 2;
+    }
+    if children.len() != p {
         return Err(fail());
     }
     Ok(())

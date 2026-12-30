@@ -788,4 +788,50 @@ fn prospective_n_generic_sort_and_export() {
         })
         .collect::<Vec<_>>();
     println!("PROSPECTIVE_N_JSON={}", json!({"cases":rows}));
+    for row in rows {
+        let c = cases.iter().find(|c| c["id"] == row["id"]).unwrap();
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn generic_csv_size_limit_preserves_rows_and_recovers() {
+    let source="Create a local survey register with A, B, C, D, E and F. Add and remove records and export CSV.";
+    let mut app = App::new(prompt::emit::build(source).unwrap().program).unwrap();
+    let text = "x".repeat(120);
+    for _ in 0..25 {
+        for n in 0..6 {
+            app.dispatch(&format!("generic-0-draft{n}"), json!(text))
+                .unwrap();
+        }
+        app.dispatch("generic-0-add", Value::Null).unwrap();
+    }
+    let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(state["generic0rows"].as_array().unwrap().len(), 25);
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Export CSV unavailable"})
+    ));
+    assert!(!find(
+        &app.response()["view"],
+        &json!({"local_download":true})
+    ));
+    for id in 1..=7 {
+        app.dispatch(&format!("generic-0-remove-{id}"), Value::Null)
+            .unwrap();
+    }
+    let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(state["generic0rows"].as_array().unwrap().len(), 18);
+    assert!(find(
+        &app.response()["view"],
+        &json!({"label":"Export CSV","local_download":true})
+    ));
 }

@@ -128,3 +128,28 @@ records the exact scope. These are authored, bounded tasks—not a claim that ev
 English instruction is supported. Additional regression tests exercise quoted
 labels, independent generic collections, invalid drafts, and the real browser
 preview with typed choices, exact-cent totals, filtering and stable edits.
+
+### N — typed sorting and explicit CSV for user-declared records
+
+Add `sort by <declared field> ascending` or `sort by <declared field> descending`
+to a generic record request to select one sort field and initial direction.
+The runtime offers that field's ascending/descending modes and insertion order.
+Whole numbers and money use numeric comparison (money uses exact cents); text,
+email, and choice labels compare case-insensitively. Equal keys preserve insertion
+order. Filters and sorting do not mutate the collection or change its full total.
+
+An explicitly requested `export CSV` or `download CSV` generates a local
+`records.csv` download button, not an automatic action or storage grant. The
+file includes the declared headers and every committed record in insertion order,
+regardless of the current sort or search filter. Values are quoted, embedded
+quotes doubled, and ASCII/fullwidth spreadsheet formula prefixes neutralized.
+Unsupported NUL characters or an export above the conservative 16,000-character
+limit make the export unavailable with an explanation while retaining all records;
+removing or editing records can restore the export. The browser's download-only
+sandbox grant is present only on explicitly authorized generated previews.
+
+The frozen [N fixture](../benchmarks/phase-n-generic-order-export.json) records 12
+prospective multi-event requests and 8 negative boundary requests. The
+[baseline](../benchmarks/phase-n-baseline.json) rejected all 12 valid requests;
+N [results](../benchmarks/phase-n-results.json) record all 12 correct and 8/8
+negative rejections. This measures the authored scope, not arbitrary English.

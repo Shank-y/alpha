@@ -1,0 +1,135 @@
+{
+  "fixture_sha256": "63697b949dd54d888c10b04f52529cecfabd8a2ef5d50aec7a33409185f8e66c",
+  "scope": "prospective typed generic record order and CSV content checked against actual VM events, not arbitrary English",
+  "baseline_commit": "f9db8d67a9ff6c52aff58c3582c2a9d7ea4a1d26",
+  "baseline_summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_record_order_export",
+      "id": "N12",
+      "result": "correct"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN01",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN02",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN03",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN04",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN05",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN06",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN07",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN08",
+      "result": "safe_rejection"
+    }
+  ]
+}
