@@ -1190,3 +1190,72 @@ fn prospective_v_compound_page_content() {
         }
     }
 }
+
+#[test]
+fn prospective_w_static_page_sections() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-w-static-page-sections.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_W_JSON={}", json!({"cases":rows}));
+    for (c, row) in cases.iter().zip(&rows) {
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        if c["expect_reject"] != true {
+            let b = prompt::emit::build(c["prompt"].as_str().unwrap()).unwrap();
+            assert!(b.editable && !b.interactive);
+            assert!(b.verification.get("behavior_count").is_none());
+            assert!(b.verification["count"].as_u64().unwrap_or(0) >= 3);
+        }
+    }
+}
+
+#[test]
+fn section_content_is_bounded_and_preserved_by_page_revision() {
+    use prompt::revision::{resolve, Resolution};
+    let body = "x".repeat(1024);
+    let source = format!("Create a page called \"Guide\" with sections Intro: \"{body}\", Details: \"Read then act.\"");
+    let before = prompt::intent::plan(&source).unwrap();
+    let Resolution::Ready { prompt } = resolve(&source, "Background blue").unwrap() else {
+        panic!("section page revision should resolve");
+    };
+    let after = prompt::intent::plan(&prompt).unwrap();
+    assert_eq!(
+        before
+            .elements
+            .iter()
+            .map(|e| &e.element)
+            .collect::<Vec<_>>(),
+        after
+            .elements
+            .iter()
+            .map(|e| &e.element)
+            .collect::<Vec<_>>()
+    );
+    let built = prompt::emit::build(&prompt).unwrap();
+    let app = App::new(built.program).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":body})
+    ));
+    assert!(prompt::emit::build(&format!(
+        "Create a page with sections Intro: \"{}\"",
+        "x".repeat(1025)
+    ))
+    .is_err());
+    assert!(prompt::emit::build("content-section \"Empty\" text \"  \"").is_err());
+}

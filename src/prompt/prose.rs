@@ -1240,10 +1240,23 @@ fn metric_delimiter(ts: &[Token]) -> bool {
     ts.iter().any(|t| !t.quoted && t.text.contains([':', '=']))
 }
 fn metric_pairs(ts: &[Token], line: usize) -> Result<Vec<(String, String)>, Diagnostic> {
+    named_pairs(ts, line, false)
+}
+/// Shared bounded label/value syntax. Section bodies require a single quoted
+/// literal; numeric metrics additionally allow explicit unquoted numbers.
+fn named_pairs(
+    ts: &[Token],
+    line: usize,
+    sections: bool,
+) -> Result<Vec<(String, String)>, Diagnostic> {
     let invalid = || {
         bad(
             line,
-            "Supply each metric as Name: number or Name: quoted displayed text",
+            if sections {
+                "Supply each section as Name: quoted paragraph text"
+            } else {
+                "Supply each metric as Name: number or Name: quoted displayed text"
+            },
         )
     };
     let mut groups = Vec::<Vec<Token>>::new();
@@ -1330,20 +1343,69 @@ fn metric_pairs(ts: &[Token], line: usize) -> Result<Vec<(String, String)>, Diag
         }
         let title = phrase(&left);
         let value = phrase(&right);
-        if title.is_empty()
+        if title.trim().is_empty()
             || title.len() > 128
-            || value.is_empty()
-            || value.len() > 256
+            || value.trim().is_empty()
+            || value.len() > if sections { 1024 } else { 256 }
             || title.chars().any(char::is_control)
             || value.chars().any(char::is_control)
             || (!(right.len() == 1 && right[0].quoted)
-                && (right.iter().any(|t| t.quoted) || !number.is_match(&value)))
+                && (sections || right.iter().any(|t| t.quoted) || !number.is_match(&value)))
         {
             return Err(invalid());
         }
         result.push((title, value));
     }
     Ok(result)
+}
+struct SectionPageHeader<'a> {
+    title: Option<String>,
+    tail: &'a [Token],
+}
+/// Recognize only explicit page targets and the "with/containing/showing
+/// sections" marker. An optional named title remains a separate H1.
+fn sectioned_page_header(
+    ts: &[Token],
+    line: usize,
+) -> Result<Option<SectionPageHeader<'_>>, Diagnostic> {
+    let Some(rest) = explicit_create(ts) else {
+        return Ok(None);
+    };
+    let page_len =
+        if starts_at(rest, 0, &["web", "page"]) || starts_at(rest, 0, &["landing", "page"]) {
+            2
+        } else if ["page", "website", "webpage", "site"].contains(&k(rest, 0).as_str()) {
+            1
+        } else {
+            return Ok(None);
+        };
+    let rest = &rest[page_len..];
+    let marker = (0..rest.len()).find(|i| {
+        ["with", "containing", "showing"].contains(&k(rest, *i).as_str())
+            && k(rest, *i + 1) == "sections"
+    });
+    let Some(marker) = marker else {
+        return Ok(None);
+    };
+    let title = if marker == 0 {
+        None
+    } else {
+        if marker < 2 || !["called", "named", "titled"].contains(&k(rest, 0).as_str()) {
+            return Err(bad(
+                line,
+                "Name the page explicitly before declaring its sections",
+            ));
+        }
+        let title = label_one(&rest[1..marker], line)?;
+        if title.trim().is_empty() || title.len() > 128 || title.chars().any(char::is_control) {
+            return Err(bad(line, "Supply a bounded nonempty page title"));
+        }
+        Some(title)
+    };
+    Ok(Some(SectionPageHeader {
+        title,
+        tail: &rest[marker + 2..],
+    }))
 }
 fn metric_header(ts: &[Token]) -> Option<(&[Token], bool)> {
     let rest = explicit_create(ts)?;
@@ -1494,6 +1556,50 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                     continue;
                 }
             }
+        }
+        if let Some(SectionPageHeader { title, tail }) = sectioned_page_header(ts, c.line)? {
+            let mut sections = if tail.is_empty() {
+                Vec::new()
+            } else {
+                named_pairs(tail, c.line, true)?
+            };
+            if tail.is_empty() {
+                while let Some(next) = pending.peek() {
+                    if !metric_delimiter(&next.tokens) {
+                        break;
+                    }
+                    sections.extend(named_pairs(&next.tokens, next.line, true)?);
+                    pending.next();
+                }
+            }
+            let mut names = std::collections::BTreeSet::new();
+            if sections.is_empty()
+                || sections.len() > 12
+                || sections
+                    .iter()
+                    .any(|(name, _)| !names.insert(name.trim().to_lowercase()))
+                || out.len() + sections.len() + usize::from(title.is_some()) > super::MAX_CLAUSES
+            {
+                return Err(bad(
+                    c.line,
+                    "Supply 1–12 distinct named sections with explicit text",
+                ));
+            }
+            if let Some(title) = title {
+                out.push(clause(c.line, vec![t("heading"), literal(&title)]));
+            }
+            out.extend(sections.into_iter().map(|(name, body)| {
+                clause(
+                    c.line,
+                    vec![
+                        t("content-section"),
+                        literal(&name),
+                        t("text"),
+                        literal(&body),
+                    ],
+                )
+            }));
+            continue;
         }
         if let Some((title, tail)) = titled_metric_header(ts, c.line)? {
             let (tail, mut columns) = dashboard_columns(tail, c.line)?;
