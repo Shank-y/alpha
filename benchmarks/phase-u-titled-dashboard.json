@@ -1,0 +1,912 @@
+[
+  {
+    "id": "U01",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard called Sales Overview showing Orders: 20, Revenue: ₹500",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Sales Overview"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Orders"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "20"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Revenue"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "₹500"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U02",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Make a responsive dashboard named \"Warehouse Today\" with metrics Stock: 75, Pending: 12, Dispatched: 8",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Warehouse Today"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Stock"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "75"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Pending"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "12"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Dispatched"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U03",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Build a dashboard titled \"Cash Flow\" showing Incoming: 1000, Outgoing: 850 in 2 columns",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Cash Flow"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Incoming"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "1000"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Outgoing"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "850"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U04",
+    "domain": "titled_metric_dashboards",
+    "prompt": "I want a dashboard called Performance with metrics Visitors: 200 and Conversion: 2.5%",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Performance"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Visitors"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "200"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Conversion"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "2.5%"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U05",
+    "domain": "titled_metric_dashboards",
+    "prompt": "I need a dashboard called \"Daily Summary\" with metrics\nOrders: 18\nReturns: 2\nStock: 80",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Daily Summary"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Orders"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "18"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Returns"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "2"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Stock"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "80"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U06",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard named Pune Operations\nDelivered: 20\nWaiting: 4",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Pune Operations"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Delivered"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "20"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Waiting"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U07",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard titled \"Finance\" showing Revenue: $1,250.50, Fees: $20, Status: \"On track\" in 3 columns",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Finance"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Revenue"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "$1,250.50"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Fees"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "$20"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Status"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "On track"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U08",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Please create a dashboard called Project Pulse showing Done: 10 and Open: 4 in 1 column",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Project Pulse"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Done"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "10"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Open"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U09",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Make a dashboard named \"Weekly KPIs\" showing \"Net Sales\" = 1200, \"Paid Orders\" = 9, Pending = 3",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Weekly KPIs"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Net Sales"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "1200"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Paid Orders"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "9"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Pending"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U10",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Build a responsive dashboard titled \"City Coverage\" with metrics Pune: 17, Mumbai: 24, Delhi: 10, Jaipur: 8 in 2 columns",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "City Coverage"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Pune"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "17"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Mumbai"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "24"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Delhi"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "10"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Jaipur"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U11",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard named \"One metric\" showing Status: \"On track\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "One metric"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "Status"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "On track"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U12",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard called Inventory Overview with metrics A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, I: 9, J: 10, K: 11, L: 12 in 4 columns",
+    "checks": [
+      {
+        "node": {
+          "kind": "section",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Inventory Overview"
+            },
+            {
+              "kind": "column",
+              "children": [
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "A"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "1"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "B"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "2"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "C"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "3"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "D"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "4"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "E"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "5"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "F"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "6"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "G"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "7"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "H"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "8"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "I"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "9"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "J"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "10"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "K"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "11"
+                    }
+                  ]
+                },
+                {
+                  "kind": "section",
+                  "children": [
+                    {
+                      "kind": "heading",
+                      "level": 2,
+                      "text": "L"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "12"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "U13",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard called showing Orders: 12.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "U14",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard named \"Sales\" showing Orders: 12, Orders: 3.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "U15",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard called \"Sales\" showing Orders: 12, Revenue:",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "U16",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard titled \"Sales\" showing Orders: 12 in 0 columns.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "U17",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard called \"Sales\" showing Orders: 12 in 7 columns.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "U18",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard called \"Sales\" showing Orders: fetch API.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "U19",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard called \"Sales\" showing Orders: 12 and upload to cloud.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "U20",
+    "domain": "titled_metric_dashboards",
+    "prompt": "Create a dashboard named \"Sales\" showing Orders: 12 in 2 columns and send email.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

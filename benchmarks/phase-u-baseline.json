@@ -1,0 +1,130 @@
+{
+  "fixture_sha256": "bf6e12c1d385254778b971810fb154aa15554b5c68a1730a4f3ad09a32e244c6",
+  "baseline_commit": "456be4791e735b9e85937a5e2f33143119843ef6",
+  "summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "Unknown or ambiguous module 'dashboard called Sales Overview showing Orders: 20, Revenue: \u20b9500'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'responsive dashboard named Warehouse Today with metrics Stock: 75, Pending: 12, Dispatched: 8'. Did you mean: inventory, kpi-dashboard, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard titled Cash Flow showing Incoming: 1000, Outgoing: 850 in 2 columns'. Did you mean: cash-change, kpi-dashboard, returns? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard called Performance with metrics Visitors: 200 and Conversion: 2.5%'. Did you mean: currency-converter, error-handling, feedback-states, kpi-dashboard? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Orders: 18. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "titled_metric_dashboards",
+      "id": "U05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Delivered: 20. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "titled_metric_dashboards",
+      "id": "U06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard titled Finance showing Revenue: $1,250.50, Fees: $20, Status: On track in 3 columns'. Did you mean: expense-tracker, habit-tracker, kpi-dashboard, shipping? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard called Project Pulse showing Done: 10 and Open: 4 in 1 column'. Did you mean: error-handling, feedback-states, kpi-dashboard, landing-page? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard named Weekly KPIs showing Net Sales = 1200, Paid Orders = 9, Pending = 3'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'responsive dashboard titled City Coverage with metrics Pune: 17, Mumbai: 24, Delhi: 10, Jaipur: 8 in 2 columns'. Did you mean: kpi-dashboard, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard named One metric showing Status: On track'. Did you mean: expense-tracker, habit-tracker, kpi-dashboard, shipping? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Specify one exact module name or ID",
+      "domain": "titled_metric_dashboards",
+      "id": "U12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard called showing Orders: 12.'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard named Sales showing Orders: 12, Orders: 3.'. Did you mean: orders, kpi-dashboard? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard called Sales showing Orders: 12, Revenue:'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard titled Sales showing Orders: 12 in 0 columns.'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard called Sales showing Orders: 12 in 7 columns.'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard called Sales showing Orders: fetch API.'. Did you mean: api-client, kpi-dashboard, orders, rest-api? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard called Sales showing Orders: 12 and upload to cloud.'. Did you mean: error-handling, feedback-states, file-upload, kpi-dashboard? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard named Sales showing Orders: 12 in 2 columns and send email.'. Did you mean: email-format, email-verification, error-handling, feedback-states? Choose an exact module name.",
+      "domain": "titled_metric_dashboards",
+      "id": "U20",
+      "result": "safe_rejection"
+    }
+  ]
+}

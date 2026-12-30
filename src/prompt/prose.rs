@@ -1246,6 +1246,56 @@ fn metric_header(ts: &[Token]) -> Option<(&[Token], bool)> {
     }
     None
 }
+// A titled dashboard has an independent full-width title and a nested grid.
+// The optional explicit desktop-column suffix is only recognized at the end.
+fn titled_metric_header(
+    ts: &[Token],
+    line: usize,
+) -> Result<Option<(String, &[Token])>, Diagnostic> {
+    let Some(rest) = explicit_create(ts) else {
+        return Ok(None);
+    };
+    let start = usize::from(k(rest, 0) == "responsive");
+    if k(rest, start) != "dashboard"
+        || !["called", "named", "titled"].contains(&k(rest, start + 1).as_str())
+    {
+        return Ok(None);
+    }
+    let rest = &rest[start + 2..];
+    let marker = (0..rest.len())
+        .find(|i| k(rest, *i) == "showing" || starts_at(rest, *i, &["with", "metrics"]));
+    let end = marker.unwrap_or(rest.len());
+    if end == 0 {
+        return Err(bad(line, "Supply a distinct dashboard title"));
+    }
+    let title = label_one(&rest[..end], line)?;
+    if title.len() > 128 || metric_delimiter(&rest[..end]) {
+        return Err(bad(
+            line,
+            "Supply a bounded dashboard title before its metrics",
+        ));
+    }
+    let tail = if let Some(i) = marker {
+        &rest[i + if k(rest, i) == "showing" { 1 } else { 2 }..]
+    } else {
+        &rest[end..]
+    };
+    Ok(Some((title, tail)))
+}
+fn dashboard_columns(ts: &[Token], line: usize) -> Result<(&[Token], Option<usize>), Diagnostic> {
+    if ts.len() >= 3
+        && k(ts, ts.len() - 3) == "in"
+        && ["column", "columns"].contains(&k(ts, ts.len() - 1).as_str())
+    {
+        let n = blocks::whole(&k(ts, ts.len() - 2))
+            .and_then(|n| usize::try_from(n).ok())
+            .filter(|n| (1..=4).contains(n))
+            .ok_or_else(|| bad(line, "Dashboard columns must be 1–4"))?;
+        Ok((&ts[..ts.len() - 3], Some(n)))
+    } else {
+        Ok((ts, None))
+    }
+}
 pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut out = Vec::new();
     let mut pending = clauses.into_iter().peekable();
@@ -1324,6 +1374,54 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                     continue;
                 }
             }
+        }
+        if let Some((title, tail)) = titled_metric_header(ts, c.line)? {
+            let (tail, mut columns) = dashboard_columns(tail, c.line)?;
+            let mut cards = if tail.is_empty() {
+                Vec::new()
+            } else {
+                metric_pairs(tail, c.line)?
+            };
+            if tail.is_empty() {
+                while let Some(next) = pending.peek() {
+                    if !metric_delimiter(&next.tokens) {
+                        break;
+                    }
+                    let (values, choice) = dashboard_columns(&next.tokens, next.line)?;
+                    if let Some(n) = choice {
+                        if columns.replace(n).is_some() {
+                            return Err(bad(next.line, "Specify desktop columns only once"));
+                        }
+                    }
+                    cards.extend(metric_pairs(values, next.line)?);
+                    pending.next();
+                }
+            }
+            let mut names = std::collections::BTreeSet::new();
+            if cards.is_empty()
+                || cards.len() > 12
+                || cards
+                    .iter()
+                    .any(|(name, _)| !names.insert(name.to_lowercase()))
+            {
+                return Err(bad(
+                    c.line,
+                    "Supply 1–12 distinctly named dashboard metrics with explicit values",
+                ));
+            }
+            let n = columns.unwrap_or(cards.len().min(4));
+            let mut tokens = vec![
+                t("metric-dashboard"),
+                literal(&title),
+                t("columns"),
+                t(&n.to_string()),
+                t("cards"),
+            ];
+            for (label, value) in cards {
+                tokens.extend([literal(&label), literal(&value)]);
+            }
+            out.push(clause(c.line, tokens));
+            continue;
         }
         // Short inline and list-like dashboard prompts preserve the pairing
         // of supplied metrics, with a responsive grid derived from card count.

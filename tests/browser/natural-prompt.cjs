@@ -514,6 +514,24 @@ async function test(browser,origin,viewport,mobile,name){
     assert.equal(metricGrid.display,"grid");assert.equal(metricGrid.columns,metricGrid.expected);
     assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // Named dashboards keep the full-width title outside an independently responsive card grid.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create a dashboard called "Inventory Today" showing Stock: 80, Pending: 12, Status: "On track" in 2 columns');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Inventory Today",exact:true,level:1}).waitFor({timeout:25000});
+    const titled=await frame.locator("#alpha-root > :first-child > section").evaluate(section=>{
+      const [h,grid]=section.children;
+      return {title:h.textContent,level:h.tagName,outside:h.parentElement===section&&grid.contains(h)===false,
+        columns:getComputedStyle(grid).gridTemplateColumns.split(" ").length,expected:innerWidth<600?1:2,
+        display:getComputedStyle(grid).display,fullWidth:Math.abs(h.getBoundingClientRect().width-grid.getBoundingClientRect().width)<1,
+        cards:Array.from(grid.children).map(c=>[c.querySelector("h2")?.textContent,c.querySelector("p")?.textContent])};
+    });
+    assert.equal(titled.title,"Inventory Today");assert.equal(titled.level,"H1");assert.equal(titled.outside,true);
+    assert.equal(titled.fullWidth,true);assert.equal(titled.display,"grid");assert.equal(titled.columns,titled.expected);
+    assert.deepEqual(titled.cards,[["Stock","80"],["Pending","12"],["Status","On track"]]);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     // Next non-export custom record preview must revoke the download sandbox grant.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

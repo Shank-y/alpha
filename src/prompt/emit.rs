@@ -82,6 +82,7 @@ fn readable_pair(other: &str, preferred: &str) -> String {
 /// height-controlled empty section rather than the normal capped flex gap.
 fn page(plan: &Plan) -> Result<String, Diagnostic> {
     let mut nodes = Vec::new();
+    let mut dashboard_helpers = String::new();
     let mut title = "Alpha page".to_owned();
     let links = super::interactive::link(plan)?;
     for (index, row) in plan.elements.iter().enumerate() {
@@ -108,6 +109,31 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
                     "{{\"kind\":\"text\",\"text\":{}}}",
                     expr.expression(row.line)?
                 ));
+                continue;
+            }
+            Element::Block(block @ super::blocks::Block::MetricDashboard { title: name, .. }) => {
+                if title == "Alpha page" {
+                    title = name.clone();
+                }
+                let node = block.node(row.line)?;
+                let header = literal(&node["children"][0])?;
+                let grid = &node["children"][1];
+                let grid_style = literal(&grid["style"])?;
+                let section_style = literal(&node["style"])?;
+                dashboard_helpers.push_str(&format!(
+                    "Function METRIC_DASHBOARD_{index} returns Map\n    Let cards is []\n"
+                ));
+                for card in grid["children"]
+                    .as_array()
+                    .ok_or_else(|| Diagnostic::new(row.line, "Invalid metric dashboard cards"))?
+                {
+                    dashboard_helpers.push_str(&format!(
+                        "    Set cards to append(cards,{})\n",
+                        literal(card)?
+                    ));
+                }
+                dashboard_helpers.push_str(&format!("    Return {{\"kind\":\"section\",\"style\":{section_style},\"children\":[{header},{{\"kind\":\"column\",\"style\":{grid_style},\"children\":cards}}]}}\n\n"));
+                nodes.push(format!("METRIC_DASHBOARD_{index}()"));
                 continue;
             }
             Element::Block(block) => block.node(row.line)?,
@@ -179,7 +205,7 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
         ""
     };
     let composite_helpers = super::components::helpers(plan)?;
-    Ok(format!("Program {}\n\n{helper}{composite_helpers}Function APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n{view_body}",quote(&title)?))
+    Ok(format!("Program {}\n\n{helper}{composite_helpers}{dashboard_helpers}Function APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n{view_body}",quote(&title)?))
 }
 /// A single checked program with the evidence actually obtained. Only a
 /// custom page has requirement-by-requirement verification; module behavior
