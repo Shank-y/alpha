@@ -143,6 +143,7 @@ async function test(browser,origin,viewport,mobile,name){
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill('Create page; navigation links Home and About; search box Find among Apple and Pineapple and Banana; timer Clock every second; contact form fields Name and Email');
     await page.getByRole("button",{name:"Build app",exact:true}).click();
+    const studioUrl=page.url();
     // Alpha link nodes are internal route buttons, not external anchors.
     await frame.getByRole("button",{name:"About",exact:true}).waitFor();
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
@@ -155,6 +156,8 @@ async function test(browser,origin,viewport,mobile,name){
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
     await frame.getByRole("button",{name:"Home",exact:true}).click();
     await frame.getByRole("heading",{name:"Home",exact:true}).waitFor();
+    assert.equal(page.url(),studioUrl);
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     assert.equal(await frame.getByLabel("Find",{exact:true}).inputValue(),"PINE");
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
     await frame.getByText(/^Clock: [1-9][0-9]*$/).waitFor({timeout:10000});

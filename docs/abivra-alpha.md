@@ -192,7 +192,9 @@ grid layout, table cells, arithmetic output, checkbox and counter transitions.
 
 The next typed capability layer adds:
 - Internal navigation with distinct labels and real registered routes, retaining
-  the other page state on navigation. External URLs are not guessed.
+  the other page state on navigation. External URLs are not guessed. In the
+  sandboxed Studio preview, route controls update checked in-memory state;
+  browser address/history integration is reserved for standalone apps.
 - Search of provided text values or actual current page content, case-insensitive,
   with explicit empty/no-match results. No external dataset is invented.
 - Bounded real timer events (1–60 whole seconds) advancing elapsed seconds.
