@@ -256,6 +256,43 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByText("Total quantity: 0",{exact:true}).waitFor();
     await frame.getByText("Total amount: 12.5",{exact:true}).waitFor();
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // Explicit local CSV export, editing, filtering and spreadsheet-safe quoting.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local expense tracker with category, amount, total, add/remove rows and an Export CSV button.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("button",{name:"Export CSV",exact:true}).waitFor();
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms allow-downloads");
+    const row=async(category,amount)=>{
+      await frame.getByLabel("Category",{exact:true}).fill(category);
+      await frame.getByLabel("Amount",{exact:true}).fill(amount);
+      await frame.getByRole("button",{name:"Add",exact:true}).click();
+      await frame.getByRole("cell",{name:category,exact:true}).waitFor();
+    };
+    await row("=1+1","12.50");
+    await row('Freight "A", B',"7.25");
+    await row("＝1+1","0");
+    await frame.getByText("Total amount: 19.75",{exact:true}).waitFor();
+    await frame.getByRole("button",{name:'Edit Freight "A", B',exact:true}).click();
+    await frame.getByLabel("Amount",{exact:true}).fill("9.75");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("Total amount: 22.25",{exact:true}).waitFor();
+    await frame.getByLabel("Search",{exact:true}).fill("Freight");
+    await frame.getByRole("cell",{name:"=1+1",exact:true}).waitFor({state:"detached"});
+    await frame.getByText("Total amount: 22.25",{exact:true}).waitFor();
+    const pendingCsv=page.waitForEvent("download");
+    await frame.getByRole("button",{name:"Export CSV",exact:true}).click();
+    const csv=await pendingCsv;
+    assert.equal(csv.suggestedFilename(),"expenses.csv");
+    assert.equal(fs.readFileSync(await csv.path(),"utf8"),'Category,Amount\r\n"\'=1+1",12.5\r\n"Freight ""A"", B",9.75\r\n"\'＝1+1",0\r\n');
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // The next ordinary preview must not inherit the CSV download grant.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Background\nRed");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.locator("[data-alpha-ready=true]").waitFor({timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     // Keep the old app open: the rejected build itself must remove it.
     assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

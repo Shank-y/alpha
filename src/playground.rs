@@ -264,10 +264,20 @@ impl Playground {
             } else {
                 (program(format, source)?, None, None, false, false)
             };
-        // Default API/platform policies and storage=false; no grants.
+        // Only a generated prompt with a checked local CSV control gets
+        // the preview's download-only sandbox token. Raw Core previews
+        // retain the original sandbox. No storage or API grants.
+        fn local_download(node: &Json) -> bool {
+            node["local_download"] == true
+                || node["children"]
+                    .as_array()
+                    .is_some_and(|children| children.iter().any(local_download))
+        }
+        let downloads = matches!(format, Format::Prompt)
+            && local_download(&app::App::new(p.clone())?.response()["view"]);
         let html = app::bundle::build(p, runtime, false)?;
         Ok(
-            json!({"html":html,"host_access":false,"storage":false,"generated_source":generated,"verification":verification,"editable":editable,"interactive":interactive}),
+            json!({"html":html,"host_access":false, "storage":false,"local_downloads":downloads,"generated_source":generated,"verification":verification,"editable":editable,"interactive":interactive}),
         )
     }
 }

@@ -357,3 +357,27 @@ earlier scoped cases retain their results. See
 [phase J measured results](../benchmarks/phase-j-results.json).
 These are finite authored development tests of offline local behavior,
 not production readiness or independent general-English accuracy.
+
+### Phase K: local record operations, calculations and explicit export
+
+The [prospective phase-K tasks](../benchmarks/phase-k-local-operations.json)
+were frozen before implementation: 12 valid tasks with observable outcomes
+and six unsafe or ambiguous negatives. The baseline completed 1/12.
+The candidate implements stable-ID record edits with Save/Cancel, validation
+before committing, search and sorting without discarding records, and
+independent running totals. Customer email and ticket status edits retain
+the same validation as additions. Reorder indicators and discounts use
+checked integer/decimal arithmetic; a dashboard card contains its own
+specified value.
+
+An explicitly requested expense CSV export reads the committed local rows
+(including filtered-out records), quotes values, neutralizes leading
+spreadsheet formula markers, and downloads a bounded CSV through a trusted
+user click. Only this verified prompt preview permits local downloads; no
+network, host filesystem, automatic download, or storage grant is added.
+Ordinary previews keep the original sandbox. This is not durable accounting
+storage or a live business integration.
+
+The [measured phase-K results](../benchmarks/phase-k-results.json) show 12/12
+authored valid tasks and six of six negatives safely rejected. These finite
+development fixtures do not establish unrestricted English understanding.

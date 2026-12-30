@@ -29,6 +29,10 @@ pub enum Block {
         description: String,
         price: String,
     },
+    MetricCard {
+        title: String,
+        value: String,
+    },
 }
 fn bad(line: usize, msg: impl Into<String>) -> Diagnostic {
     Diagnostic::new(line, msg)
@@ -121,6 +125,7 @@ pub fn starts(tokens: &[Token]) -> bool {
         "draw",
         "sorted-list",
         "product-card",
+        "metric-card",
         "bar",
         "calculate",
         "calculation",
@@ -419,6 +424,26 @@ fn arithmetic(tokens: &[Token], line: usize) -> Result<Option<Block>, Diagnostic
 }
 pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Vec<Block>>, Diagnostic> {
     let ts = strip(tokens);
+    if key(ts, 0) == "metric-card" {
+        if ts.len() != 4
+            || key(ts, 2) != "value"
+            || !ts[1].quoted
+            || !ts[3].quoted
+            || ts[1].text.is_empty()
+            || ts[1].text.len() > 128
+            || ts[3].text.is_empty()
+            || ts[3].text.len() > 256
+        {
+            return Err(bad(
+                line,
+                "Supply a quoted card title and quoted displayed metric",
+            ));
+        }
+        return Ok(Some(vec![Block::MetricCard {
+            title: ts[1].text.clone(),
+            value: ts[3].text.clone(),
+        }]));
+    }
     if key(ts, 0) == "product-card" {
         if ts.len() != 6
             || key(ts, 2) != "description"
@@ -608,6 +633,9 @@ impl Block {
             ),
             Self::Calculation(calc) => calc.canonical(),
             Self::DecimalCalculation(expr) => expr.canonical(),
+            Self::MetricCard { title, value } => {
+                format!("metric-card {} value {}", quote(title), quote(value))
+            }
             Self::ProductCard {
                 title,
                 description,
@@ -660,6 +688,9 @@ impl Block {
                 let numbers = values.iter().map(|n| *n as f64 / 100.0).collect::<Vec<_>>();
                 Ok(json!({"kind":"chart","label":"Comparison","labels":labels,"values":numbers}))
             }
+            Self::MetricCard { title, value } => Ok(
+                json!({"kind":"section","style":{"border_color":"#CBD5E1","border_width":1,"border_style":"solid","radius":10,"padding":12},"children":[{"kind":"heading","level":2,"text":title},{"kind":"text","text":value}]}),
+            ),
             Self::ProductCard {
                 title,
                 description,

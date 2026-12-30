@@ -173,6 +173,10 @@ Function APP_VIEW with state as Map returns Map
     Return "#;
     for view in [
         r#"{"kind":"raw","text":"<script>"}"#,
+        r#"{"kind":"local-download","key":"csv","label":"Export","filename":"../expenses.csv","content":"a"}"#,
+        r#"{"kind":"local-download","key":"csv","label":"Export","filename":"expenses.html","content":"a"}"#,
+        r#"{"kind":"form","key":"form","label":"Form","action":"go","children":[{"kind":"local-download","key":"csv","label":"Export","filename":"expenses.csv","content":"a"},{"kind":"submit","key":"submit","label":"Submit"}]}"#,
+        r#"{"kind":"column","children":[{"kind":"local-download","key":"csv","label":"Export","filename":"expenses.csv","content":"a"},{"kind":"button","key":"csv","label":"Duplicate","action":"go"}]}"#,
         r#"{"kind":"text","text":"hello","html":"bad"}"#,
         r#"{"kind":"submit","key":"s","label":"Submit"}"#,
         r#"{"kind":"column","children":[{"kind":"button","key":"x","label":"X","action":"x"},{"kind":"button","key":"x","label":"X","action":"x"}]}"#,

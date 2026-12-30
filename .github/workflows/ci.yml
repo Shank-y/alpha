@@ -129,6 +129,7 @@ jobs:
           cargo test --locked --features browser --test natural_intent_benchmark broader_scenarios -- --nocapture
           cargo test --locked --features browser --test natural_intent_benchmark prospective_i_scenarios -- --nocapture
           cargo test --locked --features browser --test natural_intent_benchmark prospective_j_apps -- --nocapture
+          cargo test --locked --features browser --test natural_intent_benchmark prospective_k_operations -- --nocapture
           cargo clippy --locked --all-targets --features browser -- -D warnings
       - name: Build browser Wasm
         run: |

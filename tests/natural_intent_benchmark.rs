@@ -553,3 +553,23 @@ fn local_record_apps_reject_invalid_data_and_preserve_other_records() {
         &json!({"kind":"text","text":"Customer A"})
     ));
 }
+
+#[test]
+fn prospective_k_operations() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-k-local-operations.json")).unwrap();
+    let mut rows = Vec::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!("PROSPECTIVE_K_JSON={}", json!({"cases":rows}));
+    for (case, row) in cases.iter().zip(&rows) {
+        let expected = if case["expect_reject"] == true {
+            "safe_rejection"
+        } else {
+            "correct"
+        };
+        assert_eq!(row["result"], expected, "{}: {}", row["id"], row["detail"]);
+    }
+}

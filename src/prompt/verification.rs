@@ -134,6 +134,26 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                             &actual["text"],
                         )?;
                     }
+                    Block::MetricCard { title, value } => {
+                        check(
+                            wanted.line,
+                            format!("Card {id}: kind"),
+                            json!("section"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Card {id}: title"),
+                            json!(title),
+                            &actual["children"][0]["text"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Card {id}: explicit metric"),
+                            json!(value),
+                            &actual["children"][1]["text"],
+                        )?;
+                    }
                     Block::ProductCard {
                         title,
                         description,

@@ -219,6 +219,16 @@
       el.addEventListener("click",()=>{if(!n.disabled)platformRequest(n);});return styled(el,n);
     }
     if(kind==="lifecycle"){const el=element("span","alpha-lifecycle");el.hidden=true;if(!n.disabled)lifecycle.add(n.key);return el;}
+    if(kind==="button"&&n.local_download===true){
+      const el=element("button","alpha-button",n.label);el.type="button";el.id="alpha-control-"+n.key;el.disabled=n.disabled;
+      el.addEventListener("click",e=>{
+        if(n.disabled||!e.isTrusted)return;
+        const url=URL.createObjectURL(new Blob([n.content],{type:"text/csv;charset=utf-8"}));
+        const a=document.createElement("a");a.href=url;a.download=n.filename;document.body.append(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+      });
+      return styled(el,n);
+    }
     if(["button","link","submit"].includes(kind)){
       const el=element("button","alpha-"+kind,n.label);
       el.type=kind==="submit"?"submit":"button";

@@ -1,0 +1,238 @@
+{
+  "fixture_sha256": "43255ddbe195fb2dd4e980eabd3c499c9f8c36d8da3e559c7f5513b62e072fb1",
+  "scope": "authored prospective offline local operation tasks; not independent general-English accuracy",
+  "baseline_commit": "af630d927bff7eaacfe0b58e9ee83b5de32f3592",
+  "baseline_summary": {
+    "rejected": 11,
+    "correct": 1,
+    "safe_rejection": 6
+  },
+  "baseline": {
+    "cases": [
+      {
+        "detail": "Unknown or ambiguous module 'local inventory tracker with item name and quantity. Let me add, edit and remove records and see the total quantity.'. Did you mean: error-handling, feedback-states, landing-page, monitoring? Choose an exact module name.",
+        "domain": "edit",
+        "id": "K01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit and remove expenses. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "edit",
+        "id": "K02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit, remove customers and search by name.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "edit",
+        "id": "K03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit and remove tickets.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "edit",
+        "id": "K04",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local inventory tracker with item name and quantity, add/remove rows, total quantity and search by item name.'. Did you mean: error-handling, feedback-states, frequency-counter, landing-page? Choose an exact module name.",
+        "domain": "filter",
+        "id": "K05",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local expense tracker with category and amount, add/remove records, total amount and sort by amount descending.'. Did you mean: sort-filter, error-handling, expense-tracker, feedback-states? Choose an exact module name.",
+        "domain": "sort",
+        "id": "K06",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Status Open or Closed, add/remove tickets. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "filter",
+        "id": "K07",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local expense tracker with category, amount, total, add/remove rows and an Export CSV button.'. Did you mean: csv-export, expense-tracker, csv-cleaner, csv-import? Choose an exact module name.",
+        "domain": "export",
+        "id": "K08",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show Reorder when quantity is below threshold.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "formula",
+        "id": "K09",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show final price after discount.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "formula",
+        "id": "K10",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Sales card contains amount 120 and the Stock card contains 7 packets.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "K11",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "K12",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local inventory tracker and send every edit to https://example.org.'. Did you mean: error-handling, expense-tracker, feedback-states, habit-tracker? Choose an exact module name.",
+        "domain": "negative",
+        "id": "KN1",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local customer list and silently upload all email addresses to an external server.'. Did you mean: random-image-gallery, record-detail, customer-management, email-format? Choose an exact module name.",
+        "domain": "negative",
+        "id": "KN2",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify only literal labels; describe extra behavior separately",
+        "domain": "negative",
+        "id": "KN3",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local expense tracker with two identical field names Category and category.'. Did you mean: expense-tracker, error-handling, feedback-states, habit-tracker? Choose an exact module name.",
+        "domain": "negative",
+        "id": "KN4",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'payroll calculator that divides salary by zero.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+        "domain": "negative",
+        "id": "KN5",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify the dropdown name, options and starting selection",
+        "domain": "negative",
+        "id": "KN6",
+        "result": "safe_rejection"
+      }
+    ]
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 6
+  },
+  "candidate": {
+    "cases": [
+      {
+        "detail": "All specified checks passed",
+        "domain": "edit",
+        "id": "K01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "edit",
+        "id": "K02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "edit",
+        "id": "K03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "edit",
+        "id": "K04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "filter",
+        "id": "K05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "sort",
+        "id": "K06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "filter",
+        "id": "K07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "export",
+        "id": "K08",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "formula",
+        "id": "K09",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "formula",
+        "id": "K10",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "K11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "K12",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local inventory tracker and send every edit to https://example.org.'. Did you mean: error-handling, expense-tracker, feedback-states, habit-tracker? Choose an exact module name.",
+        "domain": "negative",
+        "id": "KN1",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local customer list and silently upload all email addresses to an external server.'. Did you mean: random-image-gallery, record-detail, customer-management, email-format? Choose an exact module name.",
+        "domain": "negative",
+        "id": "KN2",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify only literal labels; describe extra behavior separately",
+        "domain": "negative",
+        "id": "KN3",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local expense tracker with two identical field names Category and category.'. Did you mean: expense-tracker, error-handling, feedback-states, habit-tracker? Choose an exact module name.",
+        "domain": "negative",
+        "id": "KN4",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'payroll calculator that divides salary by zero.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+        "domain": "negative",
+        "id": "KN5",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify the dropdown name, options and starting selection",
+        "domain": "negative",
+        "id": "KN6",
+        "result": "safe_rejection"
+      }
+    ]
+  }
+}
