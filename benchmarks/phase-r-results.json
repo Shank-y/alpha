@@ -1,0 +1,135 @@
+{
+  "fixture_sha256": "addcd0809dd1b4d961a5d3de7d573b2838db23f22ee50c056153a722b7d07276",
+  "scope": "Prospective typed exact choice/checkbox filters with actual local VM events, not arbitrary English",
+  "baseline_commit": "28bef65469d854d5623768cae8e485f7ccdafe46",
+  "baseline_summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_typed_filters",
+      "id": "R12",
+      "result": "correct"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_typed_filters",
+      "id": "R13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_typed_filters",
+      "id": "R14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_typed_filters",
+      "id": "R15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_typed_filters",
+      "id": "R16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_typed_filters",
+      "id": "R17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_typed_filters",
+      "id": "R18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_typed_filters",
+      "id": "R19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_typed_filters",
+      "id": "R20",
+      "result": "safe_rejection"
+    }
+  ]
+}

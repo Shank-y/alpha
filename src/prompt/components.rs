@@ -1574,6 +1574,20 @@ pub fn verify_behavior(
                         compare(&app, &expected, line)?;
                     }
                 }
+                if let Some(options) = spec.filter_options() {
+                    for option in options.iter().skip(1).chain(options.iter().take(1)) {
+                        app.dispatch(&key(i, "filter"), json!(option))?;
+                        expected[field(i, "filter")] = json!(option);
+                        compare(&app, &expected, line)?;
+                    }
+                    if app
+                        .dispatch(&key(i, "filter"), json!("__invalid_filter__"))
+                        .is_ok()
+                    {
+                        return Err(bad(line, "Undeclared filter value accepted"));
+                    }
+                    compare(&app, &expected, line)?;
+                }
                 app.dispatch(&key(i, "remove-1"), Value::Null)?;
                 expected[field(i, "rows")].as_array_mut().unwrap().remove(0);
                 expected[field(i, "message")] = json!("Removed");

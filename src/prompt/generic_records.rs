@@ -61,6 +61,7 @@ pub struct Spec {
     pub export: bool,
     pub derived: Option<Derived>,
     count: Option<(usize, String)>,
+    filter: Option<usize>,
 }
 fn label_ok(s: &str, max: usize) -> bool {
     !s.is_empty()
@@ -110,6 +111,30 @@ impl Spec {
             Kind::Choices(opts) => Some(opts.iter().map(String::as_str).collect()),
             _ => None,
         }
+    }
+    fn filter_label(&self) -> Option<String> {
+        Some(format!(
+            "Filter by {}",
+            self.fields.get(self.filter?)?.label
+        ))
+    }
+    pub(super) fn filter_options(&self) -> Option<Vec<String>> {
+        let opts = self.count_options(self.filter?)?;
+        Some(
+            std::iter::once(String::new())
+                .chain(opts.into_iter().map(str::to_owned))
+                .collect(),
+        )
+    }
+    fn filter_nodes(&self) -> Option<Value> {
+        Some(json!(self
+            .filter_options()?
+            .iter()
+            .map(|o| json!({
+                "label": if o.is_empty() { "All values (no filter)" } else { o.as_str() },
+                "value":o
+            }))
+            .collect::<Vec<_>>()))
     }
     pub fn valid(&self) -> bool {
         if !label_ok(&self.title, 80)
@@ -168,6 +193,19 @@ impl Spec {
                 return false;
             }
         }
+        if self.filter.is_some() {
+            let Some(label) = self.filter_label() else {
+                return false;
+            };
+            if self.filter_options().is_none()
+                || self
+                    .columns()
+                    .iter()
+                    .any(|f| f.eq_ignore_ascii_case(&label))
+            {
+                return false;
+            }
+        }
         self.count.as_ref().is_none_or(|(n, value)| {
             self.count_options(*n)
                 .is_some_and(|opts| opts.contains(&value.as_str()))
@@ -180,7 +218,7 @@ impl Spec {
     pub fn decode(s: &str, line: usize) -> Result<Self, Diagnostic> {
         let bad = || Diagnostic::new(line, "Invalid or noncanonical local record schema");
         let raw: Value = serde_json::from_str(s).map_err(|_| bad())?;
-        if raw.as_object().is_none_or(|o| !(4..=8).contains(&o.len())) {
+        if raw.as_object().is_none_or(|o| !(4..=9).contains(&o.len())) {
             return Err(bad());
         }
         let index = |v: &Value| -> Option<Option<usize>> {
@@ -246,6 +284,11 @@ impl Spec {
             } else {
                 false
             },
+            filter: if let Some(v) = raw.get("filter") {
+                Some(usize::try_from(v.as_u64().ok_or_else(bad)?).map_err(|_| bad())?)
+            } else {
+                None
+            },
             count: if let Some(v) = raw.get("count") {
                 let arr = v.as_array().ok_or_else(bad)?;
                 if arr.len() != 2 {
@@ -292,6 +335,9 @@ impl Spec {
         }
         if let Some((n, value_text)) = &self.count {
             value["count"] = json!([n, value_text]);
+        }
+        if let Some(n) = self.filter {
+            value["filter"] = json!(n);
         }
         value.to_string()
     }
@@ -501,7 +547,7 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         let key = t.key();
         let new_operation = c.tokens.get(n + 1).is_some_and(|next| {
             !next.quoted
-                && ((key == "sort" && next.key() == "by")
+                && ((matches!(key.as_str(), "sort" | "filter") && next.key() == "by")
                     || ((key == "export" || key == "download") && next.key() == "csv"))
         });
         if depth == 0
@@ -569,6 +615,7 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         export: false,
         derived: None,
         count: None,
+        filter: None,
     };
     let raw_words = c.tokens[tail_idx..]
         .iter()
@@ -679,8 +726,9 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         }
         let sort = words.starts_with(&["sort".to_string(), "by".to_string()]);
         let search = words.starts_with(&["search".to_string(), "by".to_string()]);
+        let filter = words.starts_with(&["filter".to_string(), "by".to_string()]);
         let total = matches!(words[0].as_str(), "show" | "display" | "calculate");
-        if search || sort {
+        if search || sort || filter {
             words.drain(..2);
         } else if total {
             words.remove(0);
@@ -738,6 +786,13 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             };
             words.remove(0);
             if spec.sort.replace((n, desc)).is_some() {
+                return None;
+            }
+            continue;
+        }
+        if filter {
+            spec.count_options(n)?;
+            if spec.filter.replace(n).is_some() {
                 return None;
             }
             continue;
@@ -809,6 +864,9 @@ pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
             json!(sort_options(s).unwrap()[if desc { 2 } else { 1 }]),
         ));
     }
+    if s.filter.is_some() {
+        v.push((field(i, "filter"), json!("")));
+    }
     v.extend(
         s.fields
             .iter()
@@ -838,6 +896,15 @@ Function GENERIC_DATE_OK with value as Text returns Boolean
         If (year modulo 400 is 0) or (year modulo 4 is 0 and year modulo 100 is not 0)
             Set limit to 29
     Return day is at most limit
+
+Function GENERIC_FILTER with rows as List,position as Integer,choice as Text returns List
+    If choice is ""
+        Return rows
+    Let result is []
+    For each item in rows
+        If item.values[position] is choice
+            Set result to append(result,item)
+    Return result
 
 Function GENERIC_ROWS with rows as List,prefix as Text,remove_action as Text,edit_action as Text,query as Text,search as Integer returns List
     Let result is []
@@ -972,6 +1039,16 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
         let k = q(&key(i, "sort"))?;
         children.push(format!("{{\"kind\":\"select\",\"key\":{k},\"label\":\"Sort\",\"action\":{k},\"value\":state.{},\"options\":{}}}",field(i,"sort"),emit::literal(&json!(opts.iter().map(|o|json!({"label":o,"value":o})).collect::<Vec<_>>()))?));
     }
+    let visible_rows = if let Some(n) = s.filter {
+        let k = q(&key(i, "filter"))?;
+        children.push(format!("{{\"kind\":\"select\",\"key\":{k},\"label\":{},\"action\":{k},\"value\":state.{},\"options\":{}}}",q(&s.filter_label().unwrap())?,field(i,"filter"),emit::literal(&s.filter_nodes().unwrap())?));
+        format!(
+            "GENERIC_FILTER(display_rows,{n},state.{})",
+            field(i, "filter")
+        )
+    } else {
+        "display_rows".to_string()
+    };
     let ordered = if let Some((n, _)) = s.sort {
         let kind = match s.column_kind(n).expect("valid sort column") {
             Kind::Money => "money",
@@ -979,13 +1056,13 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
             _ => "text",
         };
         format!(
-            "GENERIC_ORDER(display_rows,{n},{},state.{},{})",
+            "GENERIC_ORDER({visible_rows},{n},{},state.{},{})",
             q(kind)?,
             field(i, "sort"),
             q(&sort_options(s).unwrap()[2])?
         )
     } else {
-        "display_rows".into()
+        visible_rows
     };
     let header = json!({"kind":"table_head","children":[{"kind":"table_row","children":s.columns().into_iter().chain(["Action"]).map(|l|json!({"kind":"table_header","children":[{"kind":"text","text":l}]})).collect::<Vec<_>>()}]});
     children.push(format!("{{\"kind\":\"table\",\"children\":[{},{{\"kind\":\"table_body\",\"children\":GENERIC_ROWS({ordered},{},{},{},state.{},{})}}]}}",emit::literal(&header)?,q(&format!("generic-{i}-"))?,q(&key(i,"remove"))?,q(&key(i,"edit"))?,field(i,"query"),s.search.unwrap_or(0)));
@@ -1119,6 +1196,12 @@ pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> 
             format!("Set state.{} to event.value", field(i, "sort")),
         ));
     }
+    if s.filter.is_some() {
+        out.push((
+            key(i, "filter"),
+            format!("Set state.{} to event.value", field(i, "filter")),
+        ));
+    }
     let reset = |indent: &str| clear.join(&format!("\n{indent}"));
     out.push((key(i,"edit"),format!("For each item in state.{rows}\n                If item.id is event.value\n                    {}\n                    Set state.{msg} to \"Editing\"",restore.join("\n                    "))));
     out.push((
@@ -1226,6 +1309,7 @@ pub fn verify(
             + usize::from(s.search.is_some())
             + usize::from(s.total.is_some())
             + usize::from(s.count.is_some())
+            + usize::from(s.filter.is_some())
             + usize::from(s.sort.is_some())
             + if s.export { 2 } else { 0 }
     {
@@ -1339,6 +1423,21 @@ pub fn verify(
     } else {
         "Insertion"
     };
+    let filter_value = if let Some(opts) = s.filter_options() {
+        let mode = state[field(i, "filter")].as_str().ok_or_else(fail)?;
+        if !opts.iter().any(|o| o == mode)
+            || children[p]["kind"] != "select"
+            || children[p]["label"] != s.filter_label().unwrap()
+            || children[p]["value"] != mode
+            || children[p]["options"] != s.filter_nodes().unwrap()
+        {
+            return Err(fail());
+        }
+        p += 1;
+        mode
+    } else {
+        ""
+    };
     let table = &children[p];
     let headers = table["children"][0]["children"][0]["children"]
         .as_array()
@@ -1353,6 +1452,11 @@ pub fn verify(
     }
     let mut visible = rows
         .iter()
+        .filter(|r| {
+            s.filter.is_none_or(|n| {
+                filter_value.is_empty() || r["values"][n].as_str() == Some(filter_value)
+            })
+        })
         .filter(|r| {
             r["values"][s.search.unwrap_or(0)]
                 .as_str()

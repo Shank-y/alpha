@@ -222,3 +222,26 @@ contains 12 multi-event valid prompts and eight boundary negatives. The P
 [baseline](../benchmarks/phase-q-baseline.json) rejects all 12 valid prompts;
 the Q [results](../benchmarks/phase-q-results.json) record 12 correct and eight
 safe rejections.
+
+### R — declared choice and checkbox filters
+
+A local record app can expose one distinct typed exact-match filter:
+
+```text
+Create a local support register with Name and Status (choices Open or Closed).
+Add and edit records, filter by Status and search by Name.
+```
+
+The filter's select offers only the declared choices (or Yes/No for a
+checkbox), plus All values (no filter). It combines with named search and
+sorting without changing stored rows. After an edit, a row may disappear
+from the current filter, but clearing the filter shows all committed rows.
+Existing totals, conditional counts and explicit CSV export remain over
+all committed records, not only visible rows. Unknown or unsupported
+filter fields, duplicate filter declarations, ambiguous conditions and
+colliding control labels are rejected; undeclared select events are rejected.
+The frozen [R fixture](../benchmarks/phase-r-typed-filters.json) has 12
+multi-event valid cases and eight boundary negatives. Q
+[baseline](../benchmarks/phase-r-baseline.json) rejects all 12 valid requests;
+R [results](../benchmarks/phase-r-results.json) record all 12 correct and
+eight safe rejections.

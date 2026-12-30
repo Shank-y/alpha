@@ -435,6 +435,38 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByText("Count Approved = Yes: 1",{exact:true}).waitFor();
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
     assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    // Declared choice filter combines with search, but totals and CSV remain full-collection.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local trip register with Name, State (choices Booked or Done) and Fee (money). Add, edit and remove records, filter by State, search by Name, show total Fee and export CSV.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"trip register",exact:true}).waitFor({timeout:25000});
+    for (const [name,state,fee] of [["Jo","Booked","1.50"],["Kim","Done","2.25"]]){
+      await frame.getByLabel("Name",{exact:true}).fill(name);
+      await frame.getByLabel("State",{exact:true}).selectOption(state);
+      await frame.getByLabel("Fee",{exact:true}).fill(fee);
+      await frame.getByRole("button",{name:"Add",exact:true}).click();
+      await frame.getByRole("cell",{name,exact:true}).waitFor();
+    }
+    await frame.getByLabel("Filter by State",{exact:true}).selectOption("Booked");
+    await frame.getByRole("cell",{name:"Kim",exact:true}).waitFor({state:"detached"});
+    await frame.getByText("Total Fee: 3.75",{exact:true}).waitFor();
+    await frame.getByLabel("Search",{exact:true}).fill("Kim");
+    await frame.getByRole("cell",{name:"Jo",exact:true}).waitFor({state:"detached"});
+    await frame.getByLabel("Search",{exact:true}).fill("");
+    await frame.getByRole("cell",{name:"Jo",exact:true}).waitFor();
+    const filterDownload=page.waitForEvent("download");
+    await frame.getByRole("button",{name:"Export CSV",exact:true}).click();
+    const filterCsv=await filterDownload;
+    assert.equal(fs.readFileSync(await filterCsv.path(),"utf8"),'"Name","State","Fee"\r\n"Jo","Booked","1.5"\r\n"Kim","Done","2.25"\r\n');
+    await frame.getByRole("button",{name:"Edit Jo",exact:true}).click();
+    await frame.getByLabel("State",{exact:true}).selectOption("Done");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByRole("cell",{name:"Jo",exact:true}).waitFor({state:"detached"});
+    await frame.getByLabel("Filter by State",{exact:true}).selectOption("");
+    await frame.getByRole("cell",{name:"Jo",exact:true}).waitFor();
+    await frame.getByRole("cell",{name:"Kim",exact:true}).waitFor();
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Next non-export custom record preview must revoke the download sandbox grant.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
