@@ -121,6 +121,27 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
             )?;
         }
     }
+    for (name, value) in &plan.style.properties {
+        let spec = super::properties::by_name(name)
+            .ok_or_else(|| Diagnostic::new(plan.style_line, "Unknown property in verification"))?;
+        let expected = spec
+            .expected_css(value)
+            .ok_or_else(|| Diagnostic::new(plan.style_line, "Invalid property contract"))?;
+        check(
+            plan.style_line,
+            format!("Page {name}"),
+            json!(expected),
+            &style[spec.css],
+        )?;
+        if spec.key == "padding" {
+            check(
+                plan.style_line,
+                "Compact page padding".into(),
+                json!(expected),
+                &view["style"]["compact"]["padding"],
+            )?;
+        }
+    }
     if plan.style.background.is_some() {
         check(
             plan.style_line,

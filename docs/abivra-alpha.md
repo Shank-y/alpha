@@ -65,3 +65,19 @@ explicit refinement keeps the last successful one.
 A high score on a narrow list of paraphrases does not prove open-domain
 language understanding. Each release must show exactly which capability
 families were tested and preserve the existing compiler and safety boundary.
+
+### Phase B first property registry
+
+Ten typed page-wide property contracts extend the same intent/verification
+pipeline: padding, gap between elements, base font size, font weight, font
+family, corner radius, layout direction, item alignment, justification, and
+wrapping. Aliases are matched against a capability contract, not separate
+sentence templates. The same contract validates ranges/choices, serializes
+refinements, exposes a machine-readable capability catalog and checks the
+runtime's normalized CSS. Explicit padding is preserved on phones; implicit
+padding retains the compact default. Horizontal layouts use layout gap;
+vertical placeholder spacers in horizontal layouts are rejected explicitly.
+
+These properties are page-wide; per-component styling and interactive events
+remain separate acceptance gates. No unrestricted CSS, URLs, arbitrary script,
+silent module overrides, or new runtime permissions are introduced.

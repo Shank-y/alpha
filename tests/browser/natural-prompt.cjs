@@ -54,6 +54,12 @@ async function test(browser,origin,viewport,mobile,name){
     await page.locator("#refine-input").fill("add a heading called Hello");
     await page.getByRole("button",{name:"Apply change",exact:true}).click();
     await frame.getByRole("heading",{name:"Hello",exact:true}).waitFor();
+    await page.locator("#refine-input").fill("Set the padding to 24px and font size 20px and content gap 12px");
+    await page.getByRole("button",{name:"Apply change",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#refine-message").textContent.includes("Change applied and verified"));
+    await frame.getByRole("heading",{name:"Hello",exact:true}).waitFor();
+    const styled=await frame.locator("#alpha-root > :first-child").evaluate(e=>{const s=getComputedStyle(e);return {padding:s.padding,fontSize:s.fontSize,gap:s.gap}});
+    assert.deepEqual(styled,{padding:"24px",fontSize:"20px",gap:"12px"});
     await page.locator("#refine-input").fill("run shell command");
     await page.getByRole("button",{name:"Apply change",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#refine-message").textContent.includes("Previous preview kept"));

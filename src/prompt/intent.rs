@@ -1,6 +1,6 @@
 //! Bounded, typed natural-language intent planning.
 //! Nothing is executed here; module resolution and code emission are separate.
-use super::{command_key, length_px, lex, Clause, Token, MAX_CLAUSES};
+use super::{command_key, length_px, lex, properties, Clause, Token, MAX_CLAUSES};
 use crate::Diagnostic;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +30,7 @@ pub struct Style {
     pub align: Option<String>,
     pub theme: Option<String>,
     pub title: Option<String>,
+    pub properties: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -301,7 +302,7 @@ fn split_inline(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     }
     Ok(out)
 }
-fn text_value(ts: &[Token]) -> &[Token] {
+pub(super) fn text_value(ts: &[Token]) -> &[Token] {
     if ts.len() >= 2
         && !ts[0].quoted
         && !ts[1].quoted
@@ -392,6 +393,9 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         out
     };
     let property = |ts: &[Token]| -> Option<(&'static str, usize)> {
+        if let Some((spec, n)) = properties::prefix(ts) {
+            return Some((spec.name, n));
+        }
         let first = ts.first()?;
         if first.quoted {
             return None;
@@ -461,7 +465,7 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         return None;
     }
     // "a red background", "white text color", "dark theme", "center alignment".
-    for n in 1..=2 {
+    for n in 1..=3 {
         if ts.len() > n {
             let split = ts.len() - n;
             if let Some((name, used)) = property(&ts[split..]) {
@@ -476,7 +480,9 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
                             && ["left", "right", "center", "centre"]
                                 .contains(&key(&values[0]).as_str())
                     }
-                    _ => false,
+                    _ => {
+                        properties::by_name(name).is_some_and(|spec| spec.parse(values, 1).is_ok())
+                    }
                 };
                 if used == n && valid {
                     return Some(canonical(name, values));
@@ -494,7 +500,7 @@ fn normalize_clauses(clauses: Vec<Clause>) -> Vec<Clause> {
         if let Some(prev) = out.last_mut() {
             let ts = skip_prefix(&prev.tokens);
             let pending = ts.len() == 1
-                && [
+                && ([
                     "background",
                     "color",
                     "theme",
@@ -504,7 +510,8 @@ fn normalize_clauses(clauses: Vec<Clause>) -> Vec<Clause> {
                     "space",
                     "gap",
                 ]
-                .contains(&key(&ts[0]).as_str());
+                .contains(&key(&ts[0]).as_str())
+                    || properties::by_name(&key(&ts[0])).is_some());
             let values = &clause.tokens;
             let valid = pending
                 && match key(&ts[0]).as_str() {
@@ -518,7 +525,10 @@ fn normalize_clauses(clauses: Vec<Clause>) -> Vec<Clause> {
                                 .contains(&key(&values[0]).as_str())
                     }
                     "space" | "gap" => spacer(values, clause.line).is_ok(),
-                    _ => !command_start(values),
+                    name => properties::by_name(name).map_or_else(
+                        || !command_start(values),
+                        |spec| spec.parse(values, clause.line).is_ok(),
+                    ),
                 };
             if valid && clause.line > prev.line {
                 prev.tokens.extend(clause.tokens);
@@ -734,7 +744,7 @@ fn set_once(
     *slot = Some(value);
     Ok(())
 }
-fn spacer(ts: &[Token], line: usize) -> Result<u32, Diagnostic> {
+pub(super) fn spacer(ts: &[Token], line: usize) -> Result<u32, Diagnostic> {
     let ts = text_value(ts);
     if ts.is_empty() || ts.len() > 2 {
         return Err(err(line, "Specify spacing, for example space 4 cm"));
@@ -943,6 +953,19 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
             });
             continue;
         }
+        if let Some(spec) = properties::by_name(&key(&ts[0])) {
+            style_line = line;
+            let value = spec.parse(&ts[1..], line)?;
+            if style
+                .properties
+                .get(spec.name)
+                .is_some_and(|prior| prior != &value)
+            {
+                return Err(err(line, format!("Conflicting {}; choose one", spec.name)));
+            }
+            style.properties.insert(spec.name.into(), value);
+            continue;
+        }
         if is(&ts[0], "background") {
             style_line = line;
             let rest = if ts
@@ -1046,6 +1069,20 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
     }
     if matches!(target, Target::Module(_)) && !elements.is_empty() {
         return Err(err(elements[0].line,"This module cannot yet be combined with custom page elements; choose a standalone module or page"));
+    }
+    if style
+        .properties
+        .get("layout")
+        .and_then(|v| v.as_str())
+        .is_some_and(|direction| direction.starts_with("row"))
+        && elements
+            .iter()
+            .any(|item| matches!(item.element, Element::Spacer(_)))
+    {
+        return Err(err(
+            style_line,
+            "Horizontal layouts use content gap; explicit spacers are vertical.",
+        ));
     }
     Ok(Plan {
         target,

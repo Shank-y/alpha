@@ -47,6 +47,11 @@ fn canonical(plan: &Plan) -> String {
             lines.push(format!("{key} {value}"));
         }
     }
+    for (name, value) in &style.properties {
+        if let Some(text) = super::properties::by_name(name).and_then(|p| p.canonical(value)) {
+            lines.push(format!("{name} {text}"));
+        }
+    }
     lines.join("\n")
 }
 fn same_kind(old: &Element, new: &Element) -> bool {
@@ -235,6 +240,7 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
     style!(color);
     style!(align);
     style!(theme);
+    prior.style.properties.extend(edit.style.properties);
     let append = clauses.len() == 1
         && intent::natural_prefix(intent::skip_prefix(&clauses[0].tokens))
             .first()

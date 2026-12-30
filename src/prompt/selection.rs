@@ -145,7 +145,11 @@ pub fn generate(plan: &Plan) -> Result<Option<String>, Diagnostic> {
     if selections.is_empty() {
         return Ok(None);
     }
-    if plan.style.background.is_some() || plan.style.color.is_some() || plan.style.align.is_some() {
+    if plan.style.background.is_some()
+        || plan.style.color.is_some()
+        || plan.style.align.is_some()
+        || !plan.style.properties.is_empty()
+    {
         return Err(Diagnostic::new(plan.style_line,"Module prompts support dark/light theme, title and known configuration keys, not arbitrary page style overrides"));
     }
     let theme = plan.style.theme.as_deref().unwrap_or("light");

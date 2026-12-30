@@ -115,7 +115,16 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
     } else {
         json!(320)
     };
-    let style = json!({"display":"flex","direction":"column","gap":0,"padding":16,"margin":0,"background":bg,"color":fg,"text_align":plan.style.align.as_deref().unwrap_or("left"),"min_height":min_height,"compact":{"padding":12}});
+    let mut style = json!({"display":"flex","direction":"column","gap":0,"padding":16,"margin":0,"background":bg,"color":fg,"text_align":plan.style.align.as_deref().unwrap_or("left"),"min_height":min_height,"compact":{"padding":12}});
+    for (name, value) in &plan.style.properties {
+        let spec = super::properties::by_name(name)
+            .ok_or_else(|| Diagnostic::new(plan.style_line, "Unknown typed property"))?;
+        style[spec.key] = value.clone();
+        // A requested padding is an explicit requirement on phones as well.
+        if spec.key == "padding" {
+            style["compact"]["padding"] = value.clone();
+        }
+    }
     let view = json!({"kind":"column","style":style,"children":nodes});
     Ok(format!("Program {}\n\nFunction APP_INIT returns Map\n    Return {{\"ready\":true}}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Return state\n\nFunction APP_VIEW with state as Map returns Map\n    Return {}\n",quote(&title)?,literal(&view)?))
 }
