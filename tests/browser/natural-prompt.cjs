@@ -123,6 +123,22 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await frame.getByRole("heading",{name:"<script>alert(1)</script>",exact:true}).waitFor();
     await frame.getByText("First then second",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create page; grid columns 2; card "Stock"; card "Sales"; table columns "Item|Qty" rows "Rice|3" and "Potato|2"; calculate total of 3 and 2; checkbox Done unchecked; when I press the button Plus, increase the count of points by two');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Stock",exact:true}).waitFor();
+    await frame.getByRole("heading",{name:"Sales",exact:true}).waitFor();
+    await frame.getByRole("cell",{name:"Rice",exact:true}).waitFor();
+    await frame.getByText("5",{exact:true}).waitFor();
+    await frame.getByText("Done: Incomplete",{exact:true}).waitFor();
+    await frame.getByRole("checkbox",{name:"Done",exact:true}).check();
+    await frame.getByText("Done: Complete",{exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Plus",exact:true}).click();
+    await frame.getByText("Points: 2",{exact:true}).waitFor();
+    const grid=await frame.locator("#alpha-root > :first-child").evaluate(e=>({display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns.split(" ").length,expected:innerWidth<600?1:2}));
+    assert.equal(grid.display,"grid");assert.equal(grid.columns,grid.expected);
+    await page.locator("#verification-summary").filter({hasText:"behavior"}).waitFor();
     // Keep the old app open: the rejected build itself must remove it.
     assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

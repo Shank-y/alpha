@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 enum Kind {
     Pixels { min: u32, max: u32 },
     Weight,
+    Columns,
     Choice(&'static [(&'static str, &'static str)]),
 }
 #[derive(Clone, Copy)]
@@ -69,6 +70,13 @@ const WRAP: &[(&str, &str)] = &[
     ("off", "nowrap"),
 ];
 pub const PAGE_PROPERTIES: &[Property] = &[
+    Property {
+        name: "grid columns",
+        key: "columns",
+        css: "grid-template-columns",
+        aliases: &["grid columns", "columns"],
+        kind: Kind::Columns,
+    },
     Property {
         name: "padding",
         key: "padding",
@@ -184,6 +192,16 @@ impl Property {
                 }
                 Ok(json!(value))
             }
+            Kind::Columns => {
+                if tokens.len() != 1 || tokens[0].quoted {
+                    return Err(bad());
+                }
+                let count = super::blocks::whole(&tokens[0].key()).ok_or_else(bad)?;
+                if !(1..=12).contains(&count) {
+                    return Err(Diagnostic::new(line, "Grid columns must be 1–12"));
+                }
+                Ok(json!(count))
+            }
             Kind::Weight => {
                 if tokens.len() != 1 || tokens[0].quoted {
                     return Err(bad());
@@ -218,13 +236,14 @@ impl Property {
     pub fn canonical(&self, value: &Value) -> Option<String> {
         match self.kind {
             Kind::Pixels { .. } => Some(format!("{} px", value.as_u64()?)),
-            Kind::Weight => Some(value.as_u64()?.to_string()),
+            Kind::Weight | Kind::Columns => Some(value.as_u64()?.to_string()),
             Kind::Choice(_) => Some(value.as_str()?.to_owned()),
         }
     }
     pub fn expected_css(&self, value: &Value) -> Option<String> {
         match self.kind {
             Kind::Pixels { .. } => Some(format!("{}px", value.as_u64()?)),
+            Kind::Columns => Some(format!("repeat({},minmax(0,1fr))", value.as_u64()?)),
             _ => self.canonical(value),
         }
     }
@@ -234,6 +253,7 @@ pub fn catalog() -> Value {
         let values=match p.kind{
             Kind::Pixels{min,max}=>json!({"type":"length","unit":"px","min":min,"max":max}),
             Kind::Weight=>json!({"type":"integer","min":100,"max":900,"named":["normal","bold","light"]}),
+            Kind::Columns=>json!({"type":"integer","min":1,"max":12,"compact":1}),
             Kind::Choice(values)=>json!({"type":"choice","values":values.iter().map(|(_,v)|v).collect::<std::collections::BTreeSet<_>>()}),
         };
         json!({"name":p.name,"aliases":p.aliases,"value":values,"scope":"custom page"})

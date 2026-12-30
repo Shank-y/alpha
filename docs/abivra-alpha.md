@@ -158,3 +158,32 @@ Prompt applications now prefer a unique compatible standalone app variant for
 canonical unconfigured module requests (e.g. the actual task manager rather
 than a generic logic form) and initially render configured view modules rather
 than requiring a Run click. Explicit named variants/configuration stay intact.
+
+### Phase G1: composable grids, cards, tables, safe whole-number arithmetic, checkboxes
+
+The typed planner accepts bounded static cards with explicit labels (or
+numbered placeholders), responsive grid column counts, rectangular data
+tables whose headers and cells are supplied by the user, and exact whole-number
+sums/products/differences/quotients. Computation is emitted as real Alpha
+arithmetic and verified independently against checked integer operations.
+Divide-by-zero, non-whole quotients, excessive dimensions or row counts, and
+inconsistent data rows are explicit errors. Grid compact layout resolves to
+one column. Explicit checkbox controls change typed Boolean state and display
+its actual completion indicator; contextual press/click/tap phrases with an
+explicit count operation can compose a counter and button. Bounded
+descriptions of supported to-do operations select the real standalone app,
+not arbitrary inferred actions.
+
+A 24-scenario new scoped fixture was frozen before G1 implementation: 20 valid
+capability-focused requests and four negative cases. Prior E/F candidate
+rejected all 20 new valid scenarios; G1 completes all 20 specified checks and
+all four negatives remain safely rejected. The original 50-request regression
+set improves from 40/50 to 46/50 (92%), with zero incorrect accepted cases;
+all six original safety cases still safely reject. These are assistant-authored
+development fixtures, not independent human blind accuracy. The remaining original
+gaps are navigation, search, timers and multi-field forms.
+
+Machine-readable evidence: [G1 results](../benchmarks/phase-g1-results.json).
+Reproduce using `cargo test --locked --features browser --test phase_g1_fresh
+--test natural_intent_benchmark`. The browser regression actually exercises
+grid layout, table cells, arithmetic output, checkbox and counter transitions.

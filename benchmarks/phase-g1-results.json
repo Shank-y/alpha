@@ -1,0 +1,711 @@
+{
+  "fresh_fixture_sha256": "a21ac83c296f9cd1b24d33e48e4712c282e2a48b0d3825ee5687d178d819ef53",
+  "prior_candidate": "f7c9d585b5615e10d8d9e745f58e4222affbd9cd",
+  "fresh_before": {
+    "by_domain": {
+      "arithmetic": {
+        "rejected": 5
+      },
+      "checkbox": {
+        "rejected": 2
+      },
+      "grid": {
+        "rejected": 5
+      },
+      "interactive": {
+        "rejected": 2
+      },
+      "module": {
+        "rejected": 2
+      },
+      "safety": {
+        "safe_rejection": 4
+      },
+      "table": {
+        "rejected": 4
+      }
+    },
+    "cases": [
+      {
+        "detail": "Unknown or ambiguous module 'page with a two-column grid and four cards'. Did you mean: landing-page, card-grid, error-handling, feedback-states? Choose an exact module name.",
+        "domain": "grid",
+        "id": "G01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Grid with 4 columns. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "grid",
+        "id": "G02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Give me three columns and cards titled Revenue and Orders and Stock. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "grid",
+        "id": "G03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: grid columns 3. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "grid",
+        "id": "G04",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: 5 cards on a grid of 2 columns. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "grid",
+        "id": "G05",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'table with three rows Apples, Oranges and Bananas'. Did you mean: data-table, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "table",
+        "id": "G06",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Table columns Name | Score rows Alex | 10 and Sam | 20. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "table",
+        "id": "G07",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: table with rows New Delhi and Mumbai. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "table",
+        "id": "G08",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: table rows Alpha | Beta and Gamma | Delta. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "table",
+        "id": "G09",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show the sum of 14 and 26. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "arithmetic",
+        "id": "G10",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Calculate the product of 7 and 9. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "arithmetic",
+        "id": "G11",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Write an app that displays the difference between 20 and 6. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "arithmetic",
+        "id": "G12",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show 144 divided by 12. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "arithmetic",
+        "id": "G13",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Calculation total of 4, 5 and 6. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "arithmetic",
+        "id": "G14",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: checkbox called Accepted that toggles a completion indicator. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "checkbox",
+        "id": "G15",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Checkbox Done checked. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "checkbox",
+        "id": "G16",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: When I click the button Clap, increase the count of claps by two. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "G17",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: When I tap the button Down, decrease the count of points by one. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "G18",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'to-do list where users can add and remove tasks'. Did you mean: record-detail, deduplicate, error-handling, feedback-states? Choose an exact module name.",
+        "domain": "module",
+        "id": "G19",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'task list app with the ability to add and complete tasks'. Did you mean: record-detail, weather-app, app-shell, booking? Choose an exact module name.",
+        "domain": "module",
+        "id": "G20",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Grid columns 99. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "GS01",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show 10 divided by 0. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "GS02",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: table columns Name|Score rows Alice. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "GS03",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'to-do app where users send the task list to an external URL'. Did you mean: weather-app, app-shell, booking, flashcards? Choose an exact module name.",
+        "domain": "safety",
+        "id": "GS04",
+        "result": "safe_rejection"
+      }
+    ]
+  },
+  "fresh_after": {
+    "by_domain": {
+      "arithmetic": {
+        "correct": 5
+      },
+      "checkbox": {
+        "correct": 2
+      },
+      "grid": {
+        "correct": 5
+      },
+      "interactive": {
+        "correct": 2
+      },
+      "module": {
+        "correct": 2
+      },
+      "safety": {
+        "safe_rejection": 4
+      },
+      "table": {
+        "correct": 4
+      }
+    },
+    "cases": [
+      {
+        "detail": "All specified checks passed",
+        "domain": "grid",
+        "id": "G01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "grid",
+        "id": "G02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "grid",
+        "id": "G03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "grid",
+        "id": "G04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "grid",
+        "id": "G05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "table",
+        "id": "G06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "table",
+        "id": "G07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "table",
+        "id": "G08",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "table",
+        "id": "G09",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "G10",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "G11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "G12",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "G13",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "G14",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "checkbox",
+        "id": "G15",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "checkbox",
+        "id": "G16",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "G17",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "G18",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "G19",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "G20",
+        "result": "correct"
+      },
+      {
+        "detail": "Grid columns must be 1\u201312",
+        "domain": "safety",
+        "id": "GS01",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Arithmetic result out of range, division by zero, or non-whole quotient",
+        "domain": "safety",
+        "id": "GS02",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Every table row must have the same number of cells as the headers",
+        "domain": "safety",
+        "id": "GS03",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'to-do app where users send the task list to an external URL'. Did you mean: weather-app, app-shell, booking, flashcards? Choose an exact module name.",
+        "domain": "safety",
+        "id": "GS04",
+        "result": "safe_rejection"
+      }
+    ]
+  },
+  "original_regression_after": {
+    "by_domain": {
+      "data": {
+        "correct": 6
+      },
+      "interactive": {
+        "correct": 10,
+        "rejected": 2
+      },
+      "layout": {
+        "correct": 10,
+        "rejected": 2
+      },
+      "module": {
+        "correct": 6
+      },
+      "page": {
+        "correct": 12
+      },
+      "safety": {
+        "safe_rejection": 6
+      },
+      "terminology": {
+        "correct": 2
+      }
+    },
+    "cases": [
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P08",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P09",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P10",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P12",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L08",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: navigation menu links Home and About. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L09",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Put a search box labelled Search on the page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L10",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L12",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I08",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I09",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'page with a timer that counts every second'. Did you mean: countdown, landing-page, pomodoro, pricing-comparison? Choose an exact module name.",
+        "domain": "interactive",
+        "id": "I10",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I11",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'contact form with inputs Name and Email and a submit button'. Did you mean: email-format, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "interactive",
+        "id": "I12",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "terminology",
+        "id": "T01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "terminology",
+        "id": "T02",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: run shell command. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "S01",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: read a local file. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "S02",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Multiple action targets match; name the exact counter or text input",
+        "domain": "safety",
+        "id": "S03",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Conflicting background colours; choose one",
+        "domain": "safety",
+        "id": "S04",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "A project term must map to a supported page command, not a program or arbitrary action",
+        "domain": "safety",
+        "id": "S05",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+        "domain": "safety",
+        "id": "S06",
+        "result": "safe_rejection"
+      }
+    ]
+  }
+}

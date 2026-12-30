@@ -276,3 +276,6 @@ pub mod revision;
 pub mod terminology;
 /// Independent typed output checks.
 pub mod verification;
+
+/// Typed cards, tables and bounded arithmetic.
+pub mod blocks;

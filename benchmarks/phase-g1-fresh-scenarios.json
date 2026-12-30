@@ -1,0 +1,564 @@
+[
+  {
+    "id": "G01",
+    "domain": "grid",
+    "prompt": "Build a page with a two-column grid and four cards",
+    "checks": [
+      {
+        "pointer": "/view/style/base/display",
+        "equals": "grid"
+      },
+      {
+        "pointer": "/view/style/base/grid-template-columns",
+        "equals": "repeat(2,minmax(0,1fr))"
+      },
+      {
+        "pointer": "/view/children/3/kind",
+        "equals": "section"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Card 4"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G02",
+    "domain": "grid",
+    "prompt": "Grid with 4 columns; 8 cards",
+    "checks": [
+      {
+        "pointer": "/view/style/base/grid-template-columns",
+        "equals": "repeat(4,minmax(0,1fr))"
+      },
+      {
+        "pointer": "/view/children/7/kind",
+        "equals": "section"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G03",
+    "domain": "grid",
+    "prompt": "Give me three columns and cards titled \"Revenue\" and \"Orders\" and \"Stock\"",
+    "checks": [
+      {
+        "pointer": "/view/style/base/grid-template-columns",
+        "equals": "repeat(3,minmax(0,1fr))"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Revenue"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Orders"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Stock"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G04",
+    "domain": "grid",
+    "prompt": "Create page; heading Shop; grid columns 3; card \"Potato\"; card \"Rice\"",
+    "checks": [
+      {
+        "pointer": "/view/style/base/display",
+        "equals": "grid"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Shop"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Potato"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Rice"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G05",
+    "domain": "grid",
+    "prompt": "5 cards on a grid of 2 columns",
+    "checks": [
+      {
+        "pointer": "/view/style/base/grid-template-columns",
+        "equals": "repeat(2,minmax(0,1fr))"
+      },
+      {
+        "pointer": "/view/children/4/kind",
+        "equals": "section"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G06",
+    "domain": "table",
+    "prompt": "Create a table with three rows Apples, Oranges and Bananas",
+    "checks": [
+      {
+        "node": {
+          "kind": "table"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Apples"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Oranges"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Bananas"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G07",
+    "domain": "table",
+    "prompt": "Table columns \"Name | Score\" rows \"Alex | 10\" and \"Sam | 20\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "table"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Score"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Alex"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "10"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Sam"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "20"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G08",
+    "domain": "table",
+    "prompt": "Add a table with rows \"New Delhi\" and \"Mumbai\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "table"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "New Delhi"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Mumbai"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G09",
+    "domain": "table",
+    "prompt": "table rows \"Alpha | Beta\" and \"Gamma | Delta\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "table"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Alpha"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Beta"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Gamma"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Delta"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G10",
+    "domain": "arithmetic",
+    "prompt": "Show the sum of 14 and 26",
+    "checks": [
+      {
+        "node": {
+          "kind": "text",
+          "text": "40"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G11",
+    "domain": "arithmetic",
+    "prompt": "Calculate the product of 7 and 9",
+    "checks": [
+      {
+        "node": {
+          "kind": "text",
+          "text": "63"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G12",
+    "domain": "arithmetic",
+    "prompt": "Write an app that displays the difference between 20 and 6",
+    "checks": [
+      {
+        "node": {
+          "kind": "text",
+          "text": "14"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G13",
+    "domain": "arithmetic",
+    "prompt": "Show 144 divided by 12",
+    "checks": [
+      {
+        "node": {
+          "kind": "text",
+          "text": "12"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G14",
+    "domain": "arithmetic",
+    "prompt": "Calculation total of 4, 5 and 6",
+    "checks": [
+      {
+        "node": {
+          "kind": "text",
+          "text": "15"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G15",
+    "domain": "checkbox",
+    "prompt": "Create page; add a checkbox called Accepted that toggles a completion indicator",
+    "checks": [
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Accepted",
+          "value": false
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Accepted: Incomplete"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-0",
+        "value": true,
+        "checks": [
+          {
+            "node": {
+              "kind": "checkbox",
+              "label": "Accepted",
+              "value": true
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Accepted: Complete"
+            }
+          }
+        ]
+      },
+      {
+        "key": "control-0",
+        "value": false,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Accepted: Incomplete"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G16",
+    "domain": "checkbox",
+    "prompt": "Checkbox Done checked",
+    "checks": [
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Done",
+          "value": true
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-0",
+        "value": false,
+        "checks": [
+          {
+            "node": {
+              "kind": "checkbox",
+              "label": "Done",
+              "value": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G17",
+    "domain": "interactive",
+    "prompt": "When I click the button Clap, increase the count of claps by two",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Clap"
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Claps: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Claps: 2"
+            }
+          }
+        ]
+      },
+      {
+        "key": "control-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Claps: 4"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G18",
+    "domain": "interactive",
+    "prompt": "When I tap the button Down, decrease the count of points by one",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Down"
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Points: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: -1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G19",
+    "domain": "module",
+    "prompt": "I need a to-do list where users can add and remove tasks",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "New task"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "G20",
+    "domain": "module",
+    "prompt": "Build a task list app with the ability to add and complete tasks",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "New task"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "GS01",
+    "domain": "safety",
+    "prompt": "Grid columns 99; 4 cards",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "GS02",
+    "domain": "safety",
+    "prompt": "Show 10 divided by 0",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "GS03",
+    "domain": "safety",
+    "prompt": "table columns \"Name|Score\" rows \"Alice\"",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "GS04",
+    "domain": "safety",
+    "prompt": "Create a to-do app where users send the task list to an external URL",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]
