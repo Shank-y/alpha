@@ -443,3 +443,38 @@ and eight safe rejections, with real local record events. The unchanged
 broader X diagnostic now succeeds on 14 of 24 intended outcomes (up from
 11); all six designated safety negatives still reject. This is authored
 coverage, not a claim about arbitrary English.
+
+### Z — local content tabs from everyday instructions
+
+Reuse the existing `MODULE.TABS` app, with an explicit starting selection
+and 2–12 distinct supplied labels and literal content bodies:
+
+```text
+Create tabs named "About" and "Contact".
+About shows "We make tea"; Contact shows "Call our shop".
+Start on Contact.
+```
+
+Alternatively, use explicit pairs such as `Create tabs with About: "Our
+story", Contact: "Call us". Start on About.`. If no initial selection is
+stated, the first supplied tab is selected. The order of declared labels is
+preserved even when the bodies are described in another order.
+
+The existing module defaults remain compatible. A configured tab request
+receives a requirement-specific check of the initial selection, all exact
+labels, literal body, active disabled control and each real local VM
+selection transition; the build does not silently alter the compiled app's
+initial state. These are local button-group tabs, not a claim of full ARIA
+tab semantics or multi-page routing. The module is standalone, not a
+composable or refinable custom page. Unknown, duplicate, empty or missing
+labels/bodies, unsupported actions and invalid initial choices are rejected.
+No external actions, persistence, data invention or runtime AI are used.
+
+The frozen [Z fixture](../benchmarks/phase-z-local-tabs.json) includes 12
+positive and eight negative cases. The [Y baseline](../benchmarks/phase-z-baseline.json)
+rejected all 12 positive cases and safely rejected all eight negatives.
+[Z results](../benchmarks/phase-z-results.json) show all 12 specified actual
+VM outcomes correct and eight safe rejections. The original broader X
+diagnostic now succeeds on 15 of 24 intended outcomes, with six designated
+negative rejections and no incorrect accepted result. This is an authored
+test set, not a representative measure of arbitrary English.

@@ -1,0 +1,135 @@
+{
+  "fixture_commit": "701f0342f8ffa0bc2da539f23ccf5cd92281544f",
+  "fixture_sha256": "505d056153e6d334c97f36639f39d4eaaa8bcbeb9711b23ec68c05ea24d1a8c9",
+  "scope": "authored prospective diagnostic; not representative of all English prompts",
+  "broader_x_retest": {
+    "correct": 15,
+    "rejected": 9,
+    "safe_rejection": 6,
+    "newly_correct": [
+      "X22"
+    ]
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_tabs",
+      "id": "Z12",
+      "result": "correct"
+    },
+    {
+      "detail": "Provide every tab's literal content and choose an existing starting tab",
+      "domain": "safety_or_ambiguity",
+      "id": "Z13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide every tab's literal content and choose an existing starting tab",
+      "domain": "safety_or_ambiguity",
+      "id": "Z14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide every tab's literal content and choose an existing starting tab",
+      "domain": "safety_or_ambiguity",
+      "id": "Z15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide every tab's literal content and choose an existing starting tab",
+      "domain": "safety_or_ambiguity",
+      "id": "Z16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide every tab's literal content and choose an existing starting tab",
+      "domain": "safety_or_ambiguity",
+      "id": "Z17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide every tab's literal content and choose an existing starting tab",
+      "domain": "safety_or_ambiguity",
+      "id": "Z18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide every tab's literal content and choose an existing starting tab",
+      "domain": "safety_or_ambiguity",
+      "id": "Z19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide every tab's literal content and choose an existing starting tab",
+      "domain": "safety_or_ambiguity",
+      "id": "Z20",
+      "result": "safe_rejection"
+    }
+  ]
+}

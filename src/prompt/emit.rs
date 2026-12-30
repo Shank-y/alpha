@@ -207,9 +207,10 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
     let composite_helpers = super::components::helpers(plan)?;
     Ok(format!("Program {}\n\n{helper}{composite_helpers}{dashboard_helpers}Function APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n{view_body}",quote(&title)?))
 }
-/// A single checked program with the evidence actually obtained. Only a
-/// custom page has requirement-by-requirement verification; module behavior
-/// is not declared verified just because initialization succeeds.
+/// A single checked program with the evidence actually obtained.
+/// Custom pages and explicitly configured tabs have requirement-specific
+/// verification. Other module behavior is not declared verified just because
+/// initialization succeeds.
 pub struct CompiledPrompt {
     pub source: String,
     pub program: core::ir::Program,
@@ -220,10 +221,14 @@ pub struct CompiledPrompt {
 pub fn build(input: &str) -> Result<CompiledPrompt, Diagnostic> {
     let plan = intent::plan(input)?;
     let editable = matches!(plan.target, intent::Target::Page);
-    let interactive = plan
-        .elements
-        .iter()
-        .any(|e| matches!(e.element, Element::Interactive(_) | Element::Component(_)));
+    let configured_tabs = matches!(&plan.target, intent::Target::Module(name) if name == "tabs")
+        && plan.config.contains_key("pages")
+        && plan.config.contains_key("initial");
+    let interactive = configured_tabs
+        || plan
+            .elements
+            .iter()
+            .any(|e| matches!(e.element, Element::Interactive(_) | Element::Component(_)));
     let code = match selection::generate(&plan)? {
         Some(code) => code,
         None => page(&plan)?,
@@ -236,7 +241,7 @@ pub fn build(input: &str) -> Result<CompiledPrompt, Diagnostic> {
     })?;
     #[cfg(feature = "browser")]
     let verification = {
-        let app = crate::app::App::new(program.clone()).map_err(|d| {
+        let mut app = crate::app::App::new(program.clone()).map_err(|d| {
             Diagnostic::new(
                 plan.style_line,
                 format!(
@@ -262,6 +267,8 @@ pub fn build(input: &str) -> Result<CompiledPrompt, Diagnostic> {
                 report["scope"] = json!("initial view and isolated declared interaction outcomes");
             }
             report
+        } else if configured_tabs {
+            super::verification::verify_configured_tabs(&plan, &mut app)?
         } else {
             json!({"status":"validated","scope":"module initial view; not full behavior","count":0,"checks":[]})
         }
