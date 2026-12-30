@@ -1,0 +1,130 @@
+{
+  "fixture_sha256": "4f5531cd071b0832f1f10d7bddd0022576313aa196c91f7808a3876d09bab352",
+  "baseline_commit": "f43553fccb732445fa35441860d874311667c8df",
+  "summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Revenue: 1200, Orders: 18'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard with Sales: \u20b9500, Returns: 2'. Did you mean: kpi-dashboard, returns? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'responsive dashboard showing Visitors: 100 and Conversion: 2.5%'. Did you mean: currency-converter, error-handling, feedback-states, kpi-dashboard? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard with metrics Revenue = $250.50, Stock = 20, Pending = 3'. Did you mean: inventory, kpi-dashboard? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Net Profit : -12.50 and Profit Margin : -2%'. Did you mean: error-handling, feedback-states, kpi-dashboard, landing-page? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Revenue: 1200. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "concise_metric_dashboards",
+      "id": "T06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Pune: 17. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "concise_metric_dashboards",
+      "id": "T07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Orders: 1,250, Revenue: \u20b92,500.75'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Stock: 20, Status: At risk'. Did you mean: inventory, kpi-dashboard? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Team A: 5, Team B: 8, Team C: 3, Team D: 1'. Did you mean: kpi-dashboard? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Budget:$100 and Spent:$25.5'. Did you mean: error-handling, feedback-states, kpi-dashboard, landing-page? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Paid orders = 9, Outstanding balance = INR 400.00'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Revenue: 120, Revenue: 90.'. Did you mean: kpi-dashboard? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Revenue: 120, Orders:'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Revenue: 120, Orders: fetch API.'. Did you mean: api-client, kpi-dashboard, orders, rest-api? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Revenue: 120, Orders: 12 and upload to cloud.'. Did you mean: error-handling, feedback-states, file-upload, kpi-dashboard? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Revenue: 120, Orders: 12 if admin.'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Revenue: 12,45, Orders: 2.'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Revenue: 120, Orders: https://example.com.'. Did you mean: comments, dropdown, kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'dashboard showing Revenue: 120, Orders: 12, Unknown metric.'. Did you mean: kpi-dashboard, orders? Choose an exact module name.",
+      "domain": "concise_metric_dashboards",
+      "id": "T20",
+      "result": "safe_rejection"
+    }
+  ]
+}
