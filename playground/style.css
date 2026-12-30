@@ -59,3 +59,9 @@
 #refinement-panel { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, #dce2e8); }
 #refine-input { width: 100%; min-height: 64px; resize: vertical; }
 #refine-choices { flex-wrap: wrap; }
+
+#project-tools { margin: 12px 0; padding: 10px; border: 1px solid var(--line,#dce2e8); border-radius: 8px; }
+#project-tools summary { cursor: pointer; font-weight: 600; }
+#terminology-form { display: grid; gap: 6px; margin-bottom: 10px; }
+#terminology-form[hidden] { display: none; }
+#term-name,#term-target { width: 100%; }

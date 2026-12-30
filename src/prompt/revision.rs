@@ -27,13 +27,19 @@ fn quoted(text: &str) -> String {
 /// Serialize the resolved typed page rather than appending conflicting
 /// instructions to the old prose. Text is always quoted and escaped.
 fn canonical(plan: &Plan) -> String {
-    let mut lines = vec!["create page".to_owned()];
+    let mut lines = plan
+        .glossary
+        .iter()
+        .map(|(alias, target)| format!("alias {} means {target}", quoted(alias)))
+        .collect::<Vec<_>>();
+    lines.push("create page".into());
     for item in &plan.elements {
         lines.push(match &item.element {
             Element::Heading { level: 1, text } => format!("heading {}", quoted(text)),
             Element::Heading { text, .. } => format!("subheading {}", quoted(text)),
             Element::Paragraph(text) => format!("paragraph {}", quoted(text)),
             Element::Spacer(px) => format!("space {px} px"),
+            Element::Interactive(widget) => widget.canonical(),
         });
     }
     let style = &plan.style;
@@ -45,6 +51,11 @@ fn canonical(plan: &Plan) -> String {
     ] {
         if let Some(value) = value {
             lines.push(format!("{key} {value}"));
+        }
+    }
+    for (name, value) in &style.properties {
+        if let Some(text) = super::properties::by_name(name).and_then(|p| p.canonical(value)) {
+            lines.push(format!("{name} {text}"));
         }
     }
     lines.join("\n")
@@ -63,6 +74,7 @@ fn kind_label(element: &Element) -> &'static str {
         Element::Heading { .. } => "subheading",
         Element::Paragraph(_) => "paragraph",
         Element::Spacer(_) => "spacer",
+        Element::Interactive(_) => "interactive component",
     }
 }
 /// Refine exactly one existing page. The page source is supplied explicitly
@@ -75,7 +87,13 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
             "Refinement currently supports custom pages, not standalone modules.",
         ));
     }
+    super::interactive::pin_targets(&mut prior)?;
     let clauses = super::lex(instruction)?;
+    if clauses.iter().any(super::terminology::declaration) {
+        return Err(bad(
+            "Add or edit project terminology in the main instructions editor.",
+        ));
+    }
     // A color without an object is genuinely ambiguous. Offer the two
     // typed, supported alternatives only if the supplied color is valid.
     if clauses.len() == 1 {
@@ -204,7 +222,8 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
             "Build a new application in the main instructions editor.",
         ));
     }
-    let edit = intent::plan(normalized.as_deref().unwrap_or(trimmed))?;
+    let edit =
+        intent::plan_with_glossary(normalized.as_deref().unwrap_or(trimmed), &prior.glossary)?;
     if !matches!(edit.target, Target::Page) || !edit.config.is_empty() {
         return Err(bad(
             "Refinement cannot replace this page with another application.",
@@ -235,11 +254,30 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
     style!(color);
     style!(align);
     style!(theme);
+    prior.style.properties.extend(edit.style.properties);
     let append = clauses.len() == 1
         && intent::natural_prefix(intent::skip_prefix(&clauses[0].tokens))
             .first()
             .is_some_and(|t| !t.quoted && t.key() == "add");
     for LocatedElement { element, .. } in edit.elements {
+        if let Element::Interactive(widget) = &element {
+            let choices = super::interactive::target_choices(&prior, widget);
+            if append && !choices.is_empty() {
+                return Ok(Resolution::Clarify {
+                    question: "Which existing component should this act on?".into(),
+                    choices: choices
+                        .into_iter()
+                        .map(|(label, w)| Choice {
+                            label,
+                            instruction: format!("add {}", w.canonical()),
+                        })
+                        .collect(),
+                });
+            }
+        }
+        if matches!(element, Element::Interactive(_)) && !append {
+            return Err(bad("Say add to append an interactive component, or edit its exact instruction in the main editor."));
+        }
         let matches = prior
             .elements
             .iter()
@@ -254,10 +292,12 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
             return Err(bad(format!("Multiple {} elements exist. Edit the exact one in the main page instructions, or say 'add' to append another.",kind_label(&element))));
         }
     }
+    super::interactive::pin_targets(&mut prior)?;
     let prompt = canonical(&prior);
     // A round-trip proves literal serialization and resulting constraints.
     let rebuilt = intent::plan(&prompt)?;
-    if rebuilt.style != prior.style
+    if rebuilt.glossary != prior.glossary
+        || rebuilt.style != prior.style
         || rebuilt
             .elements
             .iter()

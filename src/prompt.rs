@@ -266,7 +266,13 @@ pub mod selection;
 /// Checked Core-source emission and hostless app compilation.
 pub mod emit;
 
+/// Typed interactive components and event linking.
+pub mod interactive;
+/// Typed page property contracts and their accepted value domains.
+pub mod properties;
 /// Context-bound editing and explicit ambiguity resolution.
 pub mod revision;
+/// User-approved project terms; no inferred or cross-session behavior data.
+pub mod terminology;
 /// Independent typed output checks.
 pub mod verification;

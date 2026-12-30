@@ -1,6 +1,6 @@
 //! Bounded, typed natural-language intent planning.
 //! Nothing is executed here; module resolution and code emission are separate.
-use super::{command_key, length_px, lex, Clause, Token, MAX_CLAUSES};
+use super::{command_key, length_px, lex, properties, Clause, Token, MAX_CLAUSES};
 use crate::Diagnostic;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,6 +15,7 @@ pub enum Element {
     Heading { level: u8, text: String },
     Paragraph(String),
     Spacer(u32),
+    Interactive(super::interactive::Widget),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +31,7 @@ pub struct Style {
     pub align: Option<String>,
     pub theme: Option<String>,
     pub title: Option<String>,
+    pub properties: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,6 +43,7 @@ pub struct Plan {
     pub target_line: usize,
     pub style_line: usize,
     pub config_lines: std::collections::BTreeMap<String, usize>,
+    pub glossary: super::terminology::Glossary,
 }
 
 fn err(line: usize, msg: impl Into<String>) -> Diagnostic {
@@ -128,9 +131,59 @@ fn article(mut ts: &[Token]) -> &[Token] {
     }
     ts
 }
+fn content_prefix(tokens: &[Token]) -> Option<Vec<Token>> {
+    let ts = natural_prefix(skip_prefix(tokens));
+    let first = ts.first().filter(|t| !t.quoted)?.key();
+    if !["make", "write", "put", "place", "insert", "include"].contains(&first.as_str()) {
+        return None;
+    }
+    let rest = article(&ts[1..]);
+    let recognized = rest.first().is_some_and(|t| {
+        [
+            "heading",
+            "subheading",
+            "sub",
+            "paragraph",
+            "text",
+            "space",
+            "gap",
+        ]
+        .contains(&key(t).as_str())
+    }) || super::interactive::starts(rest);
+    recognized.then(|| rest.to_vec())
+}
+fn desire_target(tokens: &[Token]) -> Option<Vec<Token>> {
+    let ts = skip_prefix(tokens);
+    for prefix in [
+        &["i", "want"][..],
+        &["i", "need"][..],
+        &["i", "would", "like"][..],
+        &["i'd", "like"][..],
+        &["i’d", "like"][..],
+    ] {
+        if ts.len() > prefix.len()
+            && ts
+                .iter()
+                .zip(prefix)
+                .all(|(t, p)| !t.quoted && t.key() == *p)
+        {
+            let mut out = vec![Token {
+                text: "create".into(),
+                quoted: false,
+            }];
+            out.extend_from_slice(&ts[prefix.len()..]);
+            return Some(out);
+        }
+    }
+    None
+}
 fn command_start(ts: &[Token]) -> bool {
     let ts = article(natural_prefix(skip_prefix(ts)));
-    if property_phrase(ts).is_some() {
+    if content_prefix(ts).is_some()
+        || desire_target(ts).is_some()
+        || super::interactive::starts(ts)
+        || property_phrase(ts).is_some()
+    {
         return true;
     }
     ts.first().is_some_and(|t| {
@@ -301,7 +354,7 @@ fn split_inline(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     }
     Ok(out)
 }
-fn text_value(ts: &[Token]) -> &[Token] {
+pub(super) fn text_value(ts: &[Token]) -> &[Token] {
     if ts.len() >= 2
         && !ts[0].quoted
         && !ts[1].quoted
@@ -328,6 +381,9 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
     // Accept natural introductory phrasing without consuming arbitrary prose.
     for prefix in [
         &["i", "would", "like"][..],
+        &["i", "would", "love"][..],
+        &["i'd", "love"][..],
+        &["i’d", "love"][..],
         &["i", "want"][..],
         &["i", "need"][..],
         &["i'd", "like"][..],
@@ -357,6 +413,12 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
     }
     ts = article(ts);
     if ts.first().is_some_and(|t| !t.quoted && t.key() == "its") {
+        ts = &ts[1..];
+    }
+    if ts
+        .first()
+        .is_some_and(|t| !t.quoted && ["whole", "entire"].contains(&t.key().as_str()))
+    {
         ts = &ts[1..];
     }
     // "page background", "page should have a red background"
@@ -391,7 +453,33 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         out.extend_from_slice(values);
         out
     };
+    if ts
+        .first()
+        .is_some_and(|t| !t.quoted && ["center", "centre"].contains(&t.key().as_str()))
+    {
+        let tail = ts[1..].iter().map(Token::key).collect::<Vec<_>>().join(" ");
+        if [
+            "text",
+            "all text",
+            "all text on the page",
+            "text on the page",
+            "the text",
+        ]
+        .contains(&tail.as_str())
+        {
+            return Some(canonical(
+                "align",
+                &[Token {
+                    text: "center".into(),
+                    quoted: false,
+                }],
+            ));
+        }
+    }
     let property = |ts: &[Token]| -> Option<(&'static str, usize)> {
+        if let Some((spec, n)) = properties::prefix(ts) {
+            return Some((spec.name, n));
+        }
         let first = ts.first()?;
         if first.quoted {
             return None;
@@ -441,6 +529,21 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         }
         return Some(canonical(name, article(values)));
     }
+    // Natural value-first assignment: "use navy as the page background".
+    if let Some(sep) = ts.iter().position(|t| !t.quoted && t.key() == "as") {
+        let mut property_tokens = article(&ts[sep + 1..]);
+        if property_tokens
+            .first()
+            .is_some_and(|t| !t.quoted && ["page", "site", "website"].contains(&t.key().as_str()))
+        {
+            property_tokens = &property_tokens[1..];
+        }
+        if let Some((name, n)) = property(property_tokens) {
+            if n == property_tokens.len() && sep > 0 {
+                return Some(canonical(name, &ts[..sep]));
+            }
+        }
+    }
     // Do not reinterpret content-bearing commands as styles.
     if ts.first().is_some_and(|t| {
         [
@@ -461,7 +564,7 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         return None;
     }
     // "a red background", "white text color", "dark theme", "center alignment".
-    for n in 1..=2 {
+    for n in 1..=3 {
         if ts.len() > n {
             let split = ts.len() - n;
             if let Some((name, used)) = property(&ts[split..]) {
@@ -476,7 +579,9 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
                             && ["left", "right", "center", "centre"]
                                 .contains(&key(&values[0]).as_str())
                     }
-                    _ => false,
+                    _ => {
+                        properties::by_name(name).is_some_and(|spec| spec.parse(values, 1).is_ok())
+                    }
                 };
                 if used == n && valid {
                     return Some(canonical(name, values));
@@ -494,7 +599,7 @@ fn normalize_clauses(clauses: Vec<Clause>) -> Vec<Clause> {
         if let Some(prev) = out.last_mut() {
             let ts = skip_prefix(&prev.tokens);
             let pending = ts.len() == 1
-                && [
+                && ([
                     "background",
                     "color",
                     "theme",
@@ -504,7 +609,8 @@ fn normalize_clauses(clauses: Vec<Clause>) -> Vec<Clause> {
                     "space",
                     "gap",
                 ]
-                .contains(&key(&ts[0]).as_str());
+                .contains(&key(&ts[0]).as_str())
+                    || properties::by_name(&key(&ts[0])).is_some());
             let values = &clause.tokens;
             let valid = pending
                 && match key(&ts[0]).as_str() {
@@ -518,21 +624,27 @@ fn normalize_clauses(clauses: Vec<Clause>) -> Vec<Clause> {
                                 .contains(&key(&values[0]).as_str())
                     }
                     "space" | "gap" => spacer(values, clause.line).is_ok(),
-                    _ => !command_start(values),
+                    name => properties::by_name(name).map_or_else(
+                        || !command_start(values),
+                        |spec| spec.parse(values, clause.line).is_ok(),
+                    ),
                 };
             if valid && clause.line > prev.line {
                 prev.tokens.extend(clause.tokens);
                 continue;
             }
         }
-        if let Some(tokens) = property_phrase(&clause.tokens) {
+        if let Some(tokens) = property_phrase(&clause.tokens)
+            .or_else(|| content_prefix(&clause.tokens))
+            .or_else(|| desire_target(&clause.tokens))
+        {
             clause.tokens = tokens;
         }
         out.push(clause);
     }
     out
 }
-fn parse_color(ts: &[Token], line: usize) -> Result<String, Diagnostic> {
+pub(super) fn parse_color(ts: &[Token], line: usize) -> Result<String, Diagnostic> {
     let ts = text_value(ts);
     if ts.is_empty() || ts.len() > 4 {
         return Err(err(line, "Specify one colour name or #RRGGBB"));
@@ -734,7 +846,7 @@ fn set_once(
     *slot = Some(value);
     Ok(())
 }
-fn spacer(ts: &[Token], line: usize) -> Result<u32, Diagnostic> {
+pub(super) fn spacer(ts: &[Token], line: usize) -> Result<u32, Diagnostic> {
     let ts = text_value(ts);
     if ts.is_empty() || ts.len() > 2 {
         return Err(err(line, "Specify spacing, for example space 4 cm"));
@@ -769,6 +881,13 @@ fn spacer(ts: &[Token], line: usize) -> Result<u32, Diagnostic> {
 /// Parse explicitly supported, bounded prompt instructions into typed intent.
 /// Unknown/ambiguous clauses fail with their source line, never silently skip.
 pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
+    plan_with_glossary(input, &super::terminology::Glossary::new())
+}
+pub(super) fn plan_with_glossary(
+    input: &str,
+    inherited: &super::terminology::Glossary,
+) -> Result<Plan, Diagnostic> {
+    let (clauses, glossary) = super::terminology::expand(lex(input)?, inherited)?;
     let mut target = None;
     let mut elements = Vec::new();
     let mut style = Style::default();
@@ -778,7 +897,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
     let mut target_line = 1;
     let mut style_line = 1;
     let mut config_lines = std::collections::BTreeMap::new();
-    for clause in normalize_clauses(split_inline(lex(input)?)?) {
+    for clause in normalize_clauses(split_inline(clauses)?) {
         let line = clause.line;
         let mut ts = natural_prefix(skip_prefix(&clause.tokens));
         if ts
@@ -914,6 +1033,13 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
             });
             continue;
         }
+        if let Some(widget) = super::interactive::parse(ts, line)? {
+            elements.push(LocatedElement {
+                line,
+                element: Element::Interactive(widget),
+            });
+            continue;
+        }
         if ["paragraph", "text"].contains(&key(&ts[0]).as_str()) {
             let v = text_value(&ts[1..]);
             if v.is_empty() {
@@ -941,6 +1067,19 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
                 line,
                 element: Element::Spacer(spacer(&ts[..ts.len() - 1], line)?),
             });
+            continue;
+        }
+        if let Some(spec) = properties::by_name(&key(&ts[0])) {
+            style_line = line;
+            let value = spec.parse(&ts[1..], line)?;
+            if style
+                .properties
+                .get(spec.name)
+                .is_some_and(|prior| prior != &value)
+            {
+                return Err(err(line, format!("Conflicting {}; choose one", spec.name)));
+            }
+            style.properties.insert(spec.name.into(), value);
             continue;
         }
         if is(&ts[0], "background") {
@@ -1047,6 +1186,20 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
     if matches!(target, Target::Module(_)) && !elements.is_empty() {
         return Err(err(elements[0].line,"This module cannot yet be combined with custom page elements; choose a standalone module or page"));
     }
+    if style
+        .properties
+        .get("layout")
+        .and_then(|v| v.as_str())
+        .is_some_and(|direction| direction.starts_with("row"))
+        && elements
+            .iter()
+            .any(|item| matches!(item.element, Element::Spacer(_)))
+    {
+        return Err(err(
+            style_line,
+            "Horizontal layouts use content gap; explicit spacers are vertical.",
+        ));
+    }
     Ok(Plan {
         target,
         elements,
@@ -1055,6 +1208,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
         target_line,
         style_line,
         config_lines,
+        glossary,
     })
 }
 

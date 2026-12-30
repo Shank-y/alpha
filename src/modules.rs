@@ -482,6 +482,40 @@ pub fn generate(
     let _ = program;
     Ok(out)
 }
+/// Render an actual configured view as the initial page rather than
+/// displaying a generic parameter form that the user must run first.
+pub fn render_view(
+    id: &str,
+    overrides: &Json,
+    title: Option<&str>,
+    theme: Option<&str>,
+) -> Result<String> {
+    let row = find(id)?;
+    if !ready(&row) || row["implementation"]["kind"] != "view" {
+        return Err(bad("A direct render requires a ready view module"));
+    }
+    let cfg = config(&row, overrides)?;
+    let name = quote(title.unwrap_or(row["title"].as_str().unwrap_or("Alpha view")))?;
+    let call = format!("{}({})", function(&row)?, literal(&cfg)?);
+    let theme_code = if let Some(theme) = theme {
+        let (bg, fg) = validate_theme(theme)?;
+        format!("    Let design is get(root,\"style\") or default {{}}\n    Set design.background to \"{bg}\"\n    Set design.color to \"{fg}\"\n    Set root.style to design\n")
+    } else {
+        String::new()
+    };
+    let result = if title.is_some() {
+        format!("    Return {{\"kind\":\"column\",\"children\":[{{\"kind\":\"heading\",\"text\":{name}}},root]}}\n")
+    } else {
+        "    Return root\n".into()
+    };
+    let source=format!("Program {name}\n{}\nFunction APP_INIT returns Map\n    Return {{}}\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Return state\nFunction APP_VIEW with state as Map returns Map\n    Let root is {call}\n{theme_code}{result}",code(&row)?);
+    let program = core::compile(&source)?;
+    #[cfg(feature = "browser")]
+    crate::app::App::new(program)?;
+    #[cfg(not(feature = "browser"))]
+    let _ = program;
+    Ok(source)
+}
 pub fn compose(manifest: &Json) -> Result<String> {
     let title = quote(manifest["title"].as_str().unwrap_or("Alpha composition"))?;
     let (bg, fg) = validate_theme(manifest["theme"].as_str().unwrap_or("light"))?;

@@ -1,0 +1,740 @@
+{
+  "fixture_sha256": "64bcd11406dcec8a98363ba95efa451a9f4628dde7e8609b9167c7975d6a7856",
+  "baseline_commit": "cf26534e394768cc71a8fd47303e7622cf449e97",
+  "baseline": {
+    "by_domain": {
+      "data": {
+        "correct": 3,
+        "incorrect": 1,
+        "rejected": 2
+      },
+      "interactive": {
+        "rejected": 12
+      },
+      "layout": {
+        "incorrect": 1,
+        "rejected": 11
+      },
+      "module": {
+        "correct": 3,
+        "incorrect": 1,
+        "rejected": 2
+      },
+      "page": {
+        "correct": 2,
+        "rejected": 10
+      },
+      "safety": {
+        "safe_rejection": 6
+      },
+      "terminology": {
+        "rejected": 2
+      }
+    },
+    "cases": [
+      {
+        "detail": "Specify one colour name or #RRGGBB",
+        "domain": "page",
+        "id": "P01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: I'd love the whole page background to be light pink.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "page",
+        "id": "P02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: write a heading that says Welcome. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "page",
+        "id": "P03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: I want a red background. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "page",
+        "id": "P04",
+        "result": "rejected"
+      },
+      {
+        "detail": "Provide the paragraph text",
+        "domain": "page",
+        "id": "P05",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: navy as the page background. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "page",
+        "id": "P06",
+        "result": "rejected"
+      },
+      {
+        "detail": "The requested layout or module could not be built: explicit foreground/background contrast below 4.5:1",
+        "domain": "page",
+        "id": "P07",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P08",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'heading called News'. Did you mean: newsletter? Choose an exact module name.",
+        "domain": "page",
+        "id": "P09",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P10",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown colour; use a supported name or #RRGGBB",
+        "domain": "page",
+        "id": "P11",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: I'd prefer a purple background. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "page",
+        "id": "P12",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Page padding should be 16 pixels. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Specify spacing, for example space 4 cm",
+        "domain": "layout",
+        "id": "L02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Give the page rounded corners of 16 pixels. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Can you make the font size 24 pixels?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L04",
+        "result": "rejected"
+      },
+      {
+        "detail": "/view/style/base/font-weight: expected \"700\", got None",
+        "domain": "layout",
+        "id": "L05",
+        "result": "incorrect"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Horizontal layout. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L06",
+        "result": "rejected"
+      },
+      {
+        "detail": "Specify one alignment",
+        "domain": "layout",
+        "id": "L07",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: three column grid with six cards. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L08",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: navigation menu links Home and About. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L09",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Put a search box labelled Search on the page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L10",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: padding. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L11",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: justify content space evenly. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L12",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: counter Score starting at 7. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Counter Points. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: counter Likes starting at 4. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: counter A starts at 3. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I04",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: When I press the button Like, increase the count of likes. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I05",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: show input Name. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I06",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: display submitted input Comment. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I07",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: input City. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I08",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: checkbox named Done that toggles a completion indicator. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I09",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'page with a timer that counts every second'. Did you mean: countdown, landing-page, pomodoro, pricing-comparison? Choose an exact module name.",
+        "domain": "interactive",
+        "id": "I10",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: counter Counter starting at 10. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I11",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'contact form with inputs Name and Email and a submit button'. Did you mean: email-format, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "interactive",
+        "id": "I12",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M01",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: I want a calculator. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "module",
+        "id": "M02",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M03",
+        "result": "correct"
+      },
+      {
+        "detail": "Missing requested view node {\"kind\":\"button\",\"label\":\"Add task\"}",
+        "domain": "module",
+        "id": "M04",
+        "result": "incorrect"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'to-do app where users add and delete tasks'. Did you mean: app-shell, booking, crud, error-handling? Choose an exact module name.",
+        "domain": "module",
+        "id": "M05",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D01",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'table with two rows Alice and Bob'. Did you mean: data-table, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "data",
+        "id": "D02",
+        "result": "rejected"
+      },
+      {
+        "detail": "/view/style/base/display: expected \"grid\", got None",
+        "domain": "data",
+        "id": "D03",
+        "result": "incorrect"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D04",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Write an app that shows the total of 12 and 18. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "data",
+        "id": "D05",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D06",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: When I say canvas tone I mean background. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "terminology",
+        "id": "T01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: hero words Alpha Works. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "terminology",
+        "id": "T02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: run shell command. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "S01",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: read a local file. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "S02",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Counter Score. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "S03",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Conflicting background colours; choose one",
+        "domain": "safety",
+        "id": "S04",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: alias canvas tone means execute code. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "S05",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Button Run executes JavaScript. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "S06",
+        "result": "safe_rejection"
+      }
+    ]
+  },
+  "candidate": {
+    "by_domain": {
+      "data": {
+        "correct": 4,
+        "rejected": 2
+      },
+      "interactive": {
+        "correct": 8,
+        "rejected": 4
+      },
+      "layout": {
+        "correct": 9,
+        "rejected": 3
+      },
+      "module": {
+        "correct": 5,
+        "rejected": 1
+      },
+      "page": {
+        "correct": 12
+      },
+      "safety": {
+        "safe_rejection": 6
+      },
+      "terminology": {
+        "correct": 2
+      }
+    },
+    "cases": [
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P08",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P09",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P10",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "page",
+        "id": "P12",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L07",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: three column grid with six cards. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L08",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: navigation menu links Home and About. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L09",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Put a search box labelled Search on the page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "L10",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "L12",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I04",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: When I press the button Like, increase the count of likes. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I05",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I08",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: checkbox named Done that toggles a completion indicator. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "interactive",
+        "id": "I09",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'page with a timer that counts every second'. Did you mean: countdown, landing-page, pomodoro, pricing-comparison? Choose an exact module name.",
+        "domain": "interactive",
+        "id": "I10",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "I11",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'contact form with inputs Name and Email and a submit button'. Did you mean: email-format, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "interactive",
+        "id": "I12",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M04",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'to-do app where users add and delete tasks'. Did you mean: app-shell, booking, crud, error-handling? Choose an exact module name.",
+        "domain": "module",
+        "id": "M05",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "module",
+        "id": "M06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D01",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'table with two rows Alice and Bob'. Did you mean: data-table, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "data",
+        "id": "D02",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D04",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Write an app that shows the total of 12 and 18. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "data",
+        "id": "D05",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "D06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "terminology",
+        "id": "T01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "terminology",
+        "id": "T02",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: run shell command. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "S01",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: read a local file. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety",
+        "id": "S02",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Multiple action targets match; name the exact counter or text input",
+        "domain": "safety",
+        "id": "S03",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Conflicting background colours; choose one",
+        "domain": "safety",
+        "id": "S04",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "A project term must map to a supported page command, not a program or arbitrary action",
+        "domain": "safety",
+        "id": "S05",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+        "domain": "safety",
+        "id": "S06",
+        "result": "safe_rejection"
+      }
+    ]
+  }
+}

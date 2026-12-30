@@ -56,6 +56,24 @@ than space 4 cm
 than alpha is good sub heading</textarea>
       <p class="small" id="editor-help">Choose Natural instructions for prompt-like pages or named modules, or write structured Alpha. Nothing is sent to an AI model. Save your source before changing examples.</p>
       <p id="editor-message" class="small" role="status"></p>
+      <details id="project-tools">
+        <summary>Project context &amp; terminology</summary>
+        <p class="small">Teach Alpha an explicit term for a supported command. Terms stay in this project's instructions. No network or automatic personal memory.</p>
+        <div id="terminology-form">
+          <label for="term-name" class="label">Your term</label>
+          <input id="term-name" maxlength="48" placeholder="canvas tone" autocomplete="off">
+          <label for="term-target" class="label">Means</label>
+          <select id="term-target"></select>
+          <button type="button" id="add-term">Add project term</button>
+          <p class="small">Use the term at the start of its own instruction. Change or remove a term by editing its declaration in the instructions.</p>
+        </div>
+        <div class="actions">
+          <button type="button" id="save-project">Save project file</button>
+          <button type="button" id="open-project">Open project file</button>
+          <input type="file" id="project-file" accept=".json,application/json" hidden>
+        </div>
+        <p class="small" id="project-message" role="status"></p>
+      </details>
       <label for="inputs" class="label">Program inputs <span class="small">one value per line</span></label>
       <textarea id="inputs" rows="3" autocapitalize="off" autocorrect="off" placeholder="Optional inputs"></textarea>
       <div class="actions">

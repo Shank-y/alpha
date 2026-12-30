@@ -65,3 +65,96 @@ explicit refinement keeps the last successful one.
 A high score on a narrow list of paraphrases does not prove open-domain
 language understanding. Each release must show exactly which capability
 families were tested and preserve the existing compiler and safety boundary.
+
+### Phase B first property registry
+
+Ten typed page-wide property contracts extend the same intent/verification
+pipeline: padding, gap between elements, base font size, font weight, font
+family, corner radius, layout direction, item alignment, justification, and
+wrapping. Aliases are matched against a capability contract, not separate
+sentence templates. The same contract validates ranges/choices, serializes
+refinements, exposes a machine-readable capability catalog and checks the
+runtime's normalized CSS. Explicit padding is preserved on phones; implicit
+padding retains the compact default. Horizontal layouts use layout gap;
+vertical placeholder spacers in horizontal layouts are rejected explicitly.
+
+These properties are page-wide; per-component styling and interactive events
+remain separate acceptance gates. No unrestricted CSS, URLs, arbitrary script,
+silent module overrides, or new runtime permissions are introduced.
+
+### Phase C/D first composable interactive contracts
+
+Ordinary English can now assemble named counters, text inputs, live and
+submitted text displays, and buttons that increment/decrement/reset counters
+or clear/submit inputs. For example:
+
+```text
+Create a page with heading Scoreboard
+Counter Score starting at 5
+Button "Plus" that increases Score by two
+Button "Reset" resets Score
+Text input Name
+Display submitted input Name
+Button "Submit" submits input Name
+```
+
+Targets are resolved by explicit name or a single type-compatible target;
+unknown, incompatible and ambiguous targets are rejected. A counter can be
+named independently of its controls, and one control changes only its
+declared field. Component identity is deterministic by page position; adding
+a component at the end preserves previous identifiers. No arbitrary button
+action, external submission or persistence is implied. Local submit validates
+empty/whitespace values, preserves the last committed entry, and displays the
+actual submitted value. Clear resets the draft, not the committed entry.
+
+The verifier now executes the real VM in disposable instances. It checks
+initial state, repeated counter events, reset after a real mutation when
+possible, literal input synchronization, invalid/valid submission, clear,
+and rejection of an unregistered event without state changes. Every expected
+state map includes unrelated fields; any unexpected mutation fails the build.
+Actual browser tests click controls and type into inputs. This is bounded
+evidence, not verification of every possible future app or event sequence.
+
+Refinement pins previously accepted implicit targets to their resolved names
+before adding more fields. If an appended action could apply to several
+existing counters or inputs, present up to five real target choices plus
+free-text entry instead of guessing. Rebuilding a running interactive page
+resets live values; Studio explicitly discloses that distinction from
+preservation of the page instructions.
+
+### Phase E: explicit, portable project terminology
+
+The first adaptive context mechanism is a user-controlled glossary, not a
+behavioral profile. A person can state their preferred terminology in the
+Studio project panel or as an explicit declaration:
+
+```text
+When I say "canvas tone", I mean background
+canvas tone red
+heading Welcome
+```
+
+A distinct term maps to a known, typed command. Definitions are visible in
+the prompt, removable/editable, limited to 16, and cannot hide a program,
+shadow a known command/color, change host permissions, or rewrite quoted
+content. Terms apply at the start of their own instruction (including a
+supported edit prefix). They are inherited only by an explicit refinement
+of the same page, not by unrelated projects. The project can be downloaded
+as a versioned JSON file and reopened locally; opening a file does not run
+the instructions. This is opt-in context and portability without telemetry,
+automatic cross-session memory, or an external model.
+
+### Phase F: measurable regression coverage
+
+The broad 56-scenario development benchmark checks real app initial views and
+events. See [results](../benchmarks/natural-intent-results.md). On the identical
+corpus, the pre-fix public beta completes 8 of 50 ordinary requests (16%);
+the E/F candidate completes 40 of 50 (80%), rejects ten unsupported requests
+and produces no incorrect accepted case in this corpus. Both versions reject
+the six unsafe/ambiguous negative requests. This is not an independent blind
+evaluation: the assistant authored and used the scenarios to fix gaps.
+
+Prompt applications now prefer a unique compatible standalone app variant for
+canonical unconfigured module requests (e.g. the actual task manager rather
+than a generic logic form) and initially render configured view modules rather
+than requiring a Run click. Explicit named variants/configuration stay intact.

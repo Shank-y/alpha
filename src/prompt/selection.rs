@@ -145,21 +145,55 @@ pub fn generate(plan: &Plan) -> Result<Option<String>, Diagnostic> {
     if selections.is_empty() {
         return Ok(None);
     }
-    if plan.style.background.is_some() || plan.style.color.is_some() || plan.style.align.is_some() {
+    if plan.style.background.is_some()
+        || plan.style.color.is_some()
+        || plan.style.align.is_some()
+        || !plan.style.properties.is_empty()
+    {
         return Err(Diagnostic::new(plan.style_line,"Module prompts support dark/light theme, title and known configuration keys, not arbitrary page style overrides"));
     }
     let theme = plan.style.theme.as_deref().unwrap_or("light");
     let title = plan.style.title.as_deref();
     match &plan.target {
-        Target::Module(_) => Ok(Some(
-            modules::generate(
-                &selections[0].address,
-                &Json::Object(plan.config.clone()),
-                title,
-                theme,
-                true,
-            )
-            .map_err(|d| {
+        Target::Module(_) => {
+            let selected = &selections[0];
+            let overrides = Json::Object(plan.config.clone());
+            let generated = if selected.kind == "view" {
+                modules::render_view(
+                    &selected.address,
+                    &overrides,
+                    title,
+                    plan.style.theme.as_deref(),
+                )
+            } else {
+                // For a canonical request with no explicit logic config,
+                // prefer its unique standalone app variant if one exists.
+                // Exact aliases and configured logic requests are preserved.
+                let mut address = selected.address.clone();
+                if selected.kind == "logic" && plan.config.is_empty() {
+                    let info = modules::inspect(&selected.address)?;
+                    let canonical = info["name"].as_str().unwrap_or("");
+                    if address.eq_ignore_ascii_case(canonical)
+                        || address.eq_ignore_ascii_case(&selected.id)
+                    {
+                        let variants = info["aliases"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|a| a.as_str())
+                            .filter(|alias| {
+                                modules::inspect(alias)
+                                    .is_ok_and(|v| v["kind"] == "app" && v["id"] == selected.id)
+                            })
+                            .collect::<Vec<_>>();
+                        if variants.len() == 1 {
+                            address = variants[0].into();
+                        }
+                    }
+                }
+                modules::generate(&address, &overrides, title, theme, true)
+            };
+            Ok(Some(generated.map_err(|d| {
                 let line = plan
                     .config_lines
                     .iter()
@@ -167,8 +201,8 @@ pub fn generate(plan: &Plan) -> Result<Option<String>, Diagnostic> {
                     .map(|(_, n)| *n)
                     .unwrap_or(plan.target_line);
                 Diagnostic::new(line, d.message)
-            })?,
-        )),
+            })?))
+        }
         Target::Composition(_) => {
             let selections = selections
                 .iter()

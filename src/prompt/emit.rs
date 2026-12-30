@@ -7,7 +7,7 @@ use super::{
 use crate::{core, Diagnostic};
 use serde_json::{json, Value};
 
-fn quote(s: &str) -> Result<String, Diagnostic> {
+pub(super) fn quote(s: &str) -> Result<String, Diagnostic> {
     if s.len() > 8192
         || s.chars()
             .any(|c| c.is_control() && !matches!(c, '\n' | '\t' | '\r'))
@@ -26,7 +26,7 @@ fn quote(s: &str) -> Result<String, Diagnostic> {
             .replace('\r', "\\r")
     ))
 }
-fn literal(v: &Value) -> Result<String, Diagnostic> {
+pub(super) fn literal(v: &Value) -> Result<String, Diagnostic> {
     Ok(match v {
         Value::String(s) => quote(s)?,
         Value::Bool(b) => b.to_string(),
@@ -83,7 +83,8 @@ fn readable_pair(other: &str, preferred: &str) -> String {
 fn page(plan: &Plan) -> Result<String, Diagnostic> {
     let mut nodes = Vec::new();
     let mut title = "Alpha page".to_owned();
-    for row in &plan.elements {
+    let links = super::interactive::link(plan)?;
+    for (index, row) in plan.elements.iter().enumerate() {
         let node = match &row.element {
             Element::Heading { level, text } => {
                 if *level == 1 && title == "Alpha page" {
@@ -95,8 +96,12 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
             Element::Spacer(px) => {
                 json!({"kind":"section","children":[],"style":{"height":px,"min_height":px,"margin":0,"padding":0,"gap":0}})
             }
+            Element::Interactive(widget) => {
+                nodes.push(super::interactive::expression(widget, index, &links)?);
+                continue;
+            }
         };
-        nodes.push(node);
+        nodes.push(literal(&node)?);
     }
     let (bg, fg) = if plan.style.theme.as_deref() == Some("dark") {
         ("#112233", "#FFFFFF")
@@ -115,9 +120,24 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
     } else {
         json!(320)
     };
-    let style = json!({"display":"flex","direction":"column","gap":0,"padding":16,"margin":0,"background":bg,"color":fg,"text_align":plan.style.align.as_deref().unwrap_or("left"),"min_height":min_height,"compact":{"padding":12}});
-    let view = json!({"kind":"column","style":style,"children":nodes});
-    Ok(format!("Program {}\n\nFunction APP_INIT returns Map\n    Return {{\"ready\":true}}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Return state\n\nFunction APP_VIEW with state as Map returns Map\n    Return {}\n",quote(&title)?,literal(&view)?))
+    let mut style = json!({"display":"flex","direction":"column","gap":0,"padding":16,"margin":0,"background":bg,"color":fg,"text_align":plan.style.align.as_deref().unwrap_or("left"),"min_height":min_height,"compact":{"padding":12}});
+    for (name, value) in &plan.style.properties {
+        let spec = super::properties::by_name(name)
+            .ok_or_else(|| Diagnostic::new(plan.style_line, "Unknown typed property"))?;
+        style[spec.key] = value.clone();
+        // A requested padding is an explicit requirement on phones as well.
+        if spec.key == "padding" {
+            style["compact"]["padding"] = value.clone();
+        }
+    }
+    let view = format!(
+        "{{\"kind\":\"column\",\"style\":{},\"children\":[{}]}}",
+        literal(&style)?,
+        nodes.join(",")
+    );
+    let init = literal(&links.initial())?;
+    let update = super::interactive::update_source(plan, &links)?;
+    Ok(format!("Program {}\n\nFunction APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n    Return {view}\n",quote(&title)?))
 }
 /// A single checked program with the evidence actually obtained. Only a
 /// custom page has requirement-by-requirement verification; module behavior
@@ -127,10 +147,15 @@ pub struct CompiledPrompt {
     pub program: core::ir::Program,
     pub verification: Value,
     pub editable: bool,
+    pub interactive: bool,
 }
 pub fn build(input: &str) -> Result<CompiledPrompt, Diagnostic> {
     let plan = intent::plan(input)?;
     let editable = matches!(plan.target, intent::Target::Page);
+    let interactive = plan
+        .elements
+        .iter()
+        .any(|e| matches!(e.element, Element::Interactive(_)));
     let code = match selection::generate(&plan)? {
         Some(code) => code,
         None => page(&plan)?,
@@ -153,7 +178,19 @@ pub fn build(input: &str) -> Result<CompiledPrompt, Diagnostic> {
             )
         })?;
         if editable {
-            super::verification::verify_page(&plan, &app.response())?
+            let mut report = super::verification::verify_page(&plan, &app.response())?;
+            let behavior = super::verification::verify_behavior(&plan, &program)?;
+            if !behavior.is_empty() {
+                let count = behavior.len();
+                let checks = report["checks"]
+                    .as_array_mut()
+                    .expect("verification report");
+                checks.extend(behavior);
+                report["count"] = json!(checks.len());
+                report["behavior_count"] = json!(count);
+                report["scope"] = json!("initial view and isolated declared interaction outcomes");
+            }
+            report
         } else {
             json!({"status":"validated","scope":"module initial view; not full behavior","count":0,"checks":[]})
         }
@@ -166,6 +203,7 @@ pub fn build(input: &str) -> Result<CompiledPrompt, Diagnostic> {
         program,
         verification,
         editable,
+        interactive,
     })
 }
 pub fn source(input: &str) -> Result<String, Diagnostic> {

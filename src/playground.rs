@@ -137,6 +137,8 @@ impl Playground {
                 "mode":"browser-local; no host capabilities",
                 "limits":{"source_bytes":SOURCE_LIMIT,"input_count":32,"input_bytes":16_384,"steps":limits().max_steps,"output_bytes":limits().max_output_bytes},
                 "formats":["core","model","prompt"], "module_count":modules::list(None)?["total"],
+                "page_properties": crate::prompt::properties::catalog(),
+                "terminology_targets":crate::prompt::terminology::targets(),
                 "app_export_available":self.runtime.is_some()
             })),
             Request::Validate { format, source } => {
@@ -249,21 +251,23 @@ impl Playground {
             .as_ref()
             .ok_or_else(|| bad("matching browser runtime unavailable"))?;
         check_source(source)?;
-        let (p, generated, verification, editable) = if matches!(format, Format::Prompt) {
-            let built = crate::prompt::emit::build(source)?;
-            (
-                built.program,
-                Some(built.source),
-                Some(built.verification),
-                built.editable,
-            )
-        } else {
-            (program(format, source)?, None, None, false)
-        };
+        let (p, generated, verification, editable, interactive) =
+            if matches!(format, Format::Prompt) {
+                let built = crate::prompt::emit::build(source)?;
+                (
+                    built.program,
+                    Some(built.source),
+                    Some(built.verification),
+                    built.editable,
+                    built.interactive,
+                )
+            } else {
+                (program(format, source)?, None, None, false, false)
+            };
         // Default API/platform policies and storage=false; no grants.
         let html = app::bundle::build(p, runtime, false)?;
         Ok(
-            json!({"html":html,"host_access":false,"storage":false,"generated_source":generated,"verification":verification,"editable":editable}),
+            json!({"html":html,"host_access":false,"storage":false,"generated_source":generated,"verification":verification,"editable":editable,"interactive":interactive}),
         )
     }
 }
