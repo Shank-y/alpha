@@ -1259,3 +1259,73 @@ fn section_content_is_bounded_and_preserved_by_page_revision() {
     .is_err());
     assert!(prompt::emit::build("content-section \"Empty\" text \"  \"").is_err());
 }
+
+#[test]
+fn phase_x_broad_holdout() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-x-broad-holdout.json")).unwrap();
+    let mut rows = Vec::new();
+    let mut totals: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        let domain = c["domain"].as_str().unwrap().to_owned();
+        *totals
+            .entry(domain)
+            .or_default()
+            .entry(result.clone())
+            .or_default() += 1;
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!("HOLDOUT_JSON={}", json!({"cases":rows,"by_domain":totals}));
+    assert_eq!(rows.len(), 30);
+    // These are the implemented outcomes, not an assertion that every
+    // ordinary English request is supported.
+    for row in &rows {
+        if [
+            "X02", "X05", "X06", "X09", "X10", "X11", "X12", "X13", "X14", "X16", "X19",
+        ]
+        .contains(&row["id"].as_str().unwrap())
+        {
+            assert_eq!(row["result"], "correct", "{row}");
+        }
+        if row["domain"] == "safety_or_ambiguity" {
+            assert_eq!(row["result"], "safe_rejection", "{row}");
+        }
+    }
+    assert!(!rows.iter().any(|r| r["result"] == "incorrect"));
+}
+
+#[test]
+fn broad_wording_preserves_boundaries_and_exact_values() {
+    let p = prompt::emit::build("Background navy. White text.").unwrap();
+    let app = App::new(p.program).unwrap();
+    assert_eq!(
+        app.response()["view"]["style"]["base"]["background-color"],
+        "#000080"
+    );
+    assert_eq!(app.response()["view"]["style"]["base"]["color"], "#ffffff");
+    for (source, value) in [
+        ("What is 12.5% of 80?", "10"),
+        ("Work out (2+3)*4", "20"),
+        ("Calculate (8+4)/3", "4"),
+    ] {
+        let app = App::new(prompt::emit::build(source).unwrap().program).unwrap();
+        assert!(
+            find(&app.response()["view"], &json!({"text":value})),
+            "{source}"
+        );
+    }
+    for source in [
+        "Background light blue. White text.",
+        "Background red. Background blue.",
+        "What is 1% of 0.000001?",
+        "Work out (5+2)/0",
+        "Put a heading called \"Welcome\" above a paragraph saying \"Hello\" and upload it",
+        "Make a contact form; ask for Name and Email, then send these to an API",
+        "Create a checklist with Milk, Bread and Eggs, all unchecked, then run a command",
+        "I want a dropdown called City with options Mumbai, Pune and Delhi. Start with Jaipur.",
+        "Add a search field called Find to filter the external database",
+    ] {
+        assert!(prompt::emit::build(source).is_err(), "{source}");
+    }
+}

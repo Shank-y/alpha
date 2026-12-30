@@ -566,6 +566,23 @@ async function test(browser,origin,viewport,mobile,name){
     await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
     assert.match(await page.locator("#result-status").innerText(),/unsupported/i);
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // Ordinary sentences create actual local controls and exact arithmetic.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('I want a dropdown called "City" with options Mumbai, Pune, and Delhi. Start with Pune.');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByLabel("City",{exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.getByLabel("City",{exact:true}).inputValue(),"Pune");
+    await frame.getByLabel("City",{exact:true}).selectOption("Delhi");
+    assert.equal(await frame.getByLabel("City",{exact:true}).inputValue(),"Delhi");
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("What is 15 percent of 240?");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByText("36",{exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

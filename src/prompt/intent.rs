@@ -659,6 +659,12 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
     }) {
         return None;
     }
+    // A trailing "text" is a foreground color only when its entire
+    // preceding value is a valid named/hex color, never a content command.
+    if ts.len() >= 2 && is(&ts[ts.len() - 1], "text") && parse_color(&ts[..ts.len() - 1], 1).is_ok()
+    {
+        return Some(canonical("color", &ts[..ts.len() - 1]));
+    }
     // "a red background", "white text color", "dark theme", "center alignment".
     for n in 1..=3 {
         if ts.len() > n {
@@ -686,6 +692,50 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         }
     }
     None
+}
+/// Split a series of complete color assignments on sentence punctuation.
+/// Quoted content, decimal values and mixed prose are not split by this
+/// pass, and conflict checks still run in the normal planner.
+fn split_color_sentences(clauses: Vec<Clause>) -> Vec<Clause> {
+    let mut out = Vec::new();
+    for c in clauses {
+        let mut pieces = Vec::new();
+        let mut start = 0;
+        for (i, token) in c.tokens.iter().enumerate() {
+            if !token.quoted && token.text.ends_with(['.', '!', '?']) && i + 1 < c.tokens.len() {
+                pieces.push(&c.tokens[start..=i]);
+                start = i + 1;
+            }
+        }
+        if start == 0 {
+            out.push(c);
+            continue;
+        }
+        pieces.push(&c.tokens[start..]);
+        let normalized = pieces
+            .into_iter()
+            .map(|slice| {
+                let p = property_phrase(slice)?;
+                let name = p.first().map(key)?;
+                if ["background", "color"].contains(&name.as_str())
+                    && parse_color(&p[1..], c.line).is_ok()
+                {
+                    Some(Clause {
+                        line: c.line,
+                        tokens: p,
+                    })
+                } else {
+                    None
+                }
+            })
+            .collect::<Option<Vec<_>>>();
+        if let Some(pieces) = normalized {
+            out.extend(pieces);
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 fn normalize_clauses(clauses: Vec<Clause>) -> Vec<Clause> {
     let mut out: Vec<Clause> = Vec::new();
@@ -1000,7 +1050,9 @@ pub(super) fn plan_with_glossary(
     let mut target_line = 1;
     let mut style_line = 1;
     let mut config_lines = std::collections::BTreeMap::new();
-    for clause in normalize_clauses(split_inline(super::prose::normalize(clauses)?)?) {
+    for clause in normalize_clauses(split_inline(super::prose::normalize(
+        split_color_sentences(clauses),
+    )?)?) {
         let line = clause.line;
         let mut ts = natural_prefix(skip_prefix(&clause.tokens));
         if ts
