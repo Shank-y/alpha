@@ -183,3 +183,92 @@ O [results](../benchmarks/phase-o-results.json) record all 12 correct and all ei
 negatives rejected. Additional checks cover signed currency export, the numeric
 maximum and 40-row capacity, stored input integrity, and the real browser. These
 are deterministic typed contracts, not unrestricted natural-language arithmetic.
+
+### P — date, checkbox, and explicit optional record fields
+
+User-declared schemas also support `Date (date)`, `Confirmed (checkbox)` and
+`Notes (optional text)`; optional email/date fields use `(optional email)` and
+`(optional date)`. Dates use validated ISO `YYYY-MM-DD` Gregorian calendar dates
+including leap-year checks, not relative clock-based dates. Checkboxes dispatch
+booleans through native controls and store a deterministic Yes/No record value.
+Optional text/email/date fields may be empty; nonempty values are still validated.
+The first identifying field cannot be optional. Other field types and count
+limits are unchanged. Date sorting is chronological through ISO ordering; blank
+optional dates precede nonblank dates in ascending order. Optional values are
+included as empty CSV cells rather than omitted from rows.
+
+The frozen [P fixture](../benchmarks/phase-p-date-checkbox-optional.json) includes
+12 valid multi-event tasks and 8 boundary negatives, all rejected by the O
+baseline except the expected safe negatives. P [results](../benchmarks/phase-p-results.json)
+record 12/12 valid and 8/8 safe rejections from actual local runtime events.
+
+### Q — conditional counts over committed records
+
+A local record app may declare one summary count matching a specific choice
+or checkbox value:
+
+```text
+Create a local support register with Name and Status (choices Open or Closed).
+Add, edit and remove records, search by Name and show count of records where Status is Closed.
+```
+
+The count is calculated over all committed records (not just search matches),
+updates after saved edits, additions and removals, and does not count draft rows.
+Only a declared choice or Yes/No checkbox value is supported; unknown fields,
+unknown values, numeric comparisons, negation and compound conditions are
+rejected instead of silently ignored. Existing totals, sorting and explicit CSV
+remain independent. The frozen [Q fixture](../benchmarks/phase-q-conditional-counts.json)
+contains 12 multi-event valid prompts and eight boundary negatives. The P
+[baseline](../benchmarks/phase-q-baseline.json) rejects all 12 valid prompts;
+the Q [results](../benchmarks/phase-q-results.json) record 12 correct and eight
+safe rejections.
+
+### R — declared choice and checkbox filters
+
+A local record app can expose one distinct typed exact-match filter:
+
+```text
+Create a local support register with Name and Status (choices Open or Closed).
+Add and edit records, filter by Status and search by Name.
+```
+
+The filter's select offers only the declared choices (or Yes/No for a
+checkbox), plus All values (no filter). It combines with named search and
+sorting without changing stored rows. After an edit, a row may disappear
+from the current filter, but clearing the filter shows all committed rows.
+Existing totals, conditional counts and explicit CSV export remain over
+all committed records, not only visible rows. Unknown or unsupported
+filter fields, duplicate filter declarations, ambiguous conditions and
+colliding control labels are rejected; undeclared select events are rejected.
+The frozen [R fixture](../benchmarks/phase-r-typed-filters.json) has 12
+multi-event valid cases and eight boundary negatives. Q
+[baseline](../benchmarks/phase-r-baseline.json) rejects all 12 valid requests;
+R [results](../benchmarks/phase-r-results.json) record all 12 correct and
+eight safe rejections.
+
+### S — inclusive date-range filters
+
+A local record app can expose a date range for one declared date or optional
+date field. This composes with exact choice/checkbox filtering and named search,
+without changing the underlying committed rows.
+
+```text
+Create a local appointment register with Name, Visit (optional date) and
+Confirmed (checkbox). Add and edit records, filter by Visit date range,
+filter by Confirmed and search by Name.
+```
+
+The equivalent phrasing `filter by date range for Visit` is also supported.
+The From and To controls are native date inputs, both bounds inclusive and
+independently optional. When a bound is active, blank record dates are excluded;
+with both bounds empty, all rows (including optional blank dates) are included.
+Invalid Gregorian or reversed bounds show an explicit Invalid date range
+status with no matching rows, not a deletion or silently widened query. Clearing
+both restores the original records. Totals, counts and explicit CSV export
+continue to cover all committed records; sorting and search operate on the
+visible subset. Unknown/non-date fields, duplicate ranges, colliding control
+labels and unsupported tails are rejected. The frozen
+[S fixture](../benchmarks/phase-s-date-range.json) contains 12 valid scenarios
+and eight boundary negatives; the R [baseline](../benchmarks/phase-s-baseline.json)
+rejects all 12 valid cases, and S [results](../benchmarks/phase-s-results.json)
+record 12 correct and eight safe rejections.

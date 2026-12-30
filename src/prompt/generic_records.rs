@@ -7,6 +7,11 @@ use std::collections::BTreeSet;
 pub enum Kind {
     Text,
     Email,
+    Date,
+    Checkbox,
+    OptionalText,
+    OptionalEmail,
+    OptionalDate,
     Whole,
     Money,
     Choices(Vec<String>),
@@ -55,6 +60,9 @@ pub struct Spec {
     pub sort: Option<(usize, bool)>,
     pub export: bool,
     pub derived: Option<Derived>,
+    count: Option<(usize, String)>,
+    filter: Option<usize>,
+    pub(super) range: Option<usize>,
 }
 fn label_ok(s: &str, max: usize) -> bool {
     !s.is_empty()
@@ -98,8 +106,52 @@ impl Spec {
             self.fields.get(n).map(|f| f.kind.clone())
         }
     }
+    fn count_options(&self, n: usize) -> Option<Vec<&str>> {
+        match &self.fields.get(n)?.kind {
+            Kind::Checkbox => Some(vec!["Yes", "No"]),
+            Kind::Choices(opts) => Some(opts.iter().map(String::as_str).collect()),
+            _ => None,
+        }
+    }
+    fn filter_label(&self) -> Option<String> {
+        Some(format!(
+            "Filter by {}",
+            self.fields.get(self.filter?)?.label
+        ))
+    }
+    pub(super) fn filter_options(&self) -> Option<Vec<String>> {
+        let opts = self.count_options(self.filter?)?;
+        Some(
+            std::iter::once(String::new())
+                .chain(opts.into_iter().map(str::to_owned))
+                .collect(),
+        )
+    }
+    fn filter_nodes(&self) -> Option<Value> {
+        Some(json!(self
+            .filter_options()?
+            .iter()
+            .map(|o| json!({
+                "label": if o.is_empty() { "All values (no filter)" } else { o.as_str() },
+                "value":o
+            }))
+            .collect::<Vec<_>>()))
+    }
+    fn range_labels(&self) -> Option<[String; 2]> {
+        let field = self.fields.get(self.range?)?;
+        Some([
+            format!("From {}", field.label),
+            format!("To {}", field.label),
+        ])
+    }
     pub fn valid(&self) -> bool {
-        if !label_ok(&self.title, 80) || !(2..=6).contains(&self.fields.len()) {
+        if !label_ok(&self.title, 80)
+            || !(2..=6).contains(&self.fields.len())
+            || matches!(
+                self.fields[0].kind,
+                Kind::OptionalText | Kind::OptionalEmail | Kind::OptionalDate
+            )
+        {
             return false;
         }
         let mut seen = BTreeSet::new();
@@ -149,7 +201,38 @@ impl Spec {
                 return false;
             }
         }
-        self.sort.is_none_or(|(n, _)| self.column_kind(n).is_some())
+        if self.filter.is_some() {
+            let Some(label) = self.filter_label() else {
+                return false;
+            };
+            if self.filter_options().is_none()
+                || self
+                    .columns()
+                    .iter()
+                    .any(|f| f.eq_ignore_ascii_case(&label))
+            {
+                return false;
+            }
+        }
+        if let Some(n) = self.range {
+            if !matches!(
+                self.fields.get(n).map(|f| &f.kind),
+                Some(Kind::Date | Kind::OptionalDate)
+            ) {
+                return false;
+            }
+            let labels = self.range_labels().unwrap();
+            if labels
+                .iter()
+                .any(|label| self.columns().iter().any(|f| f.eq_ignore_ascii_case(label)))
+            {
+                return false;
+            }
+        }
+        self.count.as_ref().is_none_or(|(n, value)| {
+            self.count_options(*n)
+                .is_some_and(|opts| opts.contains(&value.as_str()))
+        }) && self.sort.is_none_or(|(n, _)| self.column_kind(n).is_some())
             && self.search.is_none_or(|n| n < self.fields.len())
             && self
                 .total
@@ -158,7 +241,7 @@ impl Spec {
     pub fn decode(s: &str, line: usize) -> Result<Self, Diagnostic> {
         let bad = || Diagnostic::new(line, "Invalid or noncanonical local record schema");
         let raw: Value = serde_json::from_str(s).map_err(|_| bad())?;
-        if raw.as_object().is_none_or(|o| !(4..=7).contains(&o.len())) {
+        if raw.as_object().is_none_or(|o| !(4..=10).contains(&o.len())) {
             return Err(bad());
         }
         let index = |v: &Value| -> Option<Option<usize>> {
@@ -179,6 +262,11 @@ impl Spec {
                 let kind = match f["kind"].as_str() {
                     Some("text") => Kind::Text,
                     Some("email") => Kind::Email,
+                    Some("date") => Kind::Date,
+                    Some("checkbox") => Kind::Checkbox,
+                    Some("optional_text") => Kind::OptionalText,
+                    Some("optional_email") => Kind::OptionalEmail,
+                    Some("optional_date") => Kind::OptionalDate,
                     Some("whole") => Kind::Whole,
                     Some("money") => Kind::Money,
                     None if f["kind"].as_object()?.len() == 1 => Kind::Choices(
@@ -219,6 +307,28 @@ impl Spec {
             } else {
                 false
             },
+            range: if let Some(v) = raw.get("range") {
+                Some(usize::try_from(v.as_u64().ok_or_else(bad)?).map_err(|_| bad())?)
+            } else {
+                None
+            },
+            filter: if let Some(v) = raw.get("filter") {
+                Some(usize::try_from(v.as_u64().ok_or_else(bad)?).map_err(|_| bad())?)
+            } else {
+                None
+            },
+            count: if let Some(v) = raw.get("count") {
+                let arr = v.as_array().ok_or_else(bad)?;
+                if arr.len() != 2 {
+                    return Err(bad());
+                }
+                Some((
+                    usize::try_from(arr[0].as_u64().ok_or_else(bad)?).map_err(|_| bad())?,
+                    arr[1].as_str().ok_or_else(bad)?.to_owned(),
+                ))
+            } else {
+                None
+            },
             derived: if let Some(v) = raw.get("derived") {
                 Some(Derived {
                     label: v["label"].as_str().ok_or_else(bad)?.into(),
@@ -238,7 +348,7 @@ impl Spec {
         Ok(v)
     }
     pub fn canonical(&self) -> String {
-        let fields=self.fields.iter().map(|f|json!({"label":f.label,"kind":match &f.kind{Kind::Text=>json!("text"),Kind::Email=>json!("email"),Kind::Whole=>json!("whole"),Kind::Money=>json!("money"),Kind::Choices(opts)=>json!({"choices":opts})}})).collect::<Vec<_>>();
+        let fields=self.fields.iter().map(|f|json!({"label":f.label,"kind":match &f.kind{Kind::Text=>json!("text"),Kind::Email=>json!("email"),Kind::Date=>json!("date"),Kind::Checkbox=>json!("checkbox"),Kind::OptionalText=>json!("optional_text"),Kind::OptionalEmail=>json!("optional_email"),Kind::OptionalDate=>json!("optional_date"),Kind::Whole=>json!("whole"),Kind::Money=>json!("money"),Kind::Choices(opts)=>json!({"choices":opts})}})).collect::<Vec<_>>();
         let mut value =
             json!({"title":self.title,"fields":fields,"search":self.search,"total":self.total});
         if let Some((n, desc)) = self.sort {
@@ -250,6 +360,15 @@ impl Spec {
         if let Some(d) = &self.derived {
             value["derived"] =
                 json!({"label":d.label,"left":d.left,"right":d.right,"op":d.op.name()});
+        }
+        if let Some((n, value_text)) = &self.count {
+            value["count"] = json!([n, value_text]);
+        }
+        if let Some(n) = self.filter {
+            value["filter"] = json!(n);
+        }
+        if let Some(n) = self.range {
+            value["range"] = json!(n);
         }
         value.to_string()
     }
@@ -356,6 +475,11 @@ fn parse_field(s: &str) -> Option<Field> {
         let kind = match lower.as_str() {
             "text" => Kind::Text,
             "email" => Kind::Email,
+            "date" => Kind::Date,
+            "checkbox" | "boolean" => Kind::Checkbox,
+            "optional text" => Kind::OptionalText,
+            "optional email" => Kind::OptionalEmail,
+            "optional date" => Kind::OptionalDate,
             "whole number" | "integer" => Kind::Whole,
             "money" => Kind::Money,
             _ if lower.starts_with("choices ") => {
@@ -454,7 +578,7 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         let key = t.key();
         let new_operation = c.tokens.get(n + 1).is_some_and(|next| {
             !next.quoted
-                && ((key == "sort" && next.key() == "by")
+                && ((matches!(key.as_str(), "sort" | "filter") && next.key() == "by")
                     || ((key == "export" || key == "download") && next.key() == "csv"))
         });
         if depth == 0
@@ -521,6 +645,9 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         sort: None,
         export: false,
         derived: None,
+        count: None,
+        filter: None,
+        range: None,
     };
     let raw_words = c.tokens[tail_idx..]
         .iter()
@@ -594,7 +721,9 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             continue;
         }
         if matches!(words[0].as_str(), "calculate" | "compute" | "derive")
-            && !words.get(1).is_some_and(|w| w == "total" || w == "the")
+            && !words
+                .get(1)
+                .is_some_and(|w| w == "total" || w == "the" || w == "count")
         {
             if spec.derived.is_some() {
                 return None;
@@ -629,13 +758,45 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         }
         let sort = words.starts_with(&["sort".to_string(), "by".to_string()]);
         let search = words.starts_with(&["search".to_string(), "by".to_string()]);
+        let filter = words.starts_with(&["filter".to_string(), "by".to_string()]);
         let total = matches!(words[0].as_str(), "show" | "display" | "calculate");
-        if search || sort {
+        if search || sort || filter {
             words.drain(..2);
         } else if total {
             words.remove(0);
             if words.first().is_some_and(|w| w == "the") {
                 words.remove(0);
+            }
+            if words.first()? == "count" {
+                if spec.count.is_some() {
+                    return None;
+                }
+                words.remove(0);
+                if !words.starts_with(&[
+                    "of".to_string(),
+                    "records".to_string(),
+                    "where".to_string(),
+                ]) {
+                    return None;
+                }
+                words.drain(..3);
+                let labels = spec
+                    .fields
+                    .iter()
+                    .map(|f| f.label.as_str())
+                    .collect::<Vec<_>>();
+                let (n, len) = match_column(&words, &labels)?;
+                words.drain(..len);
+                if !matches!(words.first()?.as_str(), "is" | "equals") {
+                    return None;
+                }
+                words.remove(0);
+                let opts = spec.count_options(n)?;
+                let (option, len) = match_column(&words, &opts)?;
+                let value = opts[option].to_owned();
+                words.drain(..len);
+                spec.count = Some((n, value));
+                continue;
             }
             if words.first()? != "total" {
                 return None;
@@ -647,6 +808,11 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         } else {
             return None;
         }
+        let range_prefix = filter
+            && words.starts_with(&["date".to_string(), "range".to_string(), "for".to_string()]);
+        if range_prefix {
+            words.drain(..3);
+        }
         let (n, len) = match_column(&words, &spec.columns())?;
         words.drain(..len);
         if sort {
@@ -657,6 +823,30 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             };
             words.remove(0);
             if spec.sort.replace((n, desc)).is_some() {
+                return None;
+            }
+            continue;
+        }
+        if filter {
+            let range_suffix = words.starts_with(&["date".to_string(), "range".to_string()]);
+            if range_prefix || range_suffix {
+                if range_prefix && range_suffix {
+                    return None;
+                }
+                if range_suffix {
+                    words.drain(..2);
+                }
+                if !matches!(
+                    spec.fields.get(n).map(|f| &f.kind),
+                    Some(Kind::Date | Kind::OptionalDate)
+                ) || spec.range.replace(n).is_some()
+                {
+                    return None;
+                }
+                continue;
+            }
+            spec.count_options(n)?;
+            if spec.filter.replace(n).is_some() {
                 return None;
             }
             continue;
@@ -702,6 +892,7 @@ pub(super) fn draft(n: usize) -> String {
 pub(super) fn default(f: &Field) -> String {
     match &f.kind {
         Kind::Choices(opts) => opts[0].clone(),
+        Kind::Checkbox => "No".into(),
         _ => String::new(),
     }
 }
@@ -727,6 +918,13 @@ pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
             json!(sort_options(s).unwrap()[if desc { 2 } else { 1 }]),
         ));
     }
+    if s.filter.is_some() {
+        v.push((field(i, "filter"), json!("")));
+    }
+    if s.range.is_some() {
+        v.push((field(i, "rangefrom"), json!("")));
+        v.push((field(i, "rangeto"), json!("")));
+    }
     v.extend(
         s.fields
             .iter()
@@ -735,7 +933,76 @@ pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
     );
     v
 }
-pub const HELPERS: &str = r#"Function GENERIC_ROWS with rows as List,prefix as Text,remove_action as Text,edit_action as Text,query as Text,search as Integer returns List
+pub const HELPERS: &str = r#"Function GENERIC_BOOL_LABEL with value as Boolean returns Text
+    If value
+        Return "Yes"
+    Return "No"
+
+Function GENERIC_DATE_OK with value as Text returns Boolean
+    If length(regex_find("^[0-9]{4}-[0-9]{2}-[0-9]{2}$",value)) is 0
+        Return false
+    Let year is integer(slice(value,0,4))
+    Let month is integer(slice(value,5,7))
+    Let day is integer(slice(value,8,10))
+    If year is 0 or month is below 1 or month is above 12 or day is below 1
+        Return false
+    Let limit is 31
+    If contains([4,6,9,11],month)
+        Set limit to 30
+    If month is 2
+        Set limit to 28
+        If (year modulo 400 is 0) or (year modulo 4 is 0 and year modulo 100 is not 0)
+            Set limit to 29
+    Return day is at most limit
+
+Function GENERIC_DATE_NUMBER with value as Text returns Integer
+    Return integer(replace(value,"-",""))
+
+Function GENERIC_RANGE_OK with lo as Text,hi as Text returns Boolean
+    If lo is not "" and not GENERIC_DATE_OK(lo)
+        Return false
+    If hi is not "" and not GENERIC_DATE_OK(hi)
+        Return false
+    If lo is "" or hi is ""
+        Return true
+    Return GENERIC_DATE_NUMBER(lo) is at most GENERIC_DATE_NUMBER(hi)
+
+Function GENERIC_RANGE_STATUS with lo as Text,hi as Text returns Text
+    If not GENERIC_RANGE_OK(lo,hi)
+        Return "Invalid date range"
+    If lo is "" and hi is ""
+        Return "Date range: all dates"
+    Return "Date range applied"
+
+Function GENERIC_RANGE_ROWS with rows as List,position as Integer,lo as Text,hi as Text returns List
+    If not GENERIC_RANGE_OK(lo,hi)
+        Return []
+    If lo is "" and hi is ""
+        Return rows
+    Let low_num is 0
+    Let high_num is 99991231
+    If lo is not ""
+        Set low_num to GENERIC_DATE_NUMBER(lo)
+    If hi is not ""
+        Set high_num to GENERIC_DATE_NUMBER(hi)
+    Let result is []
+    For each item in rows
+        If item.values[position] is not ""
+            Let value is GENERIC_DATE_NUMBER(item.values[position])
+            If value is at least low_num and value is at most high_num
+                Set result to append(result,item)
+    Return result
+
+Function GENERIC_FILTER with rows as List,position as Integer,choice as Text returns List
+    If choice is ""
+        Return rows
+    Let result is []
+    For each item in rows
+        If item.values[position] is choice
+            Set result to append(result,item)
+    Return result
+
+Function GENERIC_ROWS with rows as List,prefix as Text,remove_action as Text,edit_action as Text,query as Text,search as Integer returns List
     Let result is []
     For each item in rows
         If contains(lowercase(item.values[search]),lowercase(query))
@@ -754,6 +1021,13 @@ Function GENERIC_TOTAL with rows as List,position as Integer,money as Boolean re
         Else
             Set total to total plus integer(item.values[position])
     Return RECORD_AMOUNT(total,money)
+
+Function GENERIC_COUNT with rows as List,position as Integer,expected as Text returns Text
+    Let result is 0
+    For each item in rows
+        If item.values[position] is expected
+            Set result to result plus 1
+    Return text(result)
 
 Function GENERIC_NUMERIC with value as Text,money as Boolean returns Integer
     If money
@@ -803,6 +1077,8 @@ Function GENERIC_ORDER with rows as List,position as Integer,kind as Text,mode a
     Return result
 
 Function GENERIC_CSV_CELL with value as Text,numeric as Boolean returns Text
+    If length(value) is 0
+        Return "\"\""
     If not numeric and contains(["=","+","-","@","＝","＋","－","＠"],slice(value,0,1))
         Set value to "'" plus value
     Return "\"" plus replace(value,"\"","\"\"") plus "\""
@@ -844,7 +1120,7 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
         let k = q(&key(i, &d))?;
         let label = q(&f.label)?;
         let state = field(i, &d);
-        let node=match &f.kind{Kind::Choices(opts)=>format!("{{\"kind\":\"select\",\"key\":{k},\"label\":{label},\"action\":{k},\"value\":state.{state},\"options\":{}}}",emit::literal(&json!(opts.iter().map(|o|json!({"label":o,"value":o})).collect::<Vec<_>>()))?),_=>format!("{{\"kind\":\"input\",\"key\":{k},\"label\":{label},\"input_type\":{},\"action\":{k},\"value\":state.{state}}}",q(if f.kind==Kind::Email{"email"}else{"text"})?)};
+        let node=match &f.kind{Kind::Checkbox=>format!("{{\"kind\":\"checkbox\",\"key\":{k},\"label\":{label},\"action\":{k},\"value\":state.{state} is \"Yes\"}}"),Kind::Choices(opts)=>format!("{{\"kind\":\"select\",\"key\":{k},\"label\":{label},\"action\":{k},\"value\":state.{state},\"options\":{}}}",emit::literal(&json!(opts.iter().map(|o|json!({"label":o,"value":o})).collect::<Vec<_>>()))?),_=>format!("{{\"kind\":\"input\",\"key\":{k},\"label\":{label},\"input_type\":{},\"action\":{k},\"value\":state.{state}}}",q(match f.kind{Kind::Email|Kind::OptionalEmail=>"email",Kind::Date|Kind::OptionalDate=>"date",_=>"text"})?)};
         children.push(node);
     }
     let add = q(&key(i, "add"))?;
@@ -859,6 +1135,33 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
         let k = q(&key(i, "sort"))?;
         children.push(format!("{{\"kind\":\"select\",\"key\":{k},\"label\":\"Sort\",\"action\":{k},\"value\":state.{},\"options\":{}}}",field(i,"sort"),emit::literal(&json!(opts.iter().map(|o|json!({"label":o,"value":o})).collect::<Vec<_>>()))?));
     }
+    let visible_rows = if let Some(n) = s.filter {
+        let k = q(&key(i, "filter"))?;
+        children.push(format!("{{\"kind\":\"select\",\"key\":{k},\"label\":{},\"action\":{k},\"value\":state.{},\"options\":{}}}",q(&s.filter_label().unwrap())?,field(i,"filter"),emit::literal(&s.filter_nodes().unwrap())?));
+        format!(
+            "GENERIC_FILTER(display_rows,{n},state.{})",
+            field(i, "filter")
+        )
+    } else {
+        "display_rows".to_string()
+    };
+    let visible_rows = if let Some(n) = s.range {
+        for (suffix, label) in ["rangefrom", "rangeto"]
+            .into_iter()
+            .zip(s.range_labels().unwrap())
+        {
+            let k = q(&key(i, suffix))?;
+            children.push(format!("{{\"kind\":\"input\",\"key\":{k},\"label\":{},\"input_type\":\"date\",\"action\":{k},\"value\":state.{}}}",q(&label)?,field(i,suffix)));
+        }
+        let lo = field(i, "rangefrom");
+        let hi = field(i, "rangeto");
+        children.push(format!(
+            "{{\"kind\":\"status\",\"text\":GENERIC_RANGE_STATUS(state.{lo},state.{hi})}}"
+        ));
+        format!("GENERIC_RANGE_ROWS({visible_rows},{n},state.{lo},state.{hi})")
+    } else {
+        visible_rows
+    };
     let ordered = if let Some((n, _)) = s.sort {
         let kind = match s.column_kind(n).expect("valid sort column") {
             Kind::Money => "money",
@@ -866,13 +1169,13 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
             _ => "text",
         };
         format!(
-            "GENERIC_ORDER(display_rows,{n},{},state.{},{})",
+            "GENERIC_ORDER({visible_rows},{n},{},state.{},{})",
             q(kind)?,
             field(i, "sort"),
             q(&sort_options(s).unwrap()[2])?
         )
     } else {
-        "display_rows".into()
+        visible_rows
     };
     let header = json!({"kind":"table_head","children":[{"kind":"table_row","children":s.columns().into_iter().chain(["Action"]).map(|l|json!({"kind":"table_header","children":[{"kind":"text","text":l}]})).collect::<Vec<_>>()}]});
     children.push(format!("{{\"kind\":\"table\",\"children\":[{},{{\"kind\":\"table_body\",\"children\":GENERIC_ROWS({ordered},{},{},{},state.{},{})}}]}}",emit::literal(&header)?,q(&format!("generic-{i}-"))?,q(&key(i,"remove"))?,q(&key(i,"edit"))?,field(i,"query"),s.search.unwrap_or(0)));
@@ -881,6 +1184,13 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
             "{{\"kind\":\"status\",\"text\":{} plus GENERIC_TOTAL(display_rows,{n},{})}}",
             q(&format!("Total {}: ", s.columns()[n]))?,
             s.column_kind(n) == Some(Kind::Money)
+        ));
+    }
+    if let Some((n, value)) = &s.count {
+        children.push(format!(
+            "{{\"kind\":\"status\",\"text\":{} plus GENERIC_COUNT(display_rows,{n},{})}}",
+            q(&format!("Count {} = {value}: ", s.fields[*n].label))?,
+            q(value)?
         ));
     }
     children.push(format!(
@@ -935,6 +1245,11 @@ const MONEY: &str = r"^[0-9]{1,6}(\.[0-9]{1,2})?$";
 fn invalid(v: &str, f: &Field) -> Result<String, Diagnostic> {
     Ok(match &f.kind {
         Kind::Text => format!("length(trim({v})) is 0 or length(trim({v})) is above 120"),
+        Kind::OptionalText=>format!("length(trim({v})) is above 120"),
+        Kind::Checkbox=>format!("not contains([\"Yes\",\"No\"],{v})"),
+        Kind::Date=>format!("not GENERIC_DATE_OK(trim({v}))"),
+        Kind::OptionalDate=>format!("length(trim({v})) is not 0 and not GENERIC_DATE_OK(trim({v}))"),
+        Kind::OptionalEmail=>format!("length(trim({v})) is above 120 or (length(trim({v})) is not 0 and length(regex_find({},trim({v}))) is 0)",q(EMAIL)?),
         Kind::Choices(opts) => format!("not contains({}, {v})", emit::literal(&json!(opts))?),
         k => format!(
             "length(trim({v})) is above 120 or length(regex_find({},trim({v}))) is 0",
@@ -969,7 +1284,14 @@ pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> 
     for (n, f) in s.fields.iter().enumerate() {
         let d = draft(n);
         let v = format!("state.{}", field(i, &d));
-        out.push((key(i, &d), format!("Set {v} to event.value")));
+        out.push((
+            key(i, &d),
+            if f.kind == Kind::Checkbox {
+                format!("Set {v} to GENERIC_BOOL_LABEL(event.value)")
+            } else {
+                format!("Set {v} to event.value")
+            },
+        ));
         clear.push(format!("Set {v} to {}", q(&default(f))?));
         restore.push(format!("Set {v} to item.values[{n}]"));
         conditions.push(format!("({})", invalid(&v, f)?));
@@ -987,6 +1309,20 @@ pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> 
             format!("Set state.{} to event.value", field(i, "sort")),
         ));
     }
+    if s.filter.is_some() {
+        out.push((
+            key(i, "filter"),
+            format!("Set state.{} to event.value", field(i, "filter")),
+        ));
+    }
+    if s.range.is_some() {
+        for suffix in ["rangefrom", "rangeto"] {
+            out.push((
+                key(i, suffix),
+                format!("Set state.{} to event.value", field(i, suffix)),
+            ));
+        }
+    }
     let reset = |indent: &str| clear.join(&format!("\n{indent}"));
     out.push((key(i,"edit"),format!("For each item in state.{rows}\n                If item.id is event.value\n                    {}\n                    Set state.{msg} to \"Editing\"",restore.join("\n                    "))));
     out.push((
@@ -1003,6 +1339,22 @@ pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> 
 fn value_ok(v: &str, f: &Field) -> bool {
     match &f.kind {
         Kind::Text => !v.trim().is_empty() && v.chars().count() <= 120,
+        Kind::OptionalText => v.chars().count() <= 120,
+        Kind::Checkbox => matches!(v, "Yes" | "No"),
+        Kind::Date | Kind::OptionalDate => {
+            if f.kind == Kind::OptionalDate && v.is_empty() {
+                true
+            } else {
+                v.len() == 10
+                    && !v.starts_with("0000")
+                    && chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d")
+                        .is_ok_and(|d| d.format("%Y-%m-%d").to_string() == v)
+            }
+        }
+        Kind::OptionalEmail => {
+            v.is_empty()
+                || (v.chars().count() <= 120 && regex::Regex::new(EMAIL).unwrap().is_match(v))
+        }
         Kind::Choices(opts) => opts.iter().any(|o| o == v),
         Kind::Email => v.chars().count() <= 120 && regex::Regex::new(EMAIL).unwrap().is_match(v),
         Kind::Whole => regex::Regex::new(WHOLE).unwrap().is_match(v),
@@ -1077,6 +1429,9 @@ pub fn verify(
             + 5
             + usize::from(s.search.is_some())
             + usize::from(s.total.is_some())
+            + usize::from(s.count.is_some())
+            + usize::from(s.filter.is_some())
+            + if s.range.is_some() { 3 } else { 0 }
             + usize::from(s.sort.is_some())
             + if s.export { 2 } else { 0 }
     {
@@ -1120,7 +1475,11 @@ pub fn verify(
     let rows = &displayed;
     for (n, f) in s.fields.iter().enumerate() {
         let node = &children[n + 1];
-        let expected = state[field(i, &draft(n))].clone();
+        let expected = if f.kind == Kind::Checkbox {
+            json!(state[field(i, &draft(n))] == "Yes")
+        } else {
+            state[field(i, &draft(n))].clone()
+        };
         if node["label"] != f.label || node["value"] != expected || node["key"] != key(i, &draft(n))
         {
             return Err(fail());
@@ -1135,12 +1494,16 @@ pub fn verify(
             {
                 return Err(fail());
             }
+        } else if f.kind == Kind::Checkbox {
+            if node["kind"] != "checkbox" {
+                return Err(fail());
+            }
         } else if node["kind"] != "input"
             || node["input_type"]
-                != if f.kind == Kind::Email {
-                    "email"
-                } else {
-                    "text"
+                != match f.kind {
+                    Kind::Email | Kind::OptionalEmail => "email",
+                    Kind::Date | Kind::OptionalDate => "date",
+                    _ => "text",
                 }
         {
             return Err(fail());
@@ -1182,6 +1545,57 @@ pub fn verify(
     } else {
         "Insertion"
     };
+    let filter_value = if let Some(opts) = s.filter_options() {
+        let mode = state[field(i, "filter")].as_str().ok_or_else(fail)?;
+        if !opts.iter().any(|o| o == mode)
+            || children[p]["kind"] != "select"
+            || children[p]["label"] != s.filter_label().unwrap()
+            || children[p]["value"] != mode
+            || children[p]["options"] != s.filter_nodes().unwrap()
+        {
+            return Err(fail());
+        }
+        p += 1;
+        mode
+    } else {
+        ""
+    };
+    let (lo, hi, range_ok) = if let Some(labels) = s.range_labels() {
+        let lo = state[field(i, "rangefrom")].as_str().ok_or_else(fail)?;
+        let hi = state[field(i, "rangeto")].as_str().ok_or_else(fail)?;
+        for (label, value) in labels.iter().zip([lo, hi]) {
+            if children[p]["kind"] != "input"
+                || children[p]["input_type"] != "date"
+                || children[p]["label"] != *label
+                || children[p]["value"] != value
+            {
+                return Err(fail());
+            }
+            p += 1;
+        }
+        let valid_bound = |v: &str| {
+            v.is_empty()
+                || (v.len() == 10
+                    && !v.starts_with("0000")
+                    && chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d")
+                        .is_ok_and(|d| d.format("%Y-%m-%d").to_string() == v))
+        };
+        let ok = valid_bound(lo) && valid_bound(hi) && (lo.is_empty() || hi.is_empty() || lo <= hi);
+        let status = if !ok {
+            "Invalid date range"
+        } else if lo.is_empty() && hi.is_empty() {
+            "Date range: all dates"
+        } else {
+            "Date range applied"
+        };
+        if children[p]["kind"] != "status" || children[p]["text"] != status {
+            return Err(fail());
+        }
+        p += 1;
+        (lo, hi, ok)
+    } else {
+        ("", "", true)
+    };
     let table = &children[p];
     let headers = table["children"][0]["children"][0]["children"]
         .as_array()
@@ -1196,6 +1610,22 @@ pub fn verify(
     }
     let mut visible = rows
         .iter()
+        .filter(|r| {
+            s.filter.is_none_or(|n| {
+                filter_value.is_empty() || r["values"][n].as_str() == Some(filter_value)
+            })
+        })
+        .filter(|r| {
+            s.range.is_none_or(|n| {
+                range_ok
+                    && ((lo.is_empty() && hi.is_empty())
+                        || r["values"][n].as_str().is_some_and(|v| {
+                            !v.is_empty()
+                                && (lo.is_empty() || v >= lo)
+                                && (hi.is_empty() || v <= hi)
+                        }))
+            })
+        })
         .filter(|r| {
             r["values"][s.search.unwrap_or(0)]
                 .as_str()
@@ -1264,6 +1694,18 @@ pub fn verify(
             .into_iter()
             .sum();
         if children[p]["text"] != format!("Total {}: {}", s.columns()[n], amount(total, money)) {
+            return Err(fail());
+        }
+        p += 1;
+    }
+    if let Some((n, value)) = &s.count {
+        let count = rows
+            .iter()
+            .filter(|r| r["values"][*n].as_str() == Some(value.as_str()))
+            .count();
+        if children[p]["kind"] != "status"
+            || children[p]["text"] != format!("Count {} = {value}: {count}", s.fields[*n].label)
+        {
             return Err(fail());
         }
         p += 1;

@@ -1,0 +1,772 @@
+[
+  {
+    "id": "P01",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Create a local appointment register with Name and Visit (date). Add records.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Visit",
+          "input_type": "date"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Visit",
+        "value": "2027-02-29",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Visit",
+        "value": "2028-02-29",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Visit",
+              "Action",
+              "Ada",
+              "2028-02-29"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P02",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Build a local delivery tracker with Customer, Due (date) and Email (optional email). Add records and sort by Due ascending.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Customer",
+        "value": "Later",
+        "checks": []
+      },
+      {
+        "label": "Due",
+        "value": "2027-10-03",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Customer",
+        "value": "Earlier",
+        "checks": []
+      },
+      {
+        "label": "Due",
+        "value": "2027-02-15",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Customer",
+              "Due",
+              "Email",
+              "Action",
+              "Earlier",
+              "2027-02-15",
+              "",
+              "Later",
+              "2027-10-03",
+              ""
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P03",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Make a local staff register with Name and Present (checkbox). Add, edit and remove records.",
+    "checks": [
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Present",
+          "value": false
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Kim",
+        "checks": []
+      },
+      {
+        "label": "Present",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Present",
+              "Action",
+              "Kim",
+              "Yes"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Edit Kim",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Present",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Present",
+              "Action",
+              "Kim",
+              "No"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P04",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Create a local task register with Task, Done (checkbox) and Notes (optional text). Add records and search by Task.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Task",
+        "value": "Design",
+        "checks": []
+      },
+      {
+        "label": "Done",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Task",
+              "Done",
+              "Notes",
+              "Action",
+              "Design",
+              "Yes",
+              ""
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "no match",
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Design"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "design",
+        "checks": [
+          {
+            "node": {
+              "text": "Design"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P05",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Make a local contact directory with Name and Email (optional email). Add records.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Name",
+        "value": "B",
+        "checks": []
+      },
+      {
+        "label": "Email",
+        "value": "bad@",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "B"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Email",
+        "value": "b@example.com",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Email",
+              "Action",
+              "A",
+              "",
+              "B",
+              "b@example.com"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P06",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Create a local event register with Name and Date (optional date). Add, edit and remove records and sort by Date ascending.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Scheduled",
+        "checks": []
+      },
+      {
+        "label": "Date",
+        "value": "2027-01-01",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Name",
+        "value": "Undecided",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Date",
+              "Action",
+              "Undecided",
+              "",
+              "Scheduled",
+              "2027-01-01"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Edit Undecided",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Date",
+        "value": "2027-01-02",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Date",
+              "Action",
+              "Scheduled",
+              "2027-01-01",
+              "Undecided",
+              "2027-01-02"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P07",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Build a local event register with Name, Date (date), RSVP (checkbox) and Notes (optional text). Add records and export CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Sam",
+        "checks": []
+      },
+      {
+        "label": "Date",
+        "value": "2027-04-15",
+        "checks": []
+      },
+      {
+        "label": "RSVP",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Name\",\"Date\",\"RSVP\",\"Notes\"\r\n\"Sam\",\"2027-04-15\",\"Yes\",\"\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P08",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Make a local history tracker with Name and Date (date). Add records.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Leap",
+        "checks": []
+      },
+      {
+        "label": "Date",
+        "value": "1900-02-29",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Leap"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Date",
+        "value": "2000-02-29",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "2000-02-29"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P09",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Create a local schedule register with Name and Date (date). Add, edit and remove records.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Meeting",
+        "checks": []
+      },
+      {
+        "label": "Date",
+        "value": "2027-03-31",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Edit Meeting",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Date",
+        "value": "2027-04-31",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "2027-03-31"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Date",
+        "value": "2027-04-30",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "2027-04-30"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "2027-03-31"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P10",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Build a local quote tracker with Client, Fee (money), Notes (optional text). Add records, show total Fee and export CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Client",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "Fee",
+        "value": "1.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Fee: 1.25"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Client",
+        "value": "B",
+        "checks": []
+      },
+      {
+        "label": "Fee",
+        "value": "0.25",
+        "checks": []
+      },
+      {
+        "label": "Notes",
+        "value": "Paid",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Fee: 1.5"
+            }
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Client\",\"Fee\",\"Notes\"\r\n\"A\",\"1.25\",\"\"\r\n\"B\",\"0.25\",\"Paid\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P11",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Create a local attendance register with Name and Present (checkbox). Add records and sort by Present ascending.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "Present",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Name",
+        "value": "B",
+        "checks": []
+      },
+      {
+        "label": "Present",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Present",
+              "Action",
+              "B",
+              "No",
+              "A",
+              "Yes"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P12",
+    "domain": "generic_date_checkbox_optional",
+    "prompt": "Create a local order tracker with Name, Qty (whole number), Price (money), Paid (checkbox). Add and edit records, calculate Value as Qty times Price and show total Value.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "Qty",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Price",
+        "value": "0.55",
+        "checks": []
+      },
+      {
+        "label": "Paid",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Qty",
+              "Price",
+              "Paid",
+              "Value",
+              "Action",
+              "A",
+              "2",
+              "0.55",
+              "No",
+              "1.1"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Edit A",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Paid",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Qty",
+              "Price",
+              "Paid",
+              "Value",
+              "Action",
+              "A",
+              "2",
+              "0.55",
+              "Yes",
+              "1.1"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "PN01",
+    "domain": "negative",
+    "prompt": "Create a local event register with Name and Date (tomorrow). Add records.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "PN02",
+    "domain": "negative",
+    "prompt": "Create a local event register with Name (optional text) and Date (date). Add records.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "PN03",
+    "domain": "negative",
+    "prompt": "Create a local task register with Name and Name (checkbox). Add records.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "PN04",
+    "domain": "negative",
+    "prompt": "Create a local expense register with Name and Amount (optional money). Add records.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "PN05",
+    "domain": "negative",
+    "prompt": "Create a local task register with Title and Done (checkbox), default Maybe. Add records.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "PN06",
+    "domain": "negative",
+    "prompt": "Create a local appointment register with Name and Date (date). Add records and send reminders automatically.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "PN07",
+    "domain": "negative",
+    "prompt": "Create a local task register with Title and Done (checkbox). Add records and store them in the cloud.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "PN08",
+    "domain": "negative",
+    "prompt": "Create a local event register with Name and Date (date). Add records and show total Date.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

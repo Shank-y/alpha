@@ -1,0 +1,135 @@
+{
+  "fixture_sha256": "3019d431db71abc38bd40eb7eb70b7f88b0ae942d377968e0a2063220bf42d5d",
+  "scope": "Prospective typed Gregorian date ranges with actual committed VM events, not arbitrary English",
+  "baseline_commit": "ccfa797a68d395f0d6bc7fb51b258f66ee252f13",
+  "baseline_summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_range",
+      "id": "S12",
+      "result": "correct"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_date_range",
+      "id": "S13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_date_range",
+      "id": "S14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_date_range",
+      "id": "S15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_date_range",
+      "id": "S16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_date_range",
+      "id": "S17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_date_range",
+      "id": "S18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_date_range",
+      "id": "S19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_date_range",
+      "id": "S20",
+      "result": "safe_rejection"
+    }
+  ]
+}

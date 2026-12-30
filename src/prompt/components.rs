@@ -1432,6 +1432,35 @@ pub fn verify_behavior(
                 let sample = |n: usize, f: &super::generic_records::Field| match &f.kind {
                     Kind::Text => format!("Sample {n}"),
                     Kind::Email => format!("sample{n}@example.org"),
+                    Kind::Date => format!("2027-01-{n:02}"),
+                    Kind::Checkbox => {
+                        if n.is_multiple_of(2) {
+                            "No".into()
+                        } else {
+                            "Yes".into()
+                        }
+                    }
+                    Kind::OptionalText => {
+                        if n.is_multiple_of(2) {
+                            String::new()
+                        } else {
+                            format!("Sample {n}")
+                        }
+                    }
+                    Kind::OptionalEmail => {
+                        if n.is_multiple_of(2) {
+                            String::new()
+                        } else {
+                            format!("sample{n}@example.org")
+                        }
+                    }
+                    Kind::OptionalDate => {
+                        if n.is_multiple_of(2) {
+                            String::new()
+                        } else {
+                            format!("2027-01-{n:02}")
+                        }
+                    }
                     Kind::Whole => n.to_string(),
                     Kind::Money => format!("0.{n}"),
                     Kind::Choices(opts) => opts[n % opts.len()].clone(),
@@ -1441,7 +1470,14 @@ pub fn verify_behavior(
                     .collect::<Vec<_>>();
                 for (n, values) in samples.iter().enumerate() {
                     for (j, value) in values.iter().enumerate() {
-                        app.dispatch(&key(i, &draft(j)), json!(value))?;
+                        app.dispatch(
+                            &key(i, &draft(j)),
+                            if spec.fields[j].kind == Kind::Checkbox {
+                                json!(value == "Yes")
+                            } else {
+                                json!(value)
+                            },
+                        )?;
                         expected[field(i, &draft(j))] = json!(value);
                         compare(&app, &expected, line)?;
                     }
@@ -1464,11 +1500,12 @@ pub fn verify_behavior(
                     expected[field(i, &draft(j))] = json!(value);
                 }
                 compare(&app, &expected, line)?;
-                if let Some(j) = spec
-                    .fields
-                    .iter()
-                    .position(|f| !matches!(f.kind, Kind::Choices(_)))
-                {
+                if let Some(j) = spec.fields.iter().position(|f| {
+                    matches!(
+                        f.kind,
+                        Kind::Text | Kind::Email | Kind::Date | Kind::Whole | Kind::Money
+                    )
+                }) {
                     app.dispatch(&key(i, &draft(j)), json!(""))?;
                     expected[field(i, &draft(j))] = json!("");
                     compare(&app, &expected, line)?;
@@ -1486,7 +1523,14 @@ pub fn verify_behavior(
                 }
                 let revised = spec.fields.iter().map(|f| sample(3, f)).collect::<Vec<_>>();
                 for (j, value) in revised.iter().enumerate() {
-                    app.dispatch(&key(i, &draft(j)), json!(value))?;
+                    app.dispatch(
+                        &key(i, &draft(j)),
+                        if spec.fields[j].kind == Kind::Checkbox {
+                            json!(value == "Yes")
+                        } else {
+                            json!(value)
+                        },
+                    )?;
                     expected[field(i, &draft(j))] = json!(value);
                     compare(&app, &expected, line)?;
                 }
@@ -1527,6 +1571,34 @@ pub fn verify_behavior(
                     for option in options {
                         app.dispatch(&key(i, "sort"), json!(option))?;
                         expected[field(i, "sort")] = json!(option);
+                        compare(&app, &expected, line)?;
+                    }
+                }
+                if let Some(options) = spec.filter_options() {
+                    for option in options.iter().skip(1).chain(options.iter().take(1)) {
+                        app.dispatch(&key(i, "filter"), json!(option))?;
+                        expected[field(i, "filter")] = json!(option);
+                        compare(&app, &expected, line)?;
+                    }
+                    if app
+                        .dispatch(&key(i, "filter"), json!("__invalid_filter__"))
+                        .is_ok()
+                    {
+                        return Err(bad(line, "Undeclared filter value accepted"));
+                    }
+                    compare(&app, &expected, line)?;
+                }
+                if spec.range.is_some() {
+                    for (suffix, value) in [
+                        ("rangefrom", "2027-01-02"),
+                        ("rangeto", "2027-01-01"),
+                        ("rangefrom", "2027-01-01"),
+                        ("rangeto", "2027-01-03"),
+                        ("rangefrom", ""),
+                        ("rangeto", ""),
+                    ] {
+                        app.dispatch(&key(i, suffix), json!(value))?;
+                        expected[field(i, suffix)] = json!(value);
                         compare(&app, &expected, line)?;
                     }
                 }

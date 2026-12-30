@@ -1,0 +1,135 @@
+{
+  "fixture_sha256": "be5fda64896ee36c976182e660d21521a0db8892315ac52467dc759b10577700",
+  "scope": "prospective authored typed date, checkbox and optional field tasks with actual VM events; not arbitrary English",
+  "baseline_commit": "21e9043530072ff654b593d074276c0c263fde99",
+  "baseline_summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_date_checkbox_optional",
+      "id": "P12",
+      "result": "correct"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "PN01",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "PN02",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "PN03",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "PN04",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "PN05",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "PN06",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "PN07",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "PN08",
+      "result": "safe_rejection"
+    }
+  ]
+}

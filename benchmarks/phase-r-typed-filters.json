@@ -1,0 +1,2242 @@
+[
+  {
+    "id": "R01",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local task register with Name and Status (choices Open or Closed). Add records and filter by Status.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Status",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Open",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Closed",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Status",
+        "value": "Open",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Closed",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Status",
+        "value": "Closed",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Status",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R02",
+    "domain": "generic_typed_filters",
+    "prompt": "Make an offline student tracker with Name and Passed (checkbox). Let me add rows and filter by Passed.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Passed",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Passed",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Passed",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Passed",
+        "value": "Yes",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Passed",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Passed",
+        "value": "No",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Passed",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R03",
+    "domain": "generic_typed_filters",
+    "prompt": "Build a local shipment list with Name and Delivery State (choices In Transit or Delivered). Add records. Filter by Delivery State.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Delivery State",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Delivery State",
+        "value": "In Transit",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Delivery State",
+        "value": "Delivered",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Delivery State",
+        "value": "In Transit",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Delivery State",
+        "value": "Delivered",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Delivery State",
+        "value": "Delivered",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Delivery State",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R04",
+    "domain": "generic_typed_filters",
+    "prompt": "I want a local guest register with Name and Confirmed (boolean). Add records, search by Name, then filter by Confirmed.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Confirmed",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Confirmed",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Confirmed",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Confirmed",
+        "value": "No",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "Ben",
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "Ada",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "",
+        "checks": []
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Confirmed",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Confirmed",
+        "value": "Yes",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Confirmed",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R05",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local invoice tracker with Name, Status (choices Due or Paid) and Fee (money). Add records, show total Fee and filter by Status.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Status",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Due",
+        "checks": []
+      },
+      {
+        "label": "Fee",
+        "value": "10.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Paid",
+        "checks": []
+      },
+      {
+        "label": "Fee",
+        "value": "1.50",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Status",
+        "value": "Due",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Total Fee: 11.75"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Paid",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Status",
+        "value": "Paid",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Status",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R06",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local ticket register with Name and Priority (choices Urgent or Routine). Add rows, filter by Priority and sort by Name descending.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Priority",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Priority",
+        "value": "Urgent",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Priority",
+        "value": "Routine",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          },
+          {
+            "ordered_texts": [
+              "Name",
+              "Priority",
+              "Action",
+              "Ben",
+              "Routine",
+              "Ada",
+              "Urgent"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Filter by Priority",
+        "value": "Urgent",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Priority",
+        "value": "Routine",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Priority",
+        "value": "Routine",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Priority",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R07",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local booking register with Name and State (choices Reserved or Cancelled). Add records, filter by State and export CSV.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by State",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "State",
+        "value": "Reserved",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "State",
+        "value": "Cancelled",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by State",
+        "value": "Reserved",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          },
+          {
+            "node": {
+              "label": "Export CSV",
+              "content": "\"Name\",\"State\"\r\n\"Ada\",\"Reserved\"\r\n\"Ben\",\"Cancelled\"\r\n"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "State",
+        "value": "Cancelled",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by State",
+        "value": "Cancelled",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by State",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R08",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local candidate tracker with Name and Selected (checkbox). Add entries and filter by Selected and show count of records where Selected is Yes.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Selected",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Selected",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Selected",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Selected",
+        "value": "Yes",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Selected = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Selected",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Selected",
+        "value": "No",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Selected = Yes: 0"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Selected",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R09",
+    "domain": "generic_typed_filters",
+    "prompt": "Build a local course tracker with Name and Completion (choices Complete or Pending). Add records and filter by Completion and search by Name.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Completion",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Completion",
+        "value": "Complete",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Completion",
+        "value": "Pending",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Completion",
+        "value": "Complete",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "Ben",
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "Ada",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "",
+        "checks": []
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Completion",
+        "value": "Pending",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Completion",
+        "value": "Pending",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Completion",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R10",
+    "domain": "generic_typed_filters",
+    "prompt": "Make a local parcel register with Name and Received (checkbox). Add records, filter by Received, export CSV, and sort by Name ascending.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Received",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Received",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Received",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Received",
+        "value": "Yes",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Received",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Received",
+        "value": "No",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Received",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R11",
+    "domain": "generic_typed_filters",
+    "prompt": "I need a local QA list with Name and Decision (choices Pass or Fail). Add records and filter by Decision.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Decision",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Decision",
+        "value": "Pass",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Decision",
+        "value": "Fail",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Decision",
+        "value": "Pass",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Decision",
+        "value": "Fail",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Decision",
+        "value": "Fail",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Decision",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R12",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local reimbursement register with Name, Approved (checkbox) and Fee (money). Add records, filter by Approved, show total Fee and search by Name.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Filter by Approved",
+          "value": ""
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Approved",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Fee",
+        "value": "10.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Approved",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Fee",
+        "value": "1.50",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Approved",
+        "value": "No",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Total Fee: 11.75"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "Ben",
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "Ada",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "",
+        "checks": []
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Approved",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Approved",
+        "value": "Yes",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Filter by Approved",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "R13",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local task tracker with Name and Status (choices Open or Closed). Add records and filter by Missing.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "R14",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local task tracker with Name and Amount (money). Add records and filter by Amount.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "R15",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local task tracker with Name and Due (date). Add records and filter by Due.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "R16",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local task tracker with Name and Status (choices Open or Closed). Add records and filter by Status and upload data to server.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "R17",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local task tracker with Name and Status (choices Open or Closed). Add records and filter by Status and filter by Status.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "R18",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local task tracker with Name and Status (choices Open or Closed). Add records and filter by Status is Open.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "R19",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local task tracker with Name and Status (choices Open or Closed). Add records and filter by Status or Name.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "R20",
+    "domain": "generic_typed_filters",
+    "prompt": "Create a local task tracker with Name, \"Filter by Status\" and Status (choices Open or Closed). Add records and filter by Status.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]
