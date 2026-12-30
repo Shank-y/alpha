@@ -1157,3 +1157,34 @@ fn prospective_u_titled_dashboard() {
         }
     }
 }
+
+#[test]
+fn prospective_v_compound_page_content() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-v-compound-page-content.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_V_JSON={}", json!({"cases":rows}));
+    for (c, row) in cases.iter().zip(&rows) {
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        if c["expect_reject"] != true {
+            let b = prompt::emit::build(c["prompt"].as_str().unwrap()).unwrap();
+            assert_eq!(b.verification["behavior_count"], 0);
+        }
+    }
+}
