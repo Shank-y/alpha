@@ -1,11 +1,9 @@
 //! Typed, bounded, user-declared local record collections. No persistence or host calls.
 use super::{emit, Clause, Token};
 use crate::Diagnostic;
-use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Kind {
     Text,
     Email,
@@ -13,14 +11,12 @@ pub enum Kind {
     Money,
     Choices(Vec<String>),
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Field {
     pub label: String,
     pub kind: Kind,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spec {
     pub title: String,
     pub fields: Vec<Field>,
@@ -72,18 +68,62 @@ impl Spec {
             })
     }
     pub fn decode(s: &str, line: usize) -> Result<Self, Diagnostic> {
-        let v: Self = serde_json::from_str(s)
-            .map_err(|_| Diagnostic::new(line, "Invalid local record schema"))?;
-        if !v.valid() {
-            return Err(Diagnostic::new(
-                line,
-                "Invalid or duplicate record field, type, choice, total or search",
-            ));
+        let bad = || Diagnostic::new(line, "Invalid or noncanonical local record schema");
+        let raw: Value = serde_json::from_str(s).map_err(|_| bad())?;
+        if raw.as_object().is_none_or(|o| o.len() != 4) {
+            return Err(bad());
+        }
+        let index = |v: &Value| -> Option<Option<usize>> {
+            if v.is_null() {
+                Some(None)
+            } else {
+                Some(Some(usize::try_from(v.as_u64()?).ok()?))
+            }
+        };
+        let fields = raw["fields"]
+            .as_array()
+            .ok_or_else(bad)?
+            .iter()
+            .map(|f| -> Option<Field> {
+                if f.as_object()?.len() != 2 {
+                    return None;
+                }
+                let kind = match f["kind"].as_str() {
+                    Some("text") => Kind::Text,
+                    Some("email") => Kind::Email,
+                    Some("whole") => Kind::Whole,
+                    Some("money") => Kind::Money,
+                    None if f["kind"].as_object()?.len() == 1 => Kind::Choices(
+                        f["kind"]["choices"]
+                            .as_array()?
+                            .iter()
+                            .map(|o| o.as_str().map(str::to_owned))
+                            .collect::<Option<Vec<_>>>()?,
+                    ),
+                    _ => return None,
+                };
+                Some(Field {
+                    label: f["label"].as_str()?.into(),
+                    kind,
+                })
+            })
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(bad)?;
+        let v = Self {
+            title: raw["title"].as_str().ok_or_else(bad)?.into(),
+            fields,
+            search: index(raw.get("search").ok_or_else(bad)?).ok_or_else(bad)?,
+            total: index(raw.get("total").ok_or_else(bad)?).ok_or_else(bad)?,
+        };
+        if !v.valid() || v.canonical() != s {
+            return Err(bad());
         }
         Ok(v)
     }
     pub fn canonical(&self) -> String {
-        serde_json::to_string(self).expect("serializable schema")
+        let fields=self.fields.iter().map(|f|json!({"label":f.label,"kind":match &f.kind{Kind::Text=>json!("text"),Kind::Email=>json!("email"),Kind::Whole=>json!("whole"),Kind::Money=>json!("money"),Kind::Choices(opts)=>json!({"choices":opts})}})).collect::<Vec<_>>();
+        json!({"title":self.title,"fields":fields,"search":self.search,"total":self.total})
+            .to_string()
     }
 }
 // Only a narrowly declared named record collection, not a general instruction classifier.
