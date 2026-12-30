@@ -1259,3 +1259,23 @@ fn section_content_is_bounded_and_preserved_by_page_revision() {
     .is_err());
     assert!(prompt::emit::build("content-section \"Empty\" text \"  \"").is_err());
 }
+
+#[test]
+fn phase_x_broad_holdout() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-x-broad-holdout.json")).unwrap();
+    let mut rows = Vec::new();
+    let mut totals: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        let domain = c["domain"].as_str().unwrap().to_owned();
+        *totals
+            .entry(domain)
+            .or_default()
+            .entry(result.clone())
+            .or_default() += 1;
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!("HOLDOUT_JSON={}", json!({"cases":rows,"by_domain":totals}));
+    assert_eq!(rows.len(), 30);
+}
