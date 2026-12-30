@@ -293,8 +293,7 @@ pub fn parse(c: &Clause) -> Option<Clause> {
     if c.tokens.get(pos)?.key() == "fields" {
         pos += 1;
     }
-    for n in pos..c.tokens.len() {
-        let t = &c.tokens[n];
+    for (n, t) in c.tokens.iter().enumerate().skip(pos) {
         if t.quoted {
             if depth != 0 || !label_ok(&t.text, 48) {
                 return None;
