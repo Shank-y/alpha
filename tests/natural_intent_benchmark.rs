@@ -904,3 +904,19 @@ fn derived_exact_maximum_and_forty_row_limit() {
     let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
     assert_eq!(state["generic0rows"].as_array().unwrap().len(), 40);
 }
+
+#[test]
+fn prospective_p_extended_record_fields() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-p-date-checkbox-optional.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_P_JSON={}", json!({"cases":rows}));
+}
