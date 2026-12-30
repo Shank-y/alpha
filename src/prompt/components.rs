@@ -1434,28 +1434,28 @@ pub fn verify_behavior(
                     Kind::Email => format!("sample{n}@example.org"),
                     Kind::Date => format!("2027-01-{n:02}"),
                     Kind::Checkbox => {
-                        if n % 2 == 0 {
+                        if n.is_multiple_of(2) {
                             "No".into()
                         } else {
                             "Yes".into()
                         }
                     }
                     Kind::OptionalText => {
-                        if n % 2 == 0 {
+                        if n.is_multiple_of(2) {
                             String::new()
                         } else {
                             format!("Sample {n}")
                         }
                     }
                     Kind::OptionalEmail => {
-                        if n % 2 == 0 {
+                        if n.is_multiple_of(2) {
                             String::new()
                         } else {
                             format!("sample{n}@example.org")
                         }
                     }
                     Kind::OptionalDate => {
-                        if n % 2 == 0 {
+                        if n.is_multiple_of(2) {
                             String::new()
                         } else {
                             format!("2027-01-{n:02}")
