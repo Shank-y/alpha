@@ -295,3 +295,31 @@ field; the terminal-punctuation fix now rejects all eight negatives.
 See [phase I initial evidence](../benchmarks/phase-i-baseline.json).
 This is a new authored development challenge, not independent human
 validation; its remaining gaps are not represented as working.
+
+### Phase I: richer typed composition and explicit constraints
+
+This development phase addresses the frozen phase-I diagnostic with precise
+color and text hierarchy instructions, responsive named cards, percentage
+and equal bill-splitting arithmetic, decimal chart values (exact hundredths)
+and an explicitly alphabetically ordered list. It adds local dropdown
+wording, prefixed input echoes, a multi-field form with a named required email
+validator, a simple local sidebar that updates a separate content panel,
+a named goal counter that reveals the supplied message at its threshold,
+and product cards that retain the explicitly supplied title, description
+and numeric price without assuming a currency or checkout. Repeated route
+declarations are coalesced only when their ordered labels agree. Unquoted
+shorthand headings treat a final period as instruction punctuation;
+quoted or explicitly dictated text remains literal.
+
+The identical 36 ordinary and eight negative phase-I cases now complete
+35/36, with zero incorrect accepted outputs and all eight negatives
+rejected. The remaining request explicitly demands white lettering on pure
+red; the current accessibility contract rejects that contrast below 4.5:1
+rather than silently changing the colors. The 30 phase-H, 86 earlier scoped
+ordinary and their negative scenarios retain their results. Additional
+tests check actual module add/complete/remove, exact card count, sidebar
+selection, conditional threshold, invalid email handling, quoted
+punctuation and conflicting requirements. See
+[phase I measured results](../benchmarks/phase-i-results.json).
+These authored regression results are not independent human or arbitrary
+English accuracy; broader real-world app tasks remain the next gate.

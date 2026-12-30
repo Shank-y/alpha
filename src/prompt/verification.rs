@@ -134,6 +134,61 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                             &actual["text"],
                         )?;
                     }
+                    Block::ProductCard {
+                        title,
+                        description,
+                        price,
+                    } => {
+                        check(
+                            wanted.line,
+                            format!("Card {id}: kind"),
+                            json!("section"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Card {id}: title"),
+                            json!(title),
+                            &actual["children"][0]["text"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Card {id}: description"),
+                            json!(description),
+                            &actual["children"][1]["text"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Card {id}: supplied price"),
+                            json!(price),
+                            &actual["children"][2]["text"],
+                        )?;
+                    }
+                    Block::OrderedList(items) => {
+                        check(
+                            wanted.line,
+                            format!("List {id}: kind"),
+                            json!("list"),
+                            &actual["kind"],
+                        )?;
+                        let nodes = actual["children"]
+                            .as_array()
+                            .ok_or_else(|| Diagnostic::new(wanted.line, "List items missing"))?;
+                        check(
+                            wanted.line,
+                            format!("List {id}: item count"),
+                            json!(items.len()),
+                            &json!(nodes.len()),
+                        )?;
+                        for (n, item) in items.iter().enumerate() {
+                            check(
+                                wanted.line,
+                                format!("List {id}: ordered item {}", n + 1),
+                                json!(item),
+                                &nodes[n]["children"][0]["text"],
+                            )?;
+                        }
+                    }
                     Block::Chart { labels, values } => {
                         check(
                             wanted.line,
@@ -160,10 +215,11 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                             check(
                                 wanted.line,
                                 format!("Chart {id}: value {}", n + 1),
-                                json!(format!("{:.2}", *value as f64)),
+                                json!(format!("{}.{:02}", *value / 100, *value % 100)),
                                 &commands[n * 3 + 2]["text"],
                             )?;
-                            let maximum = values.iter().copied().max().unwrap_or(1).max(1) as f64;
+                            let maximum =
+                                values.iter().copied().max().unwrap_or(100).max(100) as f64;
                             let expected = 300.0 * (*value as f64) / maximum;
                             let width = commands[n * 3 + 1]["w"].as_f64().unwrap_or(-1.0);
                             check(

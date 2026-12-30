@@ -206,6 +206,21 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByRole("button",{name:"Remove Milk",exact:true}).click();
     await frame.getByText("Milk",{exact:true}).waitFor({state:"detached"});
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Show a sidebar menu with Orders and Reports with a separate content section.\nMake a points counter starting at zero with an Add point button. When points reach three show a message saying Goal reached.\nDraw a chart comparing Tea 1.5 and Coffee 3.25.\nShow an alphabetically sorted list of Banana, Apple and Cherry.\nA page with a product card called Coffee containing a description "Fresh roast" and a price of 230.');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("button",{name:"Reports",exact:true}).click();
+    await frame.getByRole("heading",{name:"Reports",exact:true}).waitFor();
+    assert.equal(await frame.getByText("Goal reached",{exact:true}).count(),0);
+    for(let i=0;i<3;i++)await frame.getByRole("button",{name:"Add point",exact:true}).click();
+    await frame.getByText("Goal reached",{exact:true}).waitFor();
+    await frame.getByText("Points: 3",{exact:true}).waitFor();
+    assert.match(await frame.locator("svg.alpha-scene").textContent(),/3\.25/);
+    assert.deepEqual(await frame.getByRole("listitem").allTextContents(),["Apple","Banana","Cherry"]);
+    await frame.getByText("Fresh roast",{exact:true}).waitFor();
+    await frame.getByText("230",{exact:true}).waitFor();
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Keep the old app open: the rejected build itself must remove it.
     assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

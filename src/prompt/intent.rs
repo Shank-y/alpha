@@ -466,6 +466,7 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         &["make"][..],
         &["use"][..],
         &["add"][..],
+        &["put"][..],
         &["turn"][..],
         &["give", "me"][..],
         &["give", "the", "page"][..],
@@ -1126,11 +1127,22 @@ pub(super) fn plan_with_glossary(
                 pending = Some((level, line));
                 continue;
             }
+            // Shorthand "heading Store." ends an instruction; quoted
+            // labels and explicit prose ("heading that says Welcome.")
+            // preserve supplied punctuation exactly.
+            let mut heading_tokens = v.to_vec();
+            if v.len() == ts[n..].len() {
+                if let Some(last) = heading_tokens.last_mut() {
+                    if !last.quoted && last.text.ends_with('.') && !last.text.ends_with("..") {
+                        last.text.pop();
+                    }
+                }
+            }
             elements.push(LocatedElement {
                 line,
                 element: Element::Heading {
                     level,
-                    text: heading_text(v, level),
+                    text: heading_text(&heading_tokens, level),
                 },
             });
             continue;

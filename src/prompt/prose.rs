@@ -81,7 +81,7 @@ fn bad(line: usize, s: &str) -> Diagnostic {
 }
 fn explicit_create(ts: &[Token]) -> Option<&[Token]> {
     let ts = super::intent::natural_prefix(super::intent::skip_prefix(ts));
-    let rest = if ["create", "make", "build", "add", "give"].contains(&k(ts, 0).as_str()) {
+    let rest = if ["create", "make", "build", "add", "give", "use"].contains(&k(ts, 0).as_str()) {
         &ts[1..]
     } else if ["i want", "i need"].contains(&format!("{} {}", k(ts, 0), k(ts, 1)).as_str()) {
         &ts[2..]
@@ -142,6 +142,89 @@ fn counter(line: usize, name: &str, initial: i64) -> Clause {
 fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     let line = c.line;
     let ts = super::intent::natural_prefix(super::intent::skip_prefix(&c.tokens));
+    // Explicit selector wording. Initial selection and all choices must
+    // be supplied, and the planner checks the selection belongs to the list.
+    if starts_at(ts, 0, &["let", "people", "choose", "a"])
+        || starts_at(ts, 0, &["let", "users", "choose", "a"])
+    {
+        if let Some(i) = (5..ts.len()).find(|i| k(ts, *i) == "from") {
+            if let Some(j) = (i + 2..ts.len()).find(|j| k(ts, *j) == "initially") {
+                let label = title_case(label_one(&ts[4..i], line)?);
+                let opts = literal_list(&ts[i + 1..j], line)?;
+                let initial = label_one(&ts[j + 1..], line)?;
+                let mut tokens = vec![t("dropdown"), literal(&label), t("options")];
+                for (n, opt) in opts.iter().enumerate() {
+                    if n > 0 {
+                        tokens.push(t("and"));
+                    }
+                    tokens.push(literal(opt));
+                }
+                tokens.extend([t("starting"), literal(&initial)]);
+                return Ok(Some(vec![clause(line, tokens)]));
+            }
+        }
+    }
+    // A named button that explicitly changes a local named count. With no
+    // initial value provided the ordinary counter default is zero.
+    let button_ts = if k(ts, 0) == "a" { &ts[1..] } else { ts };
+    if starts_at(button_ts, 0, &["button", "called"]) {
+        if let Some(i) = (3..button_ts.len()).find(|i| {
+            starts_at(button_ts, *i, &["should", "reduce", "the"])
+                || starts_at(button_ts, *i, &["should", "increase", "the"])
+        }) {
+            if let Some(j) =
+                (i + 4..button_ts.len()).find(|j| starts_at(button_ts, *j, &["count", "by"]))
+            {
+                if starts_at(button_ts, j + 3, &["each", "time"]) && button_ts.len() == j + 5 {
+                    let label = label_one(&button_ts[2..i], line)?;
+                    let name = title_case(label_one(&button_ts[i + 3..j], line)?);
+                    let n = blocks::whole(&k(button_ts, j + 2))
+                        .ok_or_else(|| bad(line, "Supply the whole counter change"))?;
+                    return Ok(Some(vec![
+                        counter(line, &name, 0),
+                        button(
+                            line,
+                            &label,
+                            if k(button_ts, i + 1) == "reduce" {
+                                "decrements"
+                            } else {
+                                "increments"
+                            },
+                            &name,
+                            Some(n),
+                        ),
+                    ]));
+                }
+            }
+        }
+    }
+    // Literal greeting prefix with an explicitly repeated input field.
+    if starts_at(ts, 0, &["let", "me", "enter", "my"]) {
+        if let Some(i) =
+            (5..ts.len()).find(|i| starts_at(ts, *i, &["and", "show", "the", "greeting"]))
+        {
+            if let Some(j) =
+                (i + 5..ts.len()).find(|j| starts_at(ts, *j, &["followed", "by", "that"]))
+            {
+                if ts.len() == j + 5 && k(ts, j + 4) == "instantly" {
+                    let label = label_one(&ts[4..i], line)?;
+                    if !label.eq_ignore_ascii_case(&ts[j + 3].text) {
+                        return Err(bad(line, "Greeting must reference the declared input"));
+                    }
+                    let prefix = label_one(&ts[i + 4..j], line)?;
+                    return Ok(Some(vec![clause(
+                        line,
+                        vec![
+                            t("echo-input"),
+                            literal(&title_case(label)),
+                            t("prefix"),
+                            literal(&format!("{prefix} ")),
+                        ],
+                    )]));
+                }
+            }
+        }
+    }
     // Exact local input echo. The repeated noun must be the same field,
     // which avoids silently choosing the wrong value.
     if starts_at(ts, 0, &["let", "me", "type", "my"]) {
@@ -160,6 +243,40 @@ fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
                 )]));
             }
         }
+    }
+    if starts_at(ts, 0, &["split", "a", "bill", "of"])
+        && starts_at(ts, 5, &["equally", "between"])
+        && matches!(k(ts, 8).as_str(), "people" | "persons")
+    {
+        let count = blocks::whole(&k(ts, 7))
+            .ok_or_else(|| bad(line, "Specify the whole number of people"))?;
+        if !(1..=10000).contains(&count) {
+            return Err(bad(line, "People count must be 1–10,000"));
+        }
+        let tail = words(&ts[9..]);
+        if ![
+            "",
+            "and show the per-person amount",
+            "and display the per-person amount",
+        ]
+        .contains(&tail.as_str())
+        {
+            return Err(bad(
+                line,
+                "Specify any additional bill requirements separately",
+            ));
+        }
+        // The exact decimal expression parser validates the supplied amount.
+        return Ok(Some(vec![clause(
+            line,
+            vec![
+                t("calculate"),
+                t("expression"),
+                ts[4].clone(),
+                t("/"),
+                t(&count.to_string()),
+            ],
+        )]));
     }
     // A declared named score/counter and click sentence with a resolved
     // pronoun: the sole named counter is the target, never an inferred other widget.
@@ -201,6 +318,42 @@ fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
                         Some(n),
                     ),
                 ]));
+            }
+        }
+        // Named goal counter with a named one-step button and explicit
+        // threshold message, no implicit external automation.
+        if starts_at(rest, 1, &["counter", "starting", "at"])
+            && k(rest, 5) == "with"
+            && k(rest, 6) == "an"
+        {
+            if let Some(j) = (7..rest.len()).find(|j| starts_at(rest, *j, &["button", "when"])) {
+                if k(rest, j + 2).eq_ignore_ascii_case(&rest[0].text)
+                    && starts_at(rest, j + 3, &["reach"])
+                    && starts_at(rest, j + 5, &["show", "a", "message", "saying"])
+                {
+                    let name = title_case(label_one(&rest[..1], line)?);
+                    let initial = blocks::whole(&k(rest, 4))
+                        .ok_or_else(|| bad(line, "Supply a whole start"))?;
+                    let label = label_one(&rest[7..j], line)?;
+                    let threshold = blocks::whole(&k(rest, j + 4))
+                        .ok_or_else(|| bad(line, "Supply a whole threshold"))?;
+                    let message = label_one(&rest[j + 9..], line)?;
+                    return Ok(Some(vec![clause(
+                        line,
+                        vec![
+                            t("goal-counter"),
+                            literal(&name),
+                            t("starting"),
+                            t(&initial.to_string()),
+                            t("button"),
+                            literal(&label),
+                            t("threshold"),
+                            t(&threshold.to_string()),
+                            t("message"),
+                            literal(&message),
+                        ],
+                    )]));
+                }
             }
         }
         // Explicit local required-email syntax validation. Never imply
@@ -366,6 +519,111 @@ fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
 fn local_layout(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     let line = c.line;
     let ts = super::intent::natural_prefix(super::intent::skip_prefix(&c.tokens));
+    // A local menu with a separately rendered content panel.
+    if starts_at(ts, 0, &["show", "a", "sidebar", "menu", "with"])
+        || starts_at(ts, 0, &["create", "a", "sidebar", "menu", "with"])
+    {
+        if let Some(i) = (6..ts.len())
+            .find(|i| starts_at(ts, *i, &["with", "a", "separate", "content", "section"]))
+        {
+            if ts.len() == i + 5 {
+                let labels = literal_list(&ts[5..i], line)?;
+                let mut tokens = vec![t("sidebar-menu")];
+                for (n, label) in labels.iter().enumerate() {
+                    if n > 0 {
+                        tokens.push(t("and"));
+                    }
+                    tokens.push(literal(label));
+                }
+                return Ok(Some(vec![clause(line, tokens)]));
+            }
+        }
+    }
+    // Complete style assignment with an explicit canvas or screen noun.
+    if starts_at(ts, 0, &["i", "would", "like", "the", "entire"])
+        && ["canvas", "page", "screen"].contains(&k(ts, 5).as_str())
+        && k(ts, 6) == "in"
+    {
+        if let Some(j) = (8..ts.len()).find(|j| {
+            starts_at(ts, *j, &["and", "all", "lettering", "in"])
+                || starts_at(ts, *j, &["and", "all", "text", "in"])
+        }) {
+            let bg = super::intent::parse_color(&ts[7..j], line)?;
+            let fg = super::intent::parse_color(&ts[j + 4..], line)?;
+            return Ok(Some(vec![
+                clause(line, vec![t("background"), t(&bg)]),
+                clause(line, vec![t("color"), t(&fg)]),
+            ]));
+        }
+    }
+    // Explicit color sequence and centered text. Accept both color values;
+    // nothing beyond the recognized alignment clause is discarded.
+    if starts_at(ts, 0, &["give", "the", "page", "a"]) {
+        if let Some(j) = (5..ts.len()).find(|j| k(ts, *j) == "background") {
+            if let Some(m) = (j + 2..ts.len()).find(|m| {
+                k(ts, *m) == "text"
+                    && starts_at(ts, *m + 1, &["and", "center", "the", "text"])
+                    && ts.len() == m + 5
+            }) {
+                let bg = super::intent::parse_color(&ts[4..j], line)?;
+                let fg = super::intent::parse_color(&ts[j + 1..m], line)?;
+                return Ok(Some(vec![
+                    clause(line, vec![t("background"), t(&bg)]),
+                    clause(line, vec![t("color"), t(&fg)]),
+                    clause(line, vec![t("align"), t("center")]),
+                ]));
+            }
+        }
+    }
+    // Explicit page hierarchy with two distinct role phrases.
+    if starts_at(ts, 0, &["start", "with", "a"]) {
+        if let Some(j) = (4..ts.len()).find(|j| {
+            ["screen", "page", "canvas"].contains(&k(ts, *j).as_str())
+                && starts_at(ts, *j + 1, &["and", "a", "large", "heading", "saying"])
+        }) {
+            let bg = super::intent::parse_color(&ts[3..j], line)?;
+            if let Some(m) = (j + 7..ts.len()).find(|m| {
+                starts_at(ts, *m, &["place", "the", "subtitle"])
+                    || starts_at(ts, *m, &["place", "the", "subheading"])
+            }) {
+                if ts.len() >= m + 6 && starts_at(ts, ts.len() - 2, &["below", "it"]) {
+                    let title = label_one(&ts[j + 6..m], line)?;
+                    let sub = label_one(&ts[m + 3..ts.len() - 2], line)?;
+                    return Ok(Some(vec![
+                        clause(line, vec![t("background"), t(&bg)]),
+                        clause(line, vec![t("heading"), literal(&title)]),
+                        clause(line, vec![t("subheading"), literal(&sub)]),
+                    ]));
+                }
+            }
+        }
+    }
+    if starts_at(ts, 0, &["put", "a", "full", "width", "heading", "called"]) {
+        if let Some(j) = (7..ts.len()).find(|j| starts_at(ts, *j, &["at", "the", "top", "then"])) {
+            let title = label_one(&ts[6..j], line)?;
+            if k(ts, j + 5) == "cards"
+                && ["titled", "named", "called"].contains(&k(ts, j + 6).as_str())
+                && k(ts, ts.len() - 1) == "below"
+            {
+                let count = blocks::whole(&k(ts, j + 4))
+                    .ok_or_else(|| bad(line, "Specify the number of cards"))?;
+                let names = literal_list(&ts[j + 7..ts.len() - 1], line)?;
+                if count as usize != names.len() {
+                    return Err(bad(
+                        line,
+                        "Requested card count does not match the supplied labels",
+                    ));
+                }
+                let mut out = vec![clause(line, vec![t("heading"), literal(&title)])];
+                out.extend(
+                    names
+                        .iter()
+                        .map(|name| clause(line, vec![t("card"), literal(name)])),
+                );
+                return Ok(Some(out));
+            }
+        }
+    }
     // Accept an explicitly colored page with a clean/no-extra-decoration
     // default, optional lettering color and edge padding. Require full usage.
     if let Some(rest) = explicit_create(ts) {
@@ -412,6 +670,39 @@ fn local_layout(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
                         line,
                         "Specify edge padding or put additional requirements in separate clauses",
                     ));
+                }
+            }
+        }
+    }
+    // An explicit product card with supplied description and price, without
+    // inventing a currency, link, catalog or checkout action.
+    let product = if k(ts, 0) == "a" { &ts[1..] } else { ts };
+    if starts_at(
+        product,
+        0,
+        &["page", "with", "a", "product", "card", "called"],
+    ) {
+        if let Some(i) =
+            (7..product.len()).find(|i| starts_at(product, *i, &["containing", "a", "description"]))
+        {
+            if let Some(j) = (i + 4..product.len())
+                .find(|j| starts_at(product, *j, &["and", "a", "price", "of"]))
+            {
+                if product.len() == j + 5 {
+                    let title = label_one(&product[6..i], line)?;
+                    let description = label_one(&product[i + 3..j], line)?;
+                    let price = strip_end(&product[j + 4..]);
+                    return Ok(Some(vec![clause(
+                        line,
+                        vec![
+                            t("product-card"),
+                            literal(&title),
+                            t("description"),
+                            literal(&description),
+                            t("price"),
+                            literal(&phrase(&price)),
+                        ],
+                    )]));
                 }
             }
         }
@@ -583,12 +874,17 @@ fn consume(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     };
     // Responsive named cards with an explicit wide-screen column count.
     if k(rest, 0) == "cards" && ["for", "titled", "named"].contains(&k(rest, 1).as_str()) {
-        if let Some(i) = (2..rest.len())
-            .find(|i| k(rest, *i) == "that" && k(rest, *i + 1) == "sit" && k(rest, *i + 2) == "in")
-        {
-            let count = blocks::whole(&k(rest, i + 3))
+        if let Some(i) = (2..rest.len()).find(|i| {
+            starts_at(rest, *i, &["that", "sit", "in"]) || starts_at(rest, *i, &["arranged", "in"])
+        }) {
+            let width = if k(rest, i) == "arranged" {
+                i + 2
+            } else {
+                i + 3
+            };
+            let count = blocks::whole(&k(rest, width))
                 .ok_or_else(|| bad(line, "Supply the whole number of columns"))?;
-            let tail = rest[i + 4..]
+            let tail = rest[width + 1..]
                 .iter()
                 .map(Token::key)
                 .collect::<Vec<_>>()
@@ -598,6 +894,7 @@ fn consume(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
                 "columns on a laptop",
                 "columns on desktop",
                 "columns on wide screens",
+                "responsive columns",
             ]
             .contains(&tail.as_str())
             {
@@ -736,7 +1033,70 @@ fn consume(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
 }
 pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut out = Vec::new();
-    for c in clauses {
+    let mut pending = clauses.into_iter().peekable();
+    while let Some(c) = pending.next() {
+        let ts = &c.tokens;
+        if starts_at(ts, 0, &["contact", "form", "with", "required"])
+            && k(ts, ts.len() - 1) == "fields"
+        {
+            if let Some(next) = pending.peek() {
+                let v = &next.tokens;
+                if v.len() == 6
+                    && starts_at(v, 0, &["validate"])
+                    && starts_at(v, 2, &["format", "before", "submitting", "locally"])
+                {
+                    // The validator is a concrete declared field, not an
+                    // invented remote destination or account verification.
+                    let labels = literal_list(&ts[4..ts.len() - 1], c.line)?;
+                    let target = label_one(&v[1..2], next.line)?;
+                    let mut tokens = vec![t("form"), literal("Contact form"), t("fields")];
+                    for (n, label) in labels.iter().enumerate() {
+                        if n > 0 {
+                            tokens.push(t("and"));
+                        }
+                        tokens.push(literal(label));
+                    }
+                    tokens.extend([t("validate-email"), literal(&target)]);
+                    out.push(clause(c.line, tokens));
+                    pending.next();
+                    continue;
+                }
+            }
+        }
+        // Explicit page declaration and a repeated navigation list bind the
+        // same routes. Only identical ordered names can be coalesced.
+        if let Some(rest) = explicit_create(ts) {
+            let start = usize::from(k(rest, 0) == "simple");
+            if starts_at(rest, start, &["app", "with"]) && k(rest, start + 3) == "pages" {
+                let count = blocks::whole(&k(rest, start + 2))
+                    .ok_or_else(|| bad(c.line, "Specify the whole number of pages"))?;
+                let labels = literal_list(&rest[start + 4..], c.line)?;
+                if count as usize != labels.len() {
+                    return Err(bad(c.line, "Page count must equal supplied route names"));
+                }
+                if let Some(next) = pending.peek() {
+                    if starts_at(&next.tokens, 0, &["navigation", "links"]) {
+                        let requested = literal_list(&next.tokens[2..], next.line)?;
+                        if requested != labels {
+                            return Err(bad(
+                                c.line,
+                                "Declared page names and navigation labels differ",
+                            ));
+                        }
+                        let mut tokens = vec![t("navigation"), t("links")];
+                        for (n, label) in labels.iter().enumerate() {
+                            if n > 0 {
+                                tokens.push(t("and"));
+                            }
+                            tokens.push(literal(label));
+                        }
+                        out.push(clause(c.line, tokens));
+                        pending.next();
+                        continue;
+                    }
+                }
+            }
+        }
         if let Some(pieces) = consume(&c)? {
             out.extend(pieces);
         } else {

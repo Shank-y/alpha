@@ -275,6 +275,21 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Expr>, Diagnostic> 
         })
         .collect::<Vec<_>>();
     let w = |i| words.get(i).map(String::as_str).unwrap_or("");
+    if ["show", "display", "calculate"].contains(&w(0))
+        && words.len() == 5
+        && w(2) == "percent"
+        && w(3) == "of"
+    {
+        let rate = parse_num(w(1)).ok_or_else(|| err(line, "Supply a numeric percentage"))?;
+        let base = parse_num(w(4)).ok_or_else(|| err(line, "Supply a numeric base amount"))?;
+        let expr = binary(
+            Op::Div,
+            binary(Op::Mul, Expr::Number(rate), Expr::Number(base)),
+            Expr::Number(100 * S),
+        );
+        expr.exact(line)?;
+        return Ok(Some(expr));
+    }
     let (op, rest) = match (w(0), w(1), w(2), w(3), w(4)) {
         ("multiply", _, _, _, _) => (Some(Op::Mul), &words[1..]),
         ("divide", _, _, _, _) => (Some(Op::Div), &words[1..]),

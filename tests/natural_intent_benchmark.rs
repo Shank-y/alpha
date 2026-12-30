@@ -357,3 +357,122 @@ fn prospective_i_scenarios() {
     );
     assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
 }
+
+#[test]
+fn module_descriptions_verify_actual_task_and_card_outcomes() {
+    let code = prompt::emit::source("Build a page with a two-column grid and four cards").unwrap();
+    let app = core::compile(&code).and_then(App::new).unwrap();
+    let response = app.response();
+    let children = response["view"]["children"].as_array().unwrap();
+    assert_eq!(children.len(), 4);
+    assert!(children.iter().all(|n| n["kind"] == "section"));
+    for prompt in [
+        "I need a to-do list where users can add and remove tasks",
+        "Build a task list app with the ability to add and complete tasks",
+    ] {
+        let code = prompt::emit::source(prompt).unwrap();
+        let mut app = core::compile(&code).and_then(App::new).unwrap();
+        let baseline: Value = serde_json::from_str(&app.snapshot()).unwrap();
+        for title in ["First fictional task", "Second fictional task"] {
+            app.dispatch("title", json!(title)).unwrap();
+            app.dispatch("add", Value::Null).unwrap();
+        }
+        let added: Value = serde_json::from_str(&app.snapshot()).unwrap();
+        let tasks = added["tasks"].as_array().unwrap();
+        assert_eq!(tasks.len(), baseline["tasks"].as_array().unwrap().len() + 2);
+        let first = tasks
+            .iter()
+            .find(|n| n["title"] == "First fictional task")
+            .unwrap()
+            .clone();
+        let second = tasks
+            .iter()
+            .find(|n| n["title"] == "Second fictional task")
+            .unwrap()
+            .clone();
+        let first_id = first["id"].as_str().unwrap();
+        let second_id = second["id"].as_str().unwrap();
+        app.dispatch(&format!("toggle-{first_id}"), Value::Null)
+            .unwrap();
+        let toggled: Value = serde_json::from_str(&app.snapshot()).unwrap();
+        assert!(toggled["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["id"] == first_id && n["done"] == true));
+        assert!(toggled["tasks"].as_array().unwrap().contains(&second));
+        app.dispatch(&format!("remove-{second_id}"), Value::Null)
+            .unwrap();
+        let removed: Value = serde_json::from_str(&app.snapshot()).unwrap();
+        assert!(!removed["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["id"] == second_id));
+        assert!(removed["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["id"] == first_id && n["done"] == true));
+        for original in baseline["tasks"].as_array().unwrap() {
+            assert!(removed["tasks"].as_array().unwrap().contains(original));
+        }
+    }
+}
+
+#[test]
+fn new_compositions_verify_thresholds_routes_and_validation() {
+    let code=prompt::emit::source("Make a tickets counter starting at one with an Add ticket button. When tickets reach three show a message saying Limit reached.").unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("goal-0-add", Value::Null).unwrap();
+    assert!(!find(
+        &app.response()["view"],
+        &json!({"text":"Limit reached"})
+    ));
+    app.dispatch("goal-0-add", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Limit reached"})
+    ));
+    let code = prompt::emit::source(
+        "Create a sidebar menu with Summary and Details with a separate content section.",
+    )
+    .unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("sidebar-0-1", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"heading","text":"Details"})
+    ));
+    let code=prompt::emit::source("Contact form with required Full name and Email fields; validate Email format before submitting locally.").unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("form-0-field-0", json!("Alex")).unwrap();
+    app.dispatch("form-0-field-1", json!("bad@")).unwrap();
+    app.dispatch("form-0", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Enter a valid email format"})
+    ));
+    app.dispatch("form-0-field-1", json!("alex@example.org"))
+        .unwrap();
+    app.dispatch("form-0", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Submitted locally"})
+    ));
+    for input in [
+        "Create a simple app with two pages Home and About; navigation links Home and Contact.",
+        "Contact form with required Name and Email fields; validate Phone format before submitting locally.",
+        "Make a tickets counter starting at one with an Add ticket button. When tickets reach zero show a message saying Below start.",
+        "Draw a chart comparing Tea 0.123 and Coffee 2.",
+        "A page with a product card called Coffee containing a description 'Fresh roast' and a price of -230.",
+    ] {
+        assert!(prompt::emit::source(input).is_err(),"{input}");
+    }
+    let code = prompt::emit::source("heading \"Store.\"").unwrap();
+    let app = core::compile(&code).and_then(App::new).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"heading","text":"Store."})
+    ));
+}

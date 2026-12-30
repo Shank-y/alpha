@@ -21,7 +21,13 @@ pub enum Block {
     DecimalCalculation(super::math::Expr),
     Chart {
         labels: Vec<String>,
-        values: Vec<i64>,
+        values: Vec<i64>, // exact hundredths
+    },
+    OrderedList(Vec<String>),
+    ProductCard {
+        title: String,
+        description: String,
+        price: String,
     },
 }
 fn bad(line: usize, msg: impl Into<String>) -> Diagnostic {
@@ -112,6 +118,9 @@ pub fn starts(tokens: &[Token]) -> bool {
         "cards",
         "table",
         "chart",
+        "draw",
+        "sorted-list",
+        "product-card",
         "bar",
         "calculate",
         "calculation",
@@ -249,7 +258,7 @@ fn table(ts: &[Token], line: usize) -> Result<Block, Diagnostic> {
 /// or external source access; numeric labels and values stay distinct.
 fn chart(tokens: &[Token], line: usize) -> Result<Option<Block>, Diagnostic> {
     let mut ts = tokens;
-    if ["show", "display"].contains(&key(ts, 0).as_str()) {
+    if ["show", "display", "draw"].contains(&key(ts, 0).as_str()) {
         ts = strip(&ts[1..]);
     }
     if key(ts, 0) == "bar" && key(ts, 1) == "chart" {
@@ -260,9 +269,37 @@ fn chart(tokens: &[Token], line: usize) -> Result<Option<Block>, Diagnostic> {
     }
     let rest = strip(&ts[1..]);
     let numeric = |s: &str| -> Result<i64, Diagnostic> {
-        let value = whole(s.trim_end_matches([',', '.']).to_ascii_lowercase().as_str())
-            .ok_or_else(|| bad(line, "Supply nonnegative whole-number chart values"))?;
-        if !(0..=1_000_000).contains(&value) {
+        let raw = s.trim_end_matches([',', '.']).to_ascii_lowercase();
+        let value = if let Some(n) = whole(&raw) {
+            n.checked_mul(100)
+        } else if let Some((head, frac)) = raw.split_once('.') {
+            if head.is_empty()
+                || frac.is_empty()
+                || frac.len() > 2
+                || !head.bytes().all(|b| b.is_ascii_digit())
+                || !frac.bytes().all(|b| b.is_ascii_digit())
+            {
+                None
+            } else {
+                head.parse::<i64>()
+                    .ok()
+                    .and_then(|n| n.checked_mul(100))
+                    .and_then(|n| {
+                        n.checked_add(
+                            frac.parse::<i64>().ok()? * if frac.len() == 1 { 10 } else { 1 },
+                        )
+                    })
+            }
+        } else {
+            None
+        }
+        .ok_or_else(|| {
+            bad(
+                line,
+                "Supply explicit nonnegative chart values with at most two decimals",
+            )
+        })?;
+        if !(0..=100_000_000).contains(&value) {
             return Err(bad(line, "Chart values must be 0–1,000,000"));
         }
         Ok(value)
@@ -382,6 +419,71 @@ fn arithmetic(tokens: &[Token], line: usize) -> Result<Option<Block>, Diagnostic
 }
 pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Vec<Block>>, Diagnostic> {
     let ts = strip(tokens);
+    if key(ts, 0) == "product-card" {
+        if ts.len() != 6
+            || key(ts, 2) != "description"
+            || key(ts, 4) != "price"
+            || !ts[1].quoted
+            || !ts[3].quoted
+            || !ts[5].quoted
+        {
+            return Err(bad(
+                line,
+                "Provide a literal product title, description and explicit price",
+            ));
+        }
+        let [title, desc, price] = [ts[1].text.clone(), ts[3].text.clone(), ts[5].text.clone()];
+        let mut n = price.split('.');
+        let whole = n.next().unwrap_or("");
+        let valid = !whole.is_empty()
+            && whole.len() <= 9
+            && whole.bytes().all(|b| b.is_ascii_digit())
+            && n.next().is_none_or(|f| {
+                !f.is_empty() && f.len() <= 2 && f.bytes().all(|b| b.is_ascii_digit())
+            })
+            && n.next().is_none();
+        if !valid || title.is_empty() || title.len() > 128 || desc.is_empty() || desc.len() > 1024 {
+            return Err(bad(line,"Supply a bounded literal product description and a nonnegative price with at most two decimals"));
+        }
+        return Ok(Some(vec![Block::ProductCard {
+            title,
+            description: desc,
+            price,
+        }]));
+    }
+    let list = if key(ts, 0) == "sorted-list" {
+        Some(&ts[1..])
+    } else if ["show", "display"].contains(&key(ts, 0).as_str()) {
+        let rest = strip(&ts[1..]);
+        if key(rest, 0) == "alphabetically" && key(rest, 1) == "sorted" && key(rest, 2) == "list" {
+            Some(strip(&rest[3..]))
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    if let Some(values) = list {
+        if values.iter().any(|t| {
+            !t.quoted
+                && [
+                    "send", "upload", "fetch", "execute", "run", "shell", "external", "api",
+                    "webhook", "then", "when", "if",
+                ]
+                .contains(&t.key().as_str())
+        }) {
+            return Err(bad(line, "Supply literal list entries only"));
+        }
+        let mut tokens = values.to_vec();
+        if let Some(last) = tokens.last_mut() {
+            if !last.quoted {
+                last.text = last.text.trim_end_matches(['.', '!', '?']).to_owned();
+            }
+        }
+        let mut items = entries(&tokens, line)?;
+        items.sort_by_cached_key(|s| s.to_lowercase());
+        return Ok(Some(vec![Block::OrderedList(items)]));
+    }
     if let Some(block) = chart(ts, line)? {
         return Ok(Some(vec![block]));
     }
@@ -506,6 +608,24 @@ impl Block {
             ),
             Self::Calculation(calc) => calc.canonical(),
             Self::DecimalCalculation(expr) => expr.canonical(),
+            Self::ProductCard {
+                title,
+                description,
+                price,
+            } => format!(
+                "product-card {} description {} price {}",
+                quote(title),
+                quote(description),
+                quote(price)
+            ),
+            Self::OrderedList(items) => format!(
+                "sorted-list {}",
+                items
+                    .iter()
+                    .map(|s| quote(s))
+                    .collect::<Vec<_>>()
+                    .join(" and ")
+            ),
             Self::Chart { labels, values } => format!(
                 "chart labels {} values {}",
                 labels
@@ -515,7 +635,7 @@ impl Block {
                     .join(" and "),
                 values
                     .iter()
-                    .map(i64::to_string)
+                    .map(|n| format!("{}.{:02}", n / 100, n % 100))
                     .collect::<Vec<_>>()
                     .join(" and ")
             ),
@@ -537,8 +657,19 @@ impl Block {
             }
             Self::DecimalCalculation(expr) => Ok(json!({"kind":"text","text":expr.result(line)?})),
             Self::Chart { labels, values } => {
-                Ok(json!({"kind":"chart","label":"Comparison","labels":labels,"values":values}))
+                let numbers = values.iter().map(|n| *n as f64 / 100.0).collect::<Vec<_>>();
+                Ok(json!({"kind":"chart","label":"Comparison","labels":labels,"values":numbers}))
             }
+            Self::ProductCard {
+                title,
+                description,
+                price,
+            } => Ok(
+                json!({"kind":"section","style":{"border_color":"#CBD5E1","border_width":1,"border_style":"solid","radius":10,"padding":12},"children":[{"kind":"heading","level":2,"text":title},{"kind":"text","text":description},{"kind":"text","text":price}]}),
+            ),
+            Self::OrderedList(items) => Ok(
+                json!({"kind":"list","children":items.iter().map(|text|json!({"kind":"item","children":[{"kind":"text","text":text}]})).collect::<Vec<_>>()}),
+            ),
         }
     }
 }

@@ -24,7 +24,7 @@ pub enum Component {
     Form {
         name: String,
         fields: Vec<String>,
-        email: bool,
+        email: Option<usize>,
     },
     Select {
         name: String,
@@ -33,8 +33,19 @@ pub enum Component {
     },
     Echo {
         name: String,
+        prefix: String,
     },
     Shopping,
+    Sidebar {
+        labels: Vec<String>,
+    },
+    Goal {
+        name: String,
+        initial: i64,
+        button: String,
+        threshold: i64,
+        message: String,
+    },
 }
 fn bad(line: usize, msg: impl Into<String>) -> Diagnostic {
     Diagnostic::new(line, msg)
@@ -110,7 +121,7 @@ pub fn starts(tokens: &[Token]) -> bool {
     let ts = strip(tokens);
     match key(ts, 0).as_str() {
         "navigation" | "timer" | "form" | "dropdown" | "drop-down" | "echo-input"
-        | "email-form" | "shopping-list" => true,
+        | "email-form" | "shopping-list" | "goal-counter" | "sidebar-menu" => true,
         "search" => key(ts, 1) == "box",
         "contact" => key(ts, 1) == "form",
         _ => false,
@@ -208,15 +219,67 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
                 initial,
             }
         }
+        "sidebar-menu" => {
+            let labels = blocks::entries(strip(&ts[1..]), line)?;
+            distinct(&labels, 12, line)?;
+            if labels.iter().any(|l| l.contains("://")) {
+                return Err(bad(
+                    line,
+                    "Sidebar routes are internal labels, not external destinations",
+                ));
+            }
+            Component::Sidebar { labels }
+        }
+        "goal-counter" => {
+            if ts.len() != 10
+                || key(ts, 2) != "starting"
+                || key(ts, 4) != "button"
+                || key(ts, 6) != "threshold"
+                || key(ts, 8) != "message"
+            {
+                return Err(bad(line,"Specify a named goal counter, start value, button, threshold and literal message"));
+            }
+            let initial = blocks::whole(&key(ts, 3))
+                .ok_or_else(|| bad(line, "Supply a whole counter start"))?;
+            let threshold =
+                blocks::whole(&key(ts, 7)).ok_or_else(|| bad(line, "Supply a whole threshold"))?;
+            if !(-1_000_000..=1_000_000).contains(&initial)
+                || !(1..=50).contains(&threshold.saturating_sub(initial))
+            {
+                return Err(bad(line, "Goal must be 1–50 increments above the start"));
+            }
+            Component::Goal {
+                name: name(&ts[1..2], "", line)?,
+                initial,
+                button: name(&ts[5..6], "", line)?,
+                threshold,
+                message: name(&ts[9..10], "", line)?,
+            }
+        }
         "shopping-list" if ts.len() == 1 => Component::Shopping,
         "email-form" => Component::Form {
             name: name(&ts[1..], "Contact form", line)?,
             fields: vec!["Email".into()],
-            email: true,
+            email: Some(0),
         },
-        "echo-input" => Component::Echo {
-            name: name(&ts[1..], "", line)?,
-        },
+        "echo-input" => {
+            let marker = ts.iter().position(|t| !t.quoted && t.key() == "prefix");
+            let (label, prefix) = if let Some(i) = marker {
+                if i + 2 != ts.len() || !ts[i + 1].quoted {
+                    return Err(bad(line, "Specify a literal display prefix in quotes"));
+                }
+                (name(&ts[1..i], "", line)?, ts[i + 1].text.clone())
+            } else {
+                (name(&ts[1..], "", line)?, String::new())
+            };
+            if prefix.len() > 128 || prefix.chars().any(char::is_control) {
+                return Err(bad(line, "Display prefix must be short literal text"));
+            }
+            Component::Echo {
+                name: label,
+                prefix,
+            }
+        }
         "navigation" => {
             let labels = blocks::entries(strip(&ts[1..]), line)?;
             distinct(&labels, 8, line)?;
@@ -335,6 +398,17 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
                 line,
             )?;
             let mut fields = &rest[marker + 1..];
+            let mut validated_email = None;
+            if let Some(j) = fields
+                .iter()
+                .position(|t| !t.quoted && t.key() == "validate-email")
+            {
+                if fields.len() != j + 2 || !fields[j + 1].quoted {
+                    return Err(bad(line, "Specify one declared email field name in quotes"));
+                }
+                validated_email = Some(fields[j + 1].text.clone());
+                fields = &fields[..j];
+            }
             // Explicitly allow the conventional submit button suffix.
             let suffixes = [
                 &["and", "a", "submit", "button"][..],
@@ -387,10 +461,25 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
                     "Forms only submit locally; no external destination",
                 ));
             }
+            let email = if let Some(target) = validated_email {
+                Some(
+                    fields
+                        .iter()
+                        .position(|f| f.eq_ignore_ascii_case(&target))
+                        .ok_or_else(|| {
+                            bad(
+                                line,
+                                "Email validation target must be a declared form field",
+                            )
+                        })?,
+                )
+            } else {
+                None
+            };
             Component::Form {
                 name: label,
                 fields,
-                email: false,
+                email,
             }
         }
         _ => return Ok(None),
@@ -426,8 +515,17 @@ impl Component {
                 fields,
                 email,
             } => {
-                if *email {
-                    format!("email-form {}", quoted(name))
+                if let Some(n) = email {
+                    if fields.len() == 1 && fields[0] == "Email" {
+                        format!("email-form {}", quoted(name))
+                    } else {
+                        format!(
+                            "form {} fields {} validate-email {}",
+                            quoted(name),
+                            list(fields),
+                            quoted(&fields[*n])
+                        )
+                    }
                 } else {
                     format!("form {} fields {}", quoted(name), list(fields))
                 }
@@ -442,8 +540,27 @@ impl Component {
                 list(options),
                 quoted(initial)
             ),
-            Self::Echo { name } => format!("echo-input {}", quoted(name)),
+            Self::Echo { name, prefix } => {
+                if prefix.is_empty() {
+                    format!("echo-input {}", quoted(name))
+                } else {
+                    format!("echo-input {} prefix {}", quoted(name), quoted(prefix))
+                }
+            }
             Self::Shopping => "shopping-list".into(),
+            Self::Sidebar { labels } => format!("sidebar-menu {}", list(labels)),
+            Self::Goal {
+                name,
+                initial,
+                button,
+                threshold,
+                message,
+            } => format!(
+                "goal-counter {} starting {initial} button {} threshold {threshold} message {}",
+                quoted(name),
+                quoted(button),
+                quoted(message)
+            ),
         }
     }
 }
@@ -540,6 +657,12 @@ pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
             Component::Timer { .. } => {
                 state.insert(timer_state(i), json!(0));
             }
+            Component::Sidebar { labels } => {
+                state.insert(format!("sidebar{i}selected"), json!(labels[0]));
+            }
+            Component::Goal { initial, .. } => {
+                state.insert(format!("goal{i}value"), json!(initial));
+            }
             Component::Shopping => {
                 state.insert(format!("shopping{i}items"), json!([]));
                 state.insert(format!("shopping{i}draft"), json!(""));
@@ -595,6 +718,9 @@ pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
 "#,
         );
     }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::Goal { .. })) {
+        result.push_str("Function GOAL_STATUS with value as Integer, threshold as Integer, message as Text returns Text\n    If value is at least threshold\n        Return message\n    Return \"\"\n\n");
+    }
     if components(plan).any(|(_, _, c)| matches!(c, Component::Shopping)) {
         result.push_str(r#"Function SHOPPING_NODES with items as List, prefix as Text, action as Text returns List
     Let rows is []
@@ -626,6 +752,11 @@ pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Di
             )?;
             Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"status\",\"text\":{} plus text(state.{})}},{timer}]}}",q(&format!("{name}: "))?,timer_state(index)))
         }
+        Component::Sidebar{labels}=>{
+            let buttons=labels.iter().enumerate().map(|(n,label)|json!({"kind":"button","key":format!("sidebar-{index}-{n}"),"label":label,"action":event_action(index,"sidebar"),"payload":label})).collect::<Vec<_>>();
+            Ok(format!("{{\"kind\":\"row\",\"style\":{{\"gap\":12,\"direction\":\"row\",\"compact\":{{\"direction\":\"column\"}}}},\"children\":[{{\"kind\":\"column\",\"children\":{}}},{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":state.sidebar{index}selected}}]}}]}}",emit::literal(&json!(buttons))?))
+        }
+        Component::Goal{name,button,threshold,message,..}=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"status\",\"text\":{} plus text(state.goal{index}value)}},{{\"kind\":\"button\",\"key\":{},\"label\":{},\"action\":{}}},{{\"kind\":\"status\",\"text\":GOAL_STATUS(state.goal{index}value,{threshold},{})}}]}}",q(&format!("{name}: "))?,q(&format!("goal-{index}-add"))?,q(button)?,q(&event_action(index,"goal"))?,q(message)?)),
         Component::Shopping=>{
             Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":\"Shopping list\"}},{{\"kind\":\"input\",\"key\":{},\"label\":\"New task\",\"action\":{},\"value\":state.shopping{index}draft}},{{\"kind\":\"button\",\"key\":{},\"label\":\"Add task\",\"action\":{}}},{{\"kind\":\"section\",\"children\":SHOPPING_NODES(state.shopping{index}items,{},{})}},{{\"kind\":\"status\",\"text\":state.shopping{index}message}}]}}",q(&format!("shopping-{index}-draft"))?,q(&event_action(index,"edit"))?,q(&format!("shopping-{index}-add"))?,q(&event_action(index,"add"))?,q(&format!("shopping-{index}-remove-"))?,q(&event_action(index,"remove"))?))
         }
@@ -633,11 +764,11 @@ pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Di
             let options=options.iter().map(|v|json!({"label":v,"value":v})).collect::<Vec<_>>();
             Ok(format!("{{\"kind\":\"select\",\"key\":{},\"label\":{},\"action\":{},\"options\":{},\"value\":state.selection{index}}}",q(&format!("selection-{index}"))?,q(name)?,q(&event_action(index,"select"))?,emit::literal(&json!(options))?))
         }
-        Component::Echo{name}=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.echo{index}}},{{\"kind\":\"status\",\"text\":state.echo{index}}}]}}",q(&format!("echo-{index}"))?,q(name)?,q(&event_action(index,"echo"))?)),
+        Component::Echo{name,prefix}=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.echo{index}}},{{\"kind\":\"status\",\"text\":{} plus state.echo{index}}}]}}",q(&format!("echo-{index}"))?,q(name)?,q(&event_action(index,"echo"))?,q(prefix)?)),
         Component::Form { name, fields, email } => {
             let mut children = Vec::new();
             for (n, label) in fields.iter().enumerate() {
-                children.push(format!("{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"input_type\":{},\"required\":true,\"value\":state.{}}}",q(&form_input_key(index,n))?,q(label)?,q(&event_action(index,&format!("field-{n}")))?,q(if *email{"email"}else{"text"})?,form_field(index,n)));
+                children.push(format!("{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"input_type\":{},\"required\":true,\"value\":state.{}}}",q(&form_input_key(index,n))?,q(label)?,q(&event_action(index,&format!("field-{n}")))?,q(if *email==Some(n){"email"}else{"text"})?,form_field(index,n)));
             }
             children.push(emit::literal(&json!({"kind":"submit","key":format!("{}-submit",form_key(index)),"label":"Submit"}))?);
             children.push(format!(
@@ -667,6 +798,8 @@ pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
             Component::Navigation{..}=>cases.push(case("route","Set state.route to event.value\n            Set state.route_params to event.params")?),
             Component::Search{..}=>cases.push(case(&event_action(i,"search"),&format!("Set state.{} to event.value",search_state(i)))?),
             Component::Timer{seconds,..}=>cases.push(case(&event_action(i,"tick"),&format!("Set state.{0} to state.{0} plus {seconds}",timer_state(i)))?),
+            Component::Sidebar{..}=>cases.push(case(&event_action(i,"sidebar"),&format!("Set state.sidebar{i}selected to event.value"))?),
+            Component::Goal{..}=>cases.push(case(&event_action(i,"goal"),&format!("Set state.goal{i}value to state.goal{i}value plus 1"))?),
             Component::Shopping=>{
                 cases.push(case(&event_action(i,"edit"),&format!("Set state.shopping{i}draft to event.value"))?);
                 cases.push(case(&event_action(i,"add"),&format!("If length(trim(state.shopping{i}draft)) is 0 or length(trim(state.shopping{i}draft)) is above 120\n                Set state.shopping{i}message to \"Enter 1–120 characters\"\n            Else\n                If length(state.shopping{i}items) is at least 100\n                    Set state.shopping{i}message to \"List limit reached\"\n                Else\n                    Set state.shopping{i}items to append(state.shopping{i}items,{{\"id\":state.shopping{i}next,\"title\":trim(state.shopping{i}draft)}})\n                    Set state.shopping{i}next to state.shopping{i}next plus 1\n                    Set state.shopping{i}draft to \"\"\n                    Set state.shopping{i}message to \"Added\""))?);
@@ -680,11 +813,11 @@ pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
                 }
                 let condition=(0..fields.len()).map(|n|format!("trim(state.{}) is \"\"",form_field(i,n))).collect::<Vec<_>>().join(" or ");
                 let success=format!("Set state.{} to true\n                Set state.{} to \"Submitted locally\"",form_submitted(i),form_message(i));
-                let body=if *email {
+                let body=if let Some(email_index)=email {
                     // Concrete format check in the same offline VM. This
                     // validates conservative ASCII email syntax, not delivery.
                     let pattern=emit::quote(r"^[A-Za-z0-9_+\-]+(\.[A-Za-z0-9_+\-]+)*@[A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?)+$")?;
-                    format!("If {condition}\n                Set state.{} to false\n                Set state.{} to \"Please complete all fields\"\n            Else\n                If length(regex_find({pattern},trim(state.{}))) is 0\n                    Set state.{} to false\n                    Set state.{} to \"Enter a valid email format\"\n                Else\n                    Set state.{} to true\n                    Set state.{} to \"Submitted locally\"",form_submitted(i),form_message(i),form_field(i,0),form_submitted(i),form_message(i),form_submitted(i),form_message(i))
+                    format!("If {condition}\n                Set state.{} to false\n                Set state.{} to \"Please complete all fields\"\n            Else\n                If length(regex_find({pattern},trim(state.{}))) is 0\n                    Set state.{} to false\n                    Set state.{} to \"Enter a valid email format\"\n                Else\n                    Set state.{} to true\n                    Set state.{} to \"Submitted locally\"",form_submitted(i),form_message(i),form_field(i,*email_index),form_submitted(i),form_message(i),form_submitted(i),form_message(i))
                 }else{format!("If {condition}\n                Set state.{} to false\n                Set state.{} to \"Please complete all fields\"\n            Else\n                {success}",form_submitted(i),form_message(i))};
                 cases.push(case(&event_action(i,"submit"),&body)?);
             }
@@ -790,6 +923,53 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                     return Err(fail());
                 }
             }
+            Component::Sidebar { labels } => {
+                let buttons = view["children"][0]["children"]
+                    .as_array()
+                    .ok_or_else(fail)?;
+                let current = state[format!("sidebar{i}selected")]
+                    .as_str()
+                    .ok_or_else(fail)?;
+                if view["kind"] != "row"
+                    || view["children"][0]["kind"] != "column"
+                    || view["children"][1]["kind"] != "section"
+                    || view["children"][1]["children"][0]["text"] != current
+                    || buttons.len() != labels.len()
+                {
+                    return Err(fail());
+                }
+                for (n, (button, label)) in buttons.iter().zip(labels).enumerate() {
+                    if button["kind"] != "button"
+                        || button["label"] != *label
+                        || button["key"] != format!("sidebar-{i}-{n}")
+                    {
+                        return Err(fail());
+                    }
+                }
+            }
+            Component::Goal {
+                name,
+                button,
+                threshold,
+                message,
+                ..
+            } => {
+                let current = state[format!("goal{i}value")].as_i64().ok_or_else(fail)?;
+                if view["kind"] != "section"
+                    || view["children"][0]["text"] != format!("{name}: {current}")
+                    || view["children"][1]["kind"] != "button"
+                    || view["children"][1]["label"] != *button
+                    || view["children"][1]["key"] != format!("goal-{i}-add")
+                    || view["children"][2]["text"]
+                        != if current >= *threshold {
+                            message.as_str()
+                        } else {
+                            ""
+                        }
+                {
+                    return Err(fail());
+                }
+            }
             Component::Shopping => {
                 let rows = view["children"][3]["children"]
                     .as_array()
@@ -833,14 +1013,19 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                     return Err(fail());
                 }
             }
-            Component::Echo { name } => {
+            Component::Echo { name, prefix } => {
                 let input = &view["children"][0];
                 if input["kind"] != "input"
                     || input["label"] != *name
                     || input["key"] != format!("echo-{i}")
                     || input["value"] != state[format!("echo{i}")]
                     || view["children"][1]["kind"] != "status"
-                    || view["children"][1]["text"] != state[format!("echo{i}")]
+                    || view["children"][1]["text"]
+                        != format!(
+                            "{}{}",
+                            prefix,
+                            state[format!("echo{i}")].as_str().ok_or_else(fail)?
+                        )
                 {
                     return Err(fail());
                 }
@@ -863,7 +1048,7 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                         || field["label"] != *label
                         || field["key"] != form_input_key(i, n)
                         || field["required"] != true
-                        || field["input_type"] != if *email { "email" } else { "text" }
+                        || field["input_type"] != if *email == Some(n) { "email" } else { "text" }
                         || field["value"] != state[form_field(i, n)]
                     {
                         return Err(fail());
@@ -930,6 +1115,24 @@ pub fn verify_behavior(
                 }
                 "Timer tick advances elapsed seconds"
             }
+            Component::Sidebar { labels } => {
+                for (n, label) in labels.iter().enumerate() {
+                    app.dispatch(&format!("sidebar-{i}-{n}"), Value::Null)?;
+                    expected[format!("sidebar{i}selected")] = json!(label);
+                    compare(&app, &expected, line)?;
+                }
+                "Sidebar selection changes only its separate content heading"
+            }
+            Component::Goal {
+                initial, threshold, ..
+            } => {
+                for value in initial + 1..=threshold + 1 {
+                    app.dispatch(&format!("goal-{i}-add"), Value::Null)?;
+                    expected[format!("goal{i}value")] = json!(value);
+                    compare(&app, &expected, line)?;
+                }
+                "Goal counter reveals message only at the declared threshold"
+            }
             Component::Shopping => {
                 app.dispatch(&format!("shopping-{i}-add"), Value::Null)?;
                 expected[format!("shopping{i}message")] = json!("Enter 1–120 characters");
@@ -986,19 +1189,8 @@ pub fn verify_behavior(
                 expected[form_message(i)] = json!("Please complete all fields");
                 expected[form_submitted(i)] = json!(false);
                 compare(&app, &expected, line)?;
-                if *email {
-                    for invalid in ["name", "person@", "@example.org", "a@b", "a..b@example.org"] {
-                        app.dispatch(&form_input_key(i, 0), json!(invalid))?;
-                        expected[form_field(i, 0)] = json!(invalid);
-                        expected[form_message(i)] = json!("Complete the form");
-                        compare(&app, &expected, line)?;
-                        app.dispatch(&form_key(i), Value::Null)?;
-                        expected[form_message(i)] = json!("Enter a valid email format");
-                        compare(&app, &expected, line)?;
-                    }
-                }
                 for n in 0..fields.len() {
-                    let sample = if *email {
+                    let sample = if *email == Some(n) {
                         "person+tag@example.org".into()
                     } else {
                         format!("Example {n}")
@@ -1007,6 +1199,22 @@ pub fn verify_behavior(
                     expected[form_field(i, n)] = json!(sample);
                     expected[form_message(i)] = json!("Complete the form");
                     expected[form_submitted(i)] = json!(false);
+                    compare(&app, &expected, line)?;
+                }
+                if let Some(n) = email {
+                    for invalid in ["name", "person@", "@example.org", "a@b", "a..b@example.org"] {
+                        app.dispatch(&form_input_key(i, *n), json!(invalid))?;
+                        expected[form_field(i, *n)] = json!(invalid);
+                        expected[form_message(i)] = json!("Complete the form");
+                        compare(&app, &expected, line)?;
+                        app.dispatch(&form_key(i), Value::Null)?;
+                        expected[form_message(i)] = json!("Enter a valid email format");
+                        compare(&app, &expected, line)?;
+                    }
+                    let valid = "person+tag@example.org";
+                    app.dispatch(&form_input_key(i, *n), json!(valid))?;
+                    expected[form_field(i, *n)] = json!(valid);
+                    expected[form_message(i)] = json!("Complete the form");
                     compare(&app, &expected, line)?;
                 }
                 app.dispatch(&form_key(i), Value::Null)?;
