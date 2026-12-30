@@ -816,6 +816,76 @@ fn compound_page(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     }
     Ok(Some(out))
 }
+// Normalize literal styled pages in everyday English to existing typed layout
+// clauses. Every token must be consumed; no silent tails or inferred content.
+fn ordinary_styled_page(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
+    let line = c.line;
+    let ts = strip_end(super::intent::natural_prefix(super::intent::skip_prefix(
+        &c.tokens,
+    )));
+    let ts = ts.as_slice();
+    if starts_at(ts, 0, &["page", "title"]) && ts.get(2).is_some_and(|t| t.quoted) {
+        let title = &ts[2].text;
+        let tail = &ts[3..];
+        let n = if starts_at(tail, 0, &["and", "make", "it"])
+            && ["centered", "centred"].contains(&k(tail, 3).as_str())
+            && k(tail, 4) == "with"
+        {
+            Some(5)
+        } else if k(tail, 0) == "and"
+            && ["center", "centre"].contains(&k(tail, 1).as_str())
+            && starts_at(tail, 2, &["it", "with"])
+        {
+            Some(4)
+        } else {
+            None
+        };
+        if let Some(n) = n {
+            if k(tail, tail.len() - 1) != "padding" || tail.len() <= n + 1 {
+                return Err(bad(line, "Specify the page padding as one length"));
+            }
+            let px = super::intent::spacer(&tail[n..tail.len() - 1], line)?;
+            return Ok(Some(vec![
+                clause(line, vec![t("heading"), literal(title)]),
+                clause(line, vec![t("align"), t("center")]),
+                clause(line, vec![t("padding"), t(&format!("{px}px"))]),
+            ]));
+        }
+        if tail.is_empty() {
+            return Ok(Some(vec![clause(line, vec![t("heading"), literal(title)])]));
+        }
+        return Err(bad(
+            line,
+            "Describe further page-title requirements in separate clauses",
+        ));
+    }
+    if let Some(rest) = explicit_create(ts) {
+        let start = usize::from(["simple", "clean"].contains(&k(rest, 0).as_str()));
+        if let Some(i) =
+            (start + 1..rest.len()).find(|i| starts_at(rest, *i, &["page", "with", "the", "words"]))
+        {
+            let bg = super::intent::parse_color(&rest[start..i], line)?;
+            let label = rest
+                .get(i + 4)
+                .filter(|t| t.quoted)
+                .ok_or_else(|| bad(line, "Quote the exact words to display"))?;
+            if k(rest, i + 5) != "in" || rest.len() <= i + 6 {
+                return Err(bad(
+                    line,
+                    "Specify exactly one text color after the quoted words",
+                ));
+            }
+            let fg = super::intent::parse_color(&rest[i + 6..], line)?;
+            return Ok(Some(vec![
+                clause(line, vec![t("background"), t(&bg)]),
+                clause(line, vec![t("color"), t(&fg)]),
+                clause(line, vec![t("paragraph"), literal(&label.text)]),
+            ]));
+        }
+    }
+    Ok(None)
+}
+
 fn local_layout(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     let line = c.line;
     let ts = super::intent::natural_prefix(super::intent::skip_prefix(&c.tokens));
@@ -1051,6 +1121,9 @@ fn consume(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
         return Ok(Some(pieces));
     }
     if let Some(pieces) = compound_page(c)? {
+        return Ok(Some(pieces));
+    }
+    if let Some(pieces) = ordinary_styled_page(c)? {
         return Ok(Some(pieces));
     }
     if let Some(pieces) = local_layout(c)? {
@@ -1381,6 +1454,14 @@ fn named_pairs(
     line: usize,
     sections: bool,
 ) -> Result<Vec<(String, String)>, Diagnostic> {
+    named_pairs_mode(ts, line, sections, false)
+}
+fn named_pairs_mode(
+    ts: &[Token],
+    line: usize,
+    sections: bool,
+    trailing_literal: bool,
+) -> Result<Vec<(String, String)>, Diagnostic> {
     let invalid = || {
         bad(
             line,
@@ -1444,6 +1525,38 @@ fn named_pairs(
             } else {
                 left.push(tok);
             }
+        }
+        if !separated && trailing_literal && left.len() >= 2 {
+            right.push(left.pop().ok_or_else(invalid)?);
+            if left.iter().any(|token| {
+                !token.quoted
+                    && [
+                        "connect",
+                        "transmit",
+                        "post",
+                        "email",
+                        "call",
+                        "write",
+                        "read",
+                        "should",
+                        "must",
+                        "to",
+                        "from",
+                        "calculate",
+                        "show",
+                        "display",
+                        "get",
+                        "use",
+                        "with",
+                        "by",
+                        "after",
+                        "before",
+                    ]
+                    .contains(&token.key().as_str())
+            }) {
+                return Err(invalid());
+            }
+            separated = true;
         }
         if !separated || left.is_empty() || right.is_empty() {
             return Err(invalid());
@@ -1632,9 +1745,59 @@ fn tabs_request(c: &Clause) -> Result<Vec<Clause>, Diagnostic> {
     ])
 }
 
+fn prose_section_pairs(ts: &[Token], line: usize) -> Result<Vec<(String, String)>, Diagnostic> {
+    let mut ts = strip_end(ts);
+    if ts.last().is_some_and(|t| !t.quoted && t.text.is_empty()) {
+        ts.pop();
+    }
+    let mut rest = ts.as_slice();
+    let mut out = Vec::new();
+    let invalid = || {
+        bad(
+            line,
+            "Provide each named section with a quoted literal text body",
+        )
+    };
+    while !rest.is_empty() {
+        if ["a", "an", "the"].contains(&k(rest, 0).as_str()) {
+            rest = &rest[1..];
+        }
+        let n = (1..rest.len())
+            .find(|i| {
+                k(rest, *i) == "section"
+                    && ["saying", "showing", "containing"].contains(&k(rest, *i + 1).as_str())
+            })
+            .ok_or_else(invalid)?;
+        let label = label_one(&rest[..n], line)?;
+        let body = rest.get(n + 2).filter(|t| t.quoted).ok_or_else(invalid)?;
+        if label.trim().is_empty()
+            || label.len() > 128
+            || body.text.trim().is_empty()
+            || body.text.len() > 1024
+            || label.chars().any(char::is_control)
+            || body.text.chars().any(char::is_control)
+        {
+            return Err(invalid());
+        }
+        out.push((label, body.text.clone()));
+        rest = &rest[n + 3..];
+        if rest.is_empty() {
+            break;
+        }
+        if k(rest, 0) != "and" {
+            return Err(invalid());
+        }
+        rest = &rest[1..];
+        if rest.is_empty() {
+            return Err(invalid());
+        }
+    }
+    Ok(out)
+}
 struct SectionPageHeader<'a> {
     title: Option<String>,
     tail: &'a [Token],
+    prose: bool,
 }
 /// Recognize only explicit page targets and the "with/containing/showing
 /// sections" marker. An optional named title remains a separate H1.
@@ -1658,7 +1821,17 @@ fn sectioned_page_header(
         ["with", "containing", "showing"].contains(&k(rest, *i).as_str())
             && k(rest, *i + 1) == "sections"
     });
-    let Some(marker) = marker else {
+    let (marker, prose) = if let Some(marker) = marker {
+        (marker, false)
+    } else if let Some(marker) = (0..rest.len()).find(|i| {
+        k(rest, *i) == "with"
+            && (i + 2..rest.len()).any(|j| {
+                k(rest, j) == "section"
+                    && ["saying", "showing", "containing"].contains(&k(rest, j + 1).as_str())
+            })
+    }) {
+        (marker, true)
+    } else {
         return Ok(None);
     };
     let title = if marker == 0 {
@@ -1678,7 +1851,8 @@ fn sectioned_page_header(
     };
     Ok(Some(SectionPageHeader {
         title,
-        tail: &rest[marker + 2..],
+        tail: &rest[marker + if prose { 1 } else { 2 }..],
+        prose,
     }))
 }
 fn metric_header(ts: &[Token]) -> Option<(&[Token], bool)> {
@@ -1877,9 +2051,11 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                 }
             }
         }
-        if let Some(SectionPageHeader { title, tail }) = sectioned_page_header(ts, c.line)? {
+        if let Some(SectionPageHeader { title, tail, prose }) = sectioned_page_header(ts, c.line)? {
             let mut sections = if tail.is_empty() {
                 Vec::new()
+            } else if prose {
+                prose_section_pairs(tail, c.line)?
             } else {
                 named_pairs(tail, c.line, true)?
             };
@@ -1968,6 +2144,46 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
             }
             out.push(clause(c.line, tokens));
             continue;
+        }
+        // Counted metric cards use the same typed card and grid contracts.
+        let start = super::intent::natural_prefix(super::intent::skip_prefix(ts));
+        if ["show", "display", "create", "make", "build"].contains(&k(start, 0).as_str()) {
+            if let Some(count) = blocks::whole(&k(start, 1)) {
+                let card_at = 2 + usize::from(k(start, 2) == "separate");
+                if k(start, card_at) == "cards"
+                    && start.get(card_at).is_some_and(|t| t.text.ends_with(':'))
+                {
+                    if !(1..=12).contains(&count) {
+                        return Err(bad(c.line, "Supply 1–12 cards"));
+                    }
+                    let pairs = named_pairs_mode(&start[card_at + 1..], c.line, false, true)?;
+                    let mut names = std::collections::BTreeSet::new();
+                    if pairs.len() != count as usize
+                        || pairs.iter().any(|(n, _)| !names.insert(n.to_lowercase()))
+                    {
+                        return Err(bad(
+                            c.line,
+                            "Card count and distinct names must match the supplied values",
+                        ));
+                    }
+                    out.push(clause(
+                        c.line,
+                        vec![t("grid columns"), t(&count.min(4).to_string())],
+                    ));
+                    out.extend(pairs.into_iter().map(|(name, value)| {
+                        clause(
+                            c.line,
+                            vec![
+                                t("metric-card"),
+                                literal(&name),
+                                t("value"),
+                                literal(&value),
+                            ],
+                        )
+                    }));
+                    continue;
+                }
+            }
         }
         // Short inline and list-like dashboard prompts preserve the pairing
         // of supplied metrics, with a responsive grid derived from card count.

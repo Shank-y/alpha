@@ -613,6 +613,30 @@ async function test(browser,origin,viewport,mobile,name){
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
     assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    // Everyday page wording: literal named sections, counted cards and title style.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Build a website called "Tea House" with an About section saying "<em>Fresh tea</em>" and a Menu section saying "Chai and snacks".');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Tea House",exact:true}).waitFor({timeout:25000});
+    assert.deepEqual(await frame.locator("#alpha-root > :first-child > section").evaluateAll(nodes=>nodes.map(n=>Array.from(n.children).map(c=>[c.tagName,c.textContent]))),[[["H2","About"],["P","<em>Fresh tea</em>"]],[["H2","Menu"],["P","Chai and snacks"]]]);
+    assert.equal(await frame.locator("#alpha-root em").count(),0);
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Display three separate cards: Revenue 500, Cost 200 and Profit 300.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Revenue",exact:true}).waitFor({timeout:25000});
+    assert.deepEqual(await frame.locator("#alpha-root section").evaluateAll(nodes=>nodes.map(n=>Array.from(n.children).map(c=>c.textContent))),[["Revenue","500"],["Cost","200"],["Profit","300"]]);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Page title "My Diary" and make it centered with 24px padding.');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"My Diary",exact:true}).waitFor({timeout:25000});
+    assert.deepEqual(await frame.locator("#alpha-root > :first-child").evaluate(el=>[getComputedStyle(el).textAlign,getComputedStyle(el).paddingTop]),["center","24px"]);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

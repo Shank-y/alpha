@@ -478,3 +478,28 @@ VM outcomes correct and eight safe rejections. The original broader X
 diagnostic now succeeds on 15 of 24 intended outcomes, with six designated
 negative rejections and no incorrect accepted result. This is an authored
 test set, not a representative measure of arbitrary English.
+
+### AA — ordinary visual page wording
+
+The existing checked page primitives now accept concise natural combinations:
+`Page title "My Diary" and make it centered with 24px padding.`,
+`I need a simple black page with the words "Good morning" in white.`,
+`Build a website called "Tea House" with an About section saying "Fresh tea"
+and a Menu section saying "Chai and snacks".`, and
+`Display three separate cards: Revenue 500, Cost 200 and Profit 300.`.
+
+This is a bounded grammar layer: literal content is quoted, page colors and
+lengths are checked, section names must be distinct, and the supplied card
+count must equal the number of distinct label/value pairs. Cards accept
+explicit literal numbers or quoted text; no inferred data or arithmetic.
+Unsafe actions, unsupported tails and inaccessible contrast still reject.
+These requests reuse semantic headings, sections and responsive metric cards.
+
+The [prospective AA fixture](../benchmarks/phase-aa-page-wording.json)
+was frozen before parser changes. The [Z baseline](../benchmarks/phase-aa-baseline.json)
+rejected all 12 positive cases and all eight designated negatives safely.
+[AA results](../benchmarks/phase-aa-results.json) pass all 12 positive
+actual VM checks and eight safe rejections. The unchanged broader X diagnostic
+now succeeds on 19 of 24 authored intended outcomes (15 before AA), with
+five rejected, six designated safety negatives rejected and no incorrect
+accepted result. The inaccessible contrast example remains rejected.

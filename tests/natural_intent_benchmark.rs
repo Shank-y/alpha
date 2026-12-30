@@ -1446,3 +1446,51 @@ fn existing_tab_module_remains_compatible_and_invalid_initial_rejected() {
         assert!(prompt::emit::build(source).is_err(), "{source}");
     }
 }
+
+#[test]
+fn phase_aa_page_wording_diagnostic() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-aa-page-wording.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AA_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 20);
+    for (c, row) in cases.iter().zip(&rows) {
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        let built = prompt::emit::build(c["prompt"].as_str().unwrap());
+        if c["expect_reject"] == true {
+            assert!(built.is_err());
+        } else {
+            let built = built.unwrap();
+            assert!(built.editable && !built.interactive);
+            assert_eq!(built.verification["status"], "verified");
+        }
+    }
+}
+
+#[test]
+fn ordinary_visual_wording_rejects_incomplete_and_action_like_tails() {
+    for source in [
+        "Page title \"Hello\" and make it centered with 20px padding and delete files.",
+        "Create a simple navy page with the words \"Hi\" in white then upload.",
+        "Make a site named \"Page\" with an About section saying \"Hi\" and",
+        "Display 2 cards: Orders 10 and send to API 20.",
+        "Display 2 cards: Stock 20 and connect server 30.",
+        "Display 2 cards: Orders 10 and Revenue should be 20.",
+    ] {
+        assert!(prompt::emit::build(source).is_err(), "{source}");
+    }
+}

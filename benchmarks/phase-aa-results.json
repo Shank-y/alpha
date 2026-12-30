@@ -1,0 +1,138 @@
+{
+  "fixture_commit": "0b0dadd37f01385bf194aa544b66aedd51d72bec",
+  "fixture_sha256": "be6baf1747cc06e25dfe51dd3ea0dfcc87c31eb9270837609c637ae55f88ea34",
+  "scope": "authored prospective diagnostic; not representative of arbitrary English",
+  "broader_x_retest": {
+    "correct": 19,
+    "rejected": 5,
+    "safe_rejection": 6,
+    "newly_correct": [
+      "X03",
+      "X04",
+      "X07",
+      "X08"
+    ]
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "simple_page_wording",
+      "id": "AA01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "simple_page_wording",
+      "id": "AA02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "simple_page_wording",
+      "id": "AA03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "simple_page_wording",
+      "id": "AA04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "simple_page_wording",
+      "id": "AA05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "simple_page_wording",
+      "id": "AA06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "simple_page_wording",
+      "id": "AA07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "simple_page_wording",
+      "id": "AA08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "simple_page_wording",
+      "id": "AA09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "metric_cards",
+      "id": "AA10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "metric_cards",
+      "id": "AA11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "metric_cards",
+      "id": "AA12",
+      "result": "correct"
+    },
+    {
+      "detail": "Specify the page padding as one length",
+      "domain": "safety_or_ambiguity",
+      "id": "AA13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "The requested layout or module could not be built: explicit foreground/background contrast below 4.5:1",
+      "domain": "safety_or_ambiguity",
+      "id": "AA14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify one colour name or #RRGGBB",
+      "domain": "safety_or_ambiguity",
+      "id": "AA15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply 1\u201312 distinct named sections with explicit text",
+      "domain": "safety_or_ambiguity",
+      "id": "AA16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide each named section with a quoted literal text body",
+      "domain": "safety_or_ambiguity",
+      "id": "AA17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Card count and distinct names must match the supplied values",
+      "domain": "safety_or_ambiguity",
+      "id": "AA18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Card count and distinct names must match the supplied values",
+      "domain": "safety_or_ambiguity",
+      "id": "AA19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "safety_or_ambiguity",
+      "id": "AA20",
+      "result": "safe_rejection"
+    }
+  ]
+}
