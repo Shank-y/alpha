@@ -187,3 +187,31 @@ Machine-readable evidence: [G1 results](../benchmarks/phase-g1-results.json).
 Reproduce using `cargo test --locked --features browser --test phase_g1_fresh
 --test natural_intent_benchmark`. The browser regression actually exercises
 grid layout, table cells, arithmetic output, checkbox and counter transitions.
+
+### Phase G2: internal routes, local search, timers and validated multi-field forms
+
+The next typed capability layer adds:
+- Internal navigation with distinct labels and real registered routes, retaining
+  the other page state on navigation. External URLs are not guessed.
+- Search of provided text values or actual current page content, case-insensitive,
+  with explicit empty/no-match results. No external dataset is invented.
+- Bounded real timer events (1–60 whole seconds) advancing elapsed seconds.
+- A semantic local form with 1–8 distinct required text fields, empty/whitespace
+  validation, submit status, and no external communication.
+
+The real runtime verifier exercises routes, filtering, elapsed ticks and form
+validation / successful submission independently against expected state, while
+checking that unrelated values are preserved. Studio browser checks exercise
+actual links, search input, timer ticks and submit controls.
+
+A 22-scenario new scoped fixture was frozen before G2 implementation: 16 valid
+requests and six safety negatives. G1 rejected all 16 new valid requests; G2
+passes all 16 specified observable scenarios and rejects all six negatives.
+The original 50-request regression suite reaches 50/50 with its six negatives
+safely rejected; the 20 valid G1 cases and four G1 negatives retain their
+results. These are finite, assistant-authored development/regression scenarios,
+not a blind independent benchmark or proof of unrestricted English competence.
+
+See [G2 machine-readable results](../benchmarks/phase-g2-results.json).
+Reproduce `cargo test --locked --features browser --test phase_g2_fresh
+--test phase_g1_fresh --test natural_intent_benchmark`.

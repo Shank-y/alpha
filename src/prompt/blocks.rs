@@ -136,7 +136,7 @@ pub fn card_grid(tokens: &[Token]) -> Option<(Vec<Token>, Vec<Token>)> {
     let grid = grid_phrase(&ts[3..])?;
     Some((grid, ts[..2].to_vec()))
 }
-fn entries(ts: &[Token], line: usize) -> Result<Vec<String>, Diagnostic> {
+pub(super) fn entries(ts: &[Token], line: usize) -> Result<Vec<String>, Diagnostic> {
     let mut values = Vec::new();
     let mut cur = Vec::new();
     for t in ts {

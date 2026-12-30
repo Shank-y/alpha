@@ -139,6 +139,22 @@ async function test(browser,origin,viewport,mobile,name){
     const grid=await frame.locator("#alpha-root > :first-child").evaluate(e=>({display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns.split(" ").length,expected:innerWidth<600?1:2}));
     assert.equal(grid.display,"grid");assert.equal(grid.columns,grid.expected);
     await page.locator("#verification-summary").filter({hasText:"behavior"}).waitFor();
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create page; navigation links Home and About; search box Find among Apple and Pineapple and Banana; timer Clock every second; contact form fields Name and Email');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("link",{name:"About",exact:true}).waitFor();
+    await frame.getByLabel("Find",{exact:true}).fill("PINE");
+    await frame.getByText("Pineapple",{exact:true}).waitFor();
+    await frame.getByText("Apple",{exact:true}).waitFor({state:"detached"});
+    await frame.getByRole("link",{name:"About",exact:true}).click();
+    await frame.getByRole("heading",{name:"About",exact:true}).waitFor();
+    assert.equal(await frame.getByLabel("Find",{exact:true}).inputValue(),"PINE");
+    await frame.getByText(/^Clock: [1-9][0-9]*$/).waitFor({timeout:10000});
+    await frame.getByLabel("Name",{exact:true}).fill("Alex");
+    await frame.getByLabel("Email",{exact:true}).fill("alex@example.test");
+    await frame.getByRole("button",{name:"Submit",exact:true}).click();
+    await frame.getByText("Submitted locally",{exact:true}).waitFor();
     // Keep the old app open: the rejected build itself must remove it.
     assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

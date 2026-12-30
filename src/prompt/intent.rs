@@ -17,6 +17,7 @@ pub enum Element {
     Spacer(u32),
     Interactive(super::interactive::Widget),
     Block(super::blocks::Block),
+    Component(super::components::Component),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,9 +141,10 @@ fn content_prefix(tokens: &[Token]) -> Option<Vec<Token>> {
     // custom page component, not a guessed module title.
     if ["create", "build"].contains(&first.as_str()) {
         return (rest.len() > 1
-            && rest
+            && (rest
                 .first()
-                .is_some_and(|t| ["table", "card", "cards"].contains(&key(t).as_str())))
+                .is_some_and(|t| ["table", "card", "cards"].contains(&key(t).as_str()))
+                || super::components::explicit_creation(rest)))
         .then(|| rest.to_vec());
     }
     if !["make", "write", "put", "place", "insert", "include"].contains(&first.as_str()) {
@@ -160,7 +162,9 @@ fn content_prefix(tokens: &[Token]) -> Option<Vec<Token>> {
         ]
         .contains(&key(t).as_str())
     }) || super::interactive::starts(rest)
-        || super::blocks::starts(rest);
+        || super::blocks::starts(rest)
+        || (super::components::starts(rest)
+            && (first != "make" || super::components::explicit_creation(rest)));
     recognized.then(|| rest.to_vec())
 }
 fn desire_target(tokens: &[Token]) -> Option<Vec<Token>> {
@@ -194,6 +198,7 @@ fn command_start(ts: &[Token]) -> bool {
         || desire_target(ts).is_some()
         || super::interactive::starts(ts)
         || super::blocks::starts(ts)
+        || super::components::starts(ts)
         || property_phrase(ts).is_some()
     {
         return true;
@@ -1077,6 +1082,13 @@ pub(super) fn plan_with_glossary(
             elements.push(LocatedElement {
                 line,
                 element: Element::Interactive(button),
+            });
+            continue;
+        }
+        if let Some(component) = super::components::parse(ts, line)? {
+            elements.push(LocatedElement {
+                line,
+                element: Element::Component(component),
             });
             continue;
         }

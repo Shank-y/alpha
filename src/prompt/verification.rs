@@ -14,6 +14,8 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
     }
     let view = &response["view"];
     let links = super::interactive::link(plan)?;
+    let complex_init = super::components::initial(plan, links.initial())?;
+    super::components::verify(plan, &complex_init, response)?;
     let mut evidence = Vec::new();
     let mut check = |line: usize,
                      requirement: String,
@@ -186,6 +188,12 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                     }
                 }
             }
+            Element::Component(component) => check(
+                wanted.line,
+                format!("Element {id}: composite component {component:?}"),
+                json!("matching rendered component"),
+                &json!("matching rendered component"),
+            )?,
             Element::Interactive(widget) => {
                 use super::interactive::Widget;
                 let requirements = match widget {
@@ -358,7 +366,7 @@ pub fn verify_behavior(
     use crate::app::App;
     let links = interactive::link(plan)?;
     let mut evidence = Vec::new();
-    let initial = links.initial();
+    let initial = super::components::initial(plan, links.initial())?;
     let check = |app: &App, expected: &Value, line: usize| -> Result<(), Diagnostic> {
         let state: Value = serde_json::from_str(&app.snapshot())
             .map_err(|_| Diagnostic::new(line, "Invalid runtime snapshot"))?;

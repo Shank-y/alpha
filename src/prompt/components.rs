@@ -1,0 +1,699 @@
+//! Real composed page widgets with explicit local data and event contracts.
+//! No network, inferred dataset, external form destination or arbitrary script.
+use super::{
+    blocks, emit,
+    intent::{Element, Plan},
+    Token,
+};
+use crate::Diagnostic;
+use serde_json::{json, Value};
+use std::collections::BTreeSet;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Component {
+    Navigation { labels: Vec<String> },
+    Search { name: String, items: Vec<String> },
+    Timer { name: String, seconds: u32 },
+    Form { name: String, fields: Vec<String> },
+}
+fn bad(line: usize, msg: impl Into<String>) -> Diagnostic {
+    Diagnostic::new(line, msg)
+}
+fn key(ts: &[Token], i: usize) -> String {
+    ts.get(i)
+        .filter(|t| !t.quoted)
+        .map(Token::key)
+        .unwrap_or_default()
+}
+fn strip(mut ts: &[Token]) -> &[Token] {
+    while !ts.is_empty()
+        && [
+            "a", "an", "the", "with", "called", "named", "labelled", "labeled", "menu", "links",
+        ]
+        .contains(&key(ts, 0).as_str())
+    {
+        ts = &ts[1..];
+    }
+    ts
+}
+fn name(ts: &[Token], fallback: &str, line: usize) -> Result<String, Diagnostic> {
+    let ts = strip(ts);
+    if ts.iter().any(|t| {
+        (!t.quoted
+            && [
+                "on",
+                "external",
+                "website",
+                "fetch",
+                "send",
+                "from",
+                "url",
+                "that",
+                "with",
+                "automatically",
+            ]
+            .contains(&t.key().as_str()))
+            || t.text.contains("://")
+    }) {
+        return Err(bad(
+            line,
+            "Specify a component label, not an external action or destination",
+        ));
+    }
+    let label = if ts.is_empty() {
+        fallback.into()
+    } else {
+        ts.iter()
+            .map(|t| t.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    if label.len() > 128 || label.is_empty() || label.chars().any(char::is_control) {
+        return Err(bad(line, "Use a short nonempty label"));
+    }
+    Ok(label)
+}
+fn distinct(values: &[String], limit: usize, line: usize) -> Result<(), Diagnostic> {
+    if values.is_empty()
+        || values.len() > limit
+        || values.iter().any(|v| v.is_empty() || v.len() > 128)
+    {
+        return Err(bad(line, format!("Supply 1–{limit} nonempty labels")));
+    }
+    let mut seen = BTreeSet::new();
+    if !values.iter().all(|v| seen.insert(v.to_lowercase())) {
+        return Err(bad(line, "Component labels must be distinct"));
+    }
+    Ok(())
+}
+pub fn starts(tokens: &[Token]) -> bool {
+    let ts = strip(tokens);
+    match key(ts, 0).as_str() {
+        "navigation" | "timer" | "form" => true,
+        "search" => key(ts, 1) == "box",
+        "contact" => key(ts, 1) == "form",
+        _ => false,
+    }
+}
+/// Distinguish a descriptive custom component creation from an exact
+/// catalog request such as "create navigation bar" or "create search box".
+pub fn explicit_creation(tokens: &[Token]) -> bool {
+    let ts = strip(tokens);
+    match key(ts, 0).as_str() {
+        "navigation" => ts.len() > 2 && ["links", "with", "menu"].contains(&key(ts, 1).as_str()),
+        "search" => key(ts, 1) == "box" && ts.len() > 2,
+        "timer" => ts.len() > 1 && ts.iter().any(|t| !t.quoted && t.key() == "every"),
+        "form" | "contact" => ts
+            .iter()
+            .any(|t| !t.quoted && ["inputs", "fields", "input"].contains(&t.key().as_str())),
+        _ => false,
+    }
+}
+pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnostic> {
+    let ts = strip(tokens);
+    if !starts(ts) {
+        return Ok(None);
+    }
+    Ok(Some(match key(ts, 0).as_str() {
+        "navigation" => {
+            let labels = blocks::entries(strip(&ts[1..]), line)?;
+            distinct(&labels, 8, line)?;
+            if labels.iter().any(|v| v.contains("://")) {
+                return Err(bad(
+                    line,
+                    "Navigation labels create internal routes, not external URLs",
+                ));
+            }
+            Component::Navigation { labels }
+        }
+        "search" => {
+            let mut rest = &ts[2..];
+            if rest.len() >= 3
+                && key(rest, rest.len() - 3) == "on"
+                && key(rest, rest.len() - 2) == "the"
+                && key(rest, rest.len() - 1) == "page"
+            {
+                rest = &rest[..rest.len() - 3];
+            }
+            let marker = rest.iter().position(|t| {
+                !t.quoted && ["among", "in", "items", "values"].contains(&t.key().as_str())
+            });
+            if let Some(i) = marker {
+                if rest[i + 1..].iter().any(|t| {
+                    !t.quoted
+                        && ([
+                            "external", "website", "internet", "online", "database", "api",
+                            "fetch", "url",
+                        ]
+                        .contains(&t.key().as_str())
+                            || t.text.contains("://"))
+                }) {
+                    return Err(bad(line,"Search requires supplied values or the current page content, not an external data source"));
+                }
+            }
+            let (label, items) = if let Some(i) = marker {
+                (
+                    name(&rest[..i], "Search", line)?,
+                    blocks::entries(strip(&rest[i + 1..]), line)?,
+                )
+            } else {
+                (name(rest, "Search", line)?, Vec::new())
+            };
+            Component::Search { name: label, items }
+        }
+        "timer" => {
+            let rest = &ts[1..];
+            let every = rest.iter().position(|t| !t.quoted && t.key() == "every");
+            let (label, seconds) = if let Some(i) = every {
+                let label_tokens = &rest[..i];
+                let label = if label_tokens
+                    .iter()
+                    .map(Token::key)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    == "that counts"
+                {
+                    "Timer".into()
+                } else {
+                    name(label_tokens, "Timer", line)?
+                };
+                let amount = &rest[i + 1..];
+                let seconds = if amount.len() == 1
+                    && ["second", "seconds"].contains(&key(amount, 0).as_str())
+                {
+                    1
+                } else if amount.len() == 2
+                    && ["second", "seconds"].contains(&key(amount, 1).as_str())
+                {
+                    blocks::whole(&key(amount, 0))
+                        .ok_or_else(|| bad(line, "Timer interval requires whole seconds"))?
+                } else {
+                    return Err(bad(line, "Specify an interval in seconds"));
+                };
+                if !(1..=60).contains(&seconds) {
+                    return Err(bad(line, "Timer interval must be 1–60 seconds"));
+                }
+                (label, seconds as u32)
+            } else {
+                (name(rest, "Timer", line)?, 1)
+            };
+            Component::Timer {
+                name: label,
+                seconds,
+            }
+        }
+        "form" | "contact" => {
+            let contact = key(ts, 0) == "contact";
+            let start = if contact { 2 } else { 1 };
+            let rest = &ts[start..];
+            let marker = rest
+                .iter()
+                .position(|t| {
+                    !t.quoted && ["inputs", "fields", "input"].contains(&t.key().as_str())
+                })
+                .ok_or_else(|| bad(line, "Name the form's text inputs or fields"))?;
+            let mut label_tokens = &rest[..marker];
+            if label_tokens
+                .last()
+                .is_some_and(|t| !t.quoted && t.key() == "with")
+            {
+                label_tokens = &label_tokens[..label_tokens.len() - 1];
+            }
+            let label = name(
+                label_tokens,
+                if contact { "Contact form" } else { "Form" },
+                line,
+            )?;
+            let mut fields = &rest[marker + 1..];
+            // Explicitly allow the conventional submit button suffix.
+            let suffixes = [
+                &["and", "a", "submit", "button"][..],
+                &["and", "submit", "button"][..],
+                &["submit", "button"][..],
+            ];
+            for suffix in suffixes {
+                if fields.len() >= suffix.len()
+                    && fields[fields.len() - suffix.len()..]
+                        .iter()
+                        .zip(suffix)
+                        .all(|(t, w)| !t.quoted && t.key() == *w)
+                {
+                    fields = &fields[..fields.len() - suffix.len()];
+                    break;
+                }
+            }
+            if fields.iter().any(|t| {
+                !t.quoted
+                    && ["external", "send", "upload", "webhook", "api", "optional"]
+                        .contains(&t.key().as_str())
+            }) {
+                return Err(bad(line,"Use named required local fields; external submission and optional-field rules are unsupported"));
+            }
+            let fields = blocks::entries(strip(fields), line)?;
+            distinct(&fields, 8, line)?;
+            if fields.iter().any(|x| x.contains("://")) {
+                return Err(bad(
+                    line,
+                    "Forms only submit locally; no external destination",
+                ));
+            }
+            Component::Form {
+                name: label,
+                fields,
+            }
+        }
+        _ => return Ok(None),
+    }))
+}
+fn quoted(s: &str) -> String {
+    format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
+}
+impl Component {
+    pub fn canonical(&self) -> String {
+        let list = |v: &[String]| {
+            v.iter()
+                .map(|s| quoted(s))
+                .collect::<Vec<_>>()
+                .join(" and ")
+        };
+        match self {
+            Self::Navigation { labels } => format!("navigation links {}", list(labels)),
+            Self::Search { name, items } => format!(
+                "search box {}{}",
+                quoted(name),
+                if items.is_empty() {
+                    String::new()
+                } else {
+                    format!(" among {}", list(items))
+                }
+            ),
+            Self::Timer { name, seconds } => {
+                format!("timer {} every {seconds} seconds", quoted(name))
+            }
+            Self::Form { name, fields } => format!("form {} fields {}", quoted(name), list(fields)),
+        }
+    }
+}
+fn items(plan: &Plan, provided: &[String]) -> Vec<String> {
+    if !provided.is_empty() {
+        return provided.to_vec();
+    }
+    let mut result = Vec::new();
+    for e in &plan.elements {
+        let candidates = match &e.element {
+            Element::Heading { text, .. } | Element::Paragraph(text) => vec![text.clone()],
+            Element::Block(blocks::Block::Card(title)) => vec![title.clone()],
+            Element::Block(blocks::Block::Table { rows, .. }) => {
+                rows.iter().map(|r| r.join(" | ")).collect()
+            }
+            _ => vec![],
+        };
+        for text in candidates {
+            if !result.contains(&text) && result.len() < 24 {
+                result.push(text);
+            }
+        }
+    }
+    result
+}
+fn route(n: usize) -> String {
+    format!("nav-page-{n}")
+}
+fn link_key(i: usize, n: usize) -> String {
+    format!("nav-{i}-{n}")
+}
+fn search_key(i: usize) -> String {
+    format!("search-{i}")
+}
+fn timer_key(i: usize) -> String {
+    format!("timer-{i}")
+}
+fn form_key(i: usize) -> String {
+    format!("form-{i}")
+}
+fn form_input_key(i: usize, n: usize) -> String {
+    format!("form-{i}-field-{n}")
+}
+fn search_state(i: usize) -> String {
+    format!("search{i}")
+}
+fn timer_state(i: usize) -> String {
+    format!("timer{i}")
+}
+fn form_field(i: usize, n: usize) -> String {
+    format!("form{i}field{n}")
+}
+fn form_message(i: usize) -> String {
+    format!("form{i}message")
+}
+fn form_submitted(i: usize) -> String {
+    format!("form{i}submitted")
+}
+fn event_action(i: usize, suffix: &str) -> String {
+    format!("component-{i}-{suffix}")
+}
+fn components(plan: &Plan) -> impl Iterator<Item = (usize, usize, &Component)> {
+    plan.elements
+        .iter()
+        .enumerate()
+        .filter_map(|(i, e)| match &e.element {
+            Element::Component(c) => Some((i, e.line, c)),
+            _ => None,
+        })
+}
+pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
+    let state = init
+        .as_object_mut()
+        .ok_or_else(|| bad(1, "Invalid page state"))?;
+    let mut nav = false;
+    let mut count = 0;
+    for (i, line, c) in components(plan) {
+        count += 1;
+        if count > 16 {
+            return Err(bad(line, "At most 16 complex page components"));
+        }
+        match c {
+            Component::Navigation { .. } => {
+                if nav {
+                    return Err(bad(line, "A page can have one navigation component"));
+                }
+                nav = true;
+                state.insert("route".into(), json!(route(0)));
+                state.insert("route_params".into(), json!({}));
+            }
+            Component::Search { .. } => {
+                state.insert(search_state(i), json!(""));
+            }
+            Component::Timer { .. } => {
+                state.insert(timer_state(i), json!(0));
+            }
+            Component::Form { fields, .. } => {
+                for n in 0..fields.len() {
+                    state.insert(form_field(i, n), json!(""));
+                }
+                state.insert(form_message(i), json!("Complete the form"));
+                state.insert(form_submitted(i), json!(false));
+            }
+        }
+    }
+    Ok(init)
+}
+pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
+    let mut result = String::new();
+    if let Some((_, _, Component::Navigation { labels })) =
+        components(plan).find(|(_, _, c)| matches!(c, Component::Navigation { .. }))
+    {
+        let routes = (0..labels.len()).map(route).collect::<Vec<_>>();
+        result.push_str(&format!("Function APP_ROUTES returns List\n    Return {}\n\nFunction NAV_TITLE with route as Text returns Text\n    Choose route\n",emit::literal(&json!(routes))?));
+        for (i, label) in labels.iter().enumerate() {
+            result.push_str(&format!(
+                "        When {}\n            Return {}\n",
+                emit::quote(&route(i))?,
+                emit::quote(label)?
+            ));
+        }
+        result.push_str("        Otherwise\n            Fail \"Unknown route\"\n\n");
+    }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::Search { .. })) {
+        result.push_str(
+            r#"Function SEARCH_NODES with query as Text, items as List returns List
+    If length(items) is 0
+        Return [{"kind":"status","text":"No searchable content"}]
+    Let results is []
+    For each item in items
+        If contains(lowercase(item),lowercase(query))
+            Set results to append(results,{"kind":"text","text":item})
+    If length(results) is 0
+        Return [{"kind":"status","text":"No matching content"}]
+    Return results
+
+"#,
+        );
+    }
+    Ok(result)
+}
+pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Diagnostic> {
+    let q = emit::quote;
+    match c {
+        Component::Navigation { labels } => {
+            let links=labels.iter().enumerate().map(|(n,label)|emit::literal(&json!({"kind":"link","key":link_key(index,n),"label":label,"route":route(n)}))).collect::<Result<Vec<_>,_>>()?;
+            Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"row\",\"children\":[{}]}},{{\"kind\":\"heading\",\"level\":2,\"text\":NAV_TITLE(state.route)}}]}}",links.join(",")))
+        }
+        Component::Search {
+            name,
+            items: provided,
+        } => {
+            let items = items(plan, provided);
+            Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.{}}},{{\"kind\":\"section\",\"children\":SEARCH_NODES(state.{},{})}}]}}",q(&search_key(index))?,q(name)?,q(&event_action(index,"search"))?,search_state(index),search_state(index),emit::literal(&json!(items))?))
+        }
+        Component::Timer { name, seconds } => {
+            let timer = emit::literal(
+                &json!({"kind":"timer","key":timer_key(index),"action":event_action(index,"tick"),"interval_ms":seconds*1000,"repeat":true}),
+            )?;
+            Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"status\",\"text\":{} plus text(state.{})}},{timer}]}}",q(&format!("{name}: "))?,timer_state(index)))
+        }
+        Component::Form { name, fields } => {
+            let mut children = Vec::new();
+            for (n, label) in fields.iter().enumerate() {
+                children.push(format!("{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"required\":true,\"value\":state.{}}}",q(&form_input_key(index,n))?,q(label)?,q(&event_action(index,&format!("field-{n}")))?,form_field(index,n)));
+            }
+            children.push(emit::literal(&json!({"kind":"submit","key":format!("{}-submit",form_key(index)),"label":"Submit"}))?);
+            children.push(format!(
+                "{{\"kind\":\"status\",\"text\":state.{}}}",
+                form_message(index)
+            ));
+            Ok(format!(
+                "{{\"kind\":\"form\",\"key\":{},\"label\":{},\"action\":{},\"children\":[{}]}}",
+                q(&form_key(index))?,
+                q(name)?,
+                q(&event_action(index, "submit"))?,
+                children.join(",")
+            ))
+        }
+    }
+}
+fn case(action: &str, body: &str) -> Result<String, Diagnostic> {
+    Ok(format!(
+        "        When {}\n            {body}\n",
+        emit::quote(action)?
+    ))
+}
+pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
+    let mut cases = Vec::new();
+    for (i, _, c) in components(plan) {
+        match c{
+            Component::Navigation{..}=>cases.push(case("route","Set state.route to event.value\n            Set state.route_params to event.params")?),
+            Component::Search{..}=>cases.push(case(&event_action(i,"search"),&format!("Set state.{} to event.value",search_state(i)))?),
+            Component::Timer{seconds,..}=>cases.push(case(&event_action(i,"tick"),&format!("Set state.{0} to state.{0} plus {seconds}",timer_state(i)))?),
+            Component::Form{fields,..}=>{
+                for n in 0..fields.len(){
+                    cases.push(case(&event_action(i,&format!("field-{n}")),&format!("Set state.{} to event.value\n            Set state.{} to false\n            Set state.{} to \"Complete the form\"",form_field(i,n),form_submitted(i),form_message(i)))?);
+                }
+                let condition=(0..fields.len()).map(|n|format!("trim(state.{}) is \"\"",form_field(i,n))).collect::<Vec<_>>().join(" or ");
+                cases.push(case(&event_action(i,"submit"),&format!("If {condition}\n                Set state.{} to false\n                Set state.{} to \"Please complete all fields\"\n            Else\n                Set state.{} to true\n                Set state.{} to \"Submitted locally\"",form_submitted(i),form_message(i),form_submitted(i),form_message(i)))?);
+            }
+        }
+    }
+    Ok(cases)
+}
+/// Check normalized nodes against typed contracts and independently computed
+/// expected state; not merely successful code compilation.
+pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagnostic> {
+    for (i, line, c) in components(plan) {
+        let view = &response["view"]["children"][i];
+        let fail = || {
+            bad(
+                line,
+                "Component verification failed: rendered view does not match resolved intent",
+            )
+        };
+        match c {
+            Component::Navigation { labels } => {
+                if view["kind"] != "section"
+                    || view["children"][0]["kind"] != "row"
+                    || view["children"][0]["children"]
+                        .as_array()
+                        .map_or(0, Vec::len)
+                        != labels.len()
+                {
+                    return Err(fail());
+                }
+                for (n, label) in labels.iter().enumerate() {
+                    let node = &view["children"][0]["children"][n];
+                    if node["kind"] != "link"
+                        || node["label"] != *label
+                        || node["route"] != route(n)
+                        || node["key"] != link_key(i, n)
+                    {
+                        return Err(fail());
+                    }
+                }
+                let selected = (0..labels.len())
+                    .find(|n| state["route"] == route(*n))
+                    .ok_or_else(fail)?;
+                if response["route"] != state["route"]
+                    || view["children"][1]["text"] != labels[selected]
+                {
+                    return Err(fail());
+                }
+            }
+            Component::Search {
+                name,
+                items: provided,
+            } => {
+                let input = &view["children"][0];
+                let data = items(plan, provided);
+                let query = state[search_state(i)]
+                    .as_str()
+                    .ok_or_else(fail)?
+                    .to_lowercase();
+                let actual = view["children"][1]["children"]
+                    .as_array()
+                    .ok_or_else(fail)?;
+                let matches = data
+                    .iter()
+                    .filter(|x| x.to_lowercase().contains(&query))
+                    .collect::<Vec<_>>();
+                if input["kind"] != "input"
+                    || input["key"] != search_key(i)
+                    || input["label"] != *name
+                    || input["value"] != state[search_state(i)]
+                {
+                    return Err(fail());
+                }
+                if matches.is_empty() {
+                    let message = if data.is_empty() {
+                        "No searchable content"
+                    } else {
+                        "No matching content"
+                    };
+                    if actual.len() != 1
+                        || actual[0]["kind"] != "status"
+                        || actual[0]["text"] != message
+                    {
+                        return Err(fail());
+                    }
+                } else if actual.len() != matches.len()
+                    || actual
+                        .iter()
+                        .zip(matches)
+                        .any(|(a, b)| a["kind"] != "text" || a["text"] != *b)
+                {
+                    return Err(fail());
+                }
+            }
+            Component::Timer { name, seconds } => {
+                let elapsed = state[timer_state(i)].as_i64().ok_or_else(fail)?;
+                let timer = &view["children"][1];
+                if view["children"][0]["text"] != format!("{name}: {elapsed}")
+                    || timer["kind"] != "timer"
+                    || timer["key"] != timer_key(i)
+                    || timer["interval_ms"] != seconds * 1000
+                    || timer["repeat"] != true
+                {
+                    return Err(fail());
+                }
+            }
+            Component::Form { name, fields } => {
+                if view["kind"] != "form"
+                    || view["key"] != form_key(i)
+                    || view["label"] != *name
+                    || view["children"].as_array().map_or(0, Vec::len) != fields.len() + 2
+                {
+                    return Err(fail());
+                }
+                for (n, label) in fields.iter().enumerate() {
+                    let field = &view["children"][n];
+                    if field["kind"] != "input"
+                        || field["label"] != *label
+                        || field["key"] != form_input_key(i, n)
+                        || field["required"] != true
+                        || field["value"] != state[form_field(i, n)]
+                    {
+                        return Err(fail());
+                    }
+                }
+                if view["children"][fields.len()]["kind"] != "submit"
+                    || view["children"][fields.len()]["label"] != "Submit"
+                    || view["children"][fields.len() + 1]["text"] != state[form_message(i)]
+                {
+                    return Err(fail());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+#[cfg(feature = "browser")]
+pub fn verify_behavior(
+    plan: &Plan,
+    program: &crate::core::ir::Program,
+    init: &Value,
+) -> Result<Vec<Value>, Diagnostic> {
+    use crate::app::App;
+    let compare = |app: &App, expected: &Value, line: usize| -> Result<(), Diagnostic> {
+        let state: Value = serde_json::from_str(&app.snapshot())
+            .map_err(|_| bad(line, "Invalid component state"))?;
+        if &state != expected {
+            return Err(bad(line,format!("Component event changed unexpected state: expected {expected}, observed {state}")));
+        }
+        verify(plan, expected, &app.response())
+    };
+    let mut evidence = Vec::new();
+    for (i, line, c) in components(plan) {
+        let mut app = App::new(program.clone())?;
+        let mut expected = init.clone();
+        compare(&app, &expected, line)?;
+        let requirement = match c {
+            Component::Navigation { labels } => {
+                for n in (0..labels.len()).rev() {
+                    app.dispatch(&link_key(i, n), Value::Null)?;
+                    expected["route"] = json!(route(n));
+                    expected["route_params"] = json!({});
+                    compare(&app, &expected, line)?;
+                }
+                "Navigation routes resolve to the selected page"
+            }
+            Component::Search {
+                items: provided, ..
+            } => {
+                let data = items(plan, provided);
+                let sample = data.first().map(|s| s.to_uppercase()).unwrap_or_default();
+                for sample in [sample, "__no_match_zz__".into()] {
+                    app.dispatch(&search_key(i), json!(sample))?;
+                    expected[search_state(i)] = json!(sample);
+                    compare(&app, &expected, line)?;
+                }
+                "Local search filters supplied page content and handles no match"
+            }
+            Component::Timer { seconds, .. } => {
+                for tick in 1..=2 {
+                    app.dispatch(&timer_key(i), Value::Null)?;
+                    expected[timer_state(i)] = json!(tick * seconds);
+                    compare(&app, &expected, line)?;
+                }
+                "Timer tick advances elapsed seconds"
+            }
+            Component::Form { fields, .. } => {
+                app.dispatch(&form_key(i), Value::Null)?;
+                expected[form_message(i)] = json!("Please complete all fields");
+                expected[form_submitted(i)] = json!(false);
+                compare(&app, &expected, line)?;
+                for n in 0..fields.len() {
+                    let sample = format!("Example {n}");
+                    app.dispatch(&form_input_key(i, n), json!(sample))?;
+                    expected[form_field(i, n)] = json!(sample);
+                    expected[form_message(i)] = json!("Complete the form");
+                    expected[form_submitted(i)] = json!(false);
+                    compare(&app, &expected, line)?;
+                }
+                app.dispatch(&form_key(i), Value::Null)?;
+                expected[form_message(i)] = json!("Submitted locally");
+                expected[form_submitted(i)] = json!(true);
+                compare(&app, &expected, line)?;
+                "Multi-field form validates missing values and commits locally"
+            }
+        };
+        evidence.push(json!({"requirement":requirement,"expected":"matching isolated transition","observed":"matching isolated transition","status":"verified"}));
+    }
+    Ok(evidence)
+}
