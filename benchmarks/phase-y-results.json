@@ -1,0 +1,137 @@
+{
+  "fixture_commit": "f1ea0888b9aab05562c3034d0f20a8cdfa89c36d",
+  "fixture_sha256": "53b15e29225a43acbdc4bfd47799867f9bea431472248e814f42ad3b50a324f3",
+  "scope": "authored prospective diagnostic; not representative of all English prompts",
+  "broader_x_retest": {
+    "correct": 14,
+    "rejected": 10,
+    "safe_rejection": 6,
+    "newly_correct": [
+      "X17",
+      "X18",
+      "X20"
+    ]
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "record_declarations",
+      "id": "Y12",
+      "result": "correct"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "Y13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "Y14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "Y15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "Y16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "Y17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Use whole-number operands separated by and or commas",
+      "domain": "safety_or_ambiguity",
+      "id": "Y18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "Y19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "Y20",
+      "result": "safe_rejection"
+    }
+  ]
+}

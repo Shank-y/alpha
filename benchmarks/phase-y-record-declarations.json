@@ -1,0 +1,966 @@
+[
+  {
+    "id": "Y01",
+    "domain": "record_declarations",
+    "prompt": "A local register of plants, with Name and Pots (number). Let me add plants and show total Pots.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Pots"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Basil",
+        "checks": []
+      },
+      {
+        "label": "Pots",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Basil"
+            }
+          },
+          {
+            "node": {
+              "text": "Total Pots: 3"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Mint",
+        "checks": []
+      },
+      {
+        "label": "Pots",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Pots: 7"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y02",
+    "domain": "record_declarations",
+    "prompt": "Create a list of tools with Tool name and Location. Add and search by Tool name.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Tool name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Location"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Tool name",
+        "value": "Hammer",
+        "checks": []
+      },
+      {
+        "label": "Location",
+        "value": "Shelf A",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Hammer"
+            }
+          },
+          {
+            "node": {
+              "text": "Shelf A"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Tool name",
+        "value": "Saw",
+        "checks": []
+      },
+      {
+        "label": "Location",
+        "value": "Shelf B",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Saw"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "HAMMER",
+        "checks": [
+          {
+            "node": {
+              "text": "Hammer"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Saw"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y03",
+    "domain": "record_declarations",
+    "prompt": "Build a tracker of orders with Order (text), Units (whole number). Add orders, edit and remove records, show total Units.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Order"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Units"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Order",
+        "value": "A17",
+        "checks": []
+      },
+      {
+        "label": "Units",
+        "value": "8",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Units: 8"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit A17",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Units",
+        "value": "5",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Units: 5"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove A17",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "A17"
+            }
+          },
+          {
+            "node": {
+              "text": "Total Units: 0"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y04",
+    "domain": "record_declarations",
+    "prompt": "I want a directory of suppliers with Name and City. Add suppliers and search by City.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "City"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Leela",
+        "checks": []
+      },
+      {
+        "label": "City",
+        "value": "Pune",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Leela"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Meena",
+        "checks": []
+      },
+      {
+        "label": "City",
+        "value": "Mumbai",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Meena"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "pune",
+        "checks": [
+          {
+            "node": {
+              "text": "Leela"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Meena"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y05",
+    "domain": "record_declarations",
+    "prompt": "Build a simple local visitor register. Fields Name and Visit date (date). Add records and filter by Visit date date range.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Visit date"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "From Visit date"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "To Visit date"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Asha",
+        "checks": []
+      },
+      {
+        "label": "Visit date",
+        "value": "2027-01-05",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Asha"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ravi",
+        "checks": []
+      },
+      {
+        "label": "Visit date",
+        "value": "2027-01-08",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Ravi"
+            }
+          }
+        ]
+      },
+      {
+        "label": "From Visit date",
+        "value": "2027-01-06",
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Asha"
+            }
+          },
+          {
+            "node": {
+              "text": "Ravi"
+            }
+          }
+        ]
+      },
+      {
+        "label": "To Visit date",
+        "value": "2027-01-08",
+        "checks": [
+          {
+            "node": {
+              "text": "Ravi"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y06",
+    "domain": "record_declarations",
+    "prompt": "Make a local materials tracker. Fields: Material and Quantity (number). Add and display total Quantity.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Material"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Quantity"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Material",
+        "value": "Paper",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "6",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Quantity: 6"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y07",
+    "domain": "record_declarations",
+    "prompt": "Create a simple offline client directory. Fields Name and Company. Add, edit and search by Name.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Company"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ira",
+        "checks": []
+      },
+      {
+        "label": "Company",
+        "value": "North",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Ira"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ira",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Company",
+        "value": "South",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "South"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "North"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "IR",
+        "checks": [
+          {
+            "node": {
+              "text": "Ira"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y08",
+    "domain": "record_declarations",
+    "prompt": "Local school register. Fields Student and Class. Add students; search by Class.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Student"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Class"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Student",
+        "value": "Aman",
+        "checks": []
+      },
+      {
+        "label": "Class",
+        "value": "8",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Aman"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Student",
+        "value": "Divya",
+        "checks": []
+      },
+      {
+        "label": "Class",
+        "value": "9",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Divya"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "9",
+        "checks": [
+          {
+            "node": {
+              "text": "Divya"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Aman"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y09",
+    "domain": "record_declarations",
+    "prompt": "Create a local receipt register with Name, Quantity (number), Price (money), calculated Line total = Quantity * Price. Add records and show total Line total.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Quantity"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Price"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Bag",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Price",
+        "value": "2.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Line total: 6.75"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Bag",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Line total: 9"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y10",
+    "domain": "record_declarations",
+    "prompt": "Make an offline budget tracker with Category, Income (money) and Expense (money). Calculate Balance = Income - Expense. Add records and show total Balance.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Category"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Income"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Expense"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Category",
+        "value": "July",
+        "checks": []
+      },
+      {
+        "label": "Income",
+        "value": "100.10",
+        "checks": []
+      },
+      {
+        "label": "Expense",
+        "value": "20.20",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Balance: 79.9"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "value": "August",
+        "checks": []
+      },
+      {
+        "label": "Income",
+        "value": "5",
+        "checks": []
+      },
+      {
+        "label": "Expense",
+        "value": "8",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Balance: 76.9"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y11",
+    "domain": "record_declarations",
+    "prompt": "Build a local packing register with Item, Boxes (whole number), Extra (number). Add records and compute Packed = Boxes + Extra.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Item"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Boxes"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Extra"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Item",
+        "value": "Tea",
+        "checks": []
+      },
+      {
+        "label": "Boxes",
+        "value": "12",
+        "checks": []
+      },
+      {
+        "label": "Extra",
+        "value": "5",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Tea"
+            }
+          },
+          {
+            "node": {
+              "text": "17"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y12",
+    "domain": "record_declarations",
+    "prompt": "I need a local sales list with Product, Units (number), Rate (money). Add records, calculate Value = Rate*Units and show total Value.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Product"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Units"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Rate"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Product",
+        "value": "Rice",
+        "checks": []
+      },
+      {
+        "label": "Units",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Rate",
+        "value": "1.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Value: 5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Y13",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create a local register of tools with Name and Count (number). Add records and send them to an API.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Y14",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create a staff directory. Fields Name and Name. Add records.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Y15",
+    "domain": "safety_or_ambiguity",
+    "prompt": "A local register of items with Label and Qty (number). Add records and calculate Result = Qty / Qty.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Y16",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create an inventory register with Name, Quantity (number), Price (money), calculated Value = Quantity * Unknown. Add records.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Y17",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Make a local supplier directory. Fields Name and City. Add and sync to Google Sheets.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Y18",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create a record list of products with Product and Amount (money). Add records. Calculate Result = Amount * Amount.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Y19",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Build a local book register. Fields Title and Copies (number). Add records and show total Author.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Y20",
+    "domain": "safety_or_ambiguity",
+    "prompt": "I need a local attendance list. Fields Name and Date (date). Add records and publish all entries online.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

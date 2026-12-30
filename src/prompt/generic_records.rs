@@ -30,9 +30,9 @@ pub enum Op {
 impl Op {
     fn parse(s: &str) -> Option<Self> {
         Some(match s {
-            "plus" => Self::Plus,
-            "minus" => Self::Minus,
-            "times" => Self::Times,
+            "plus" | "+" => Self::Plus,
+            "minus" | "-" => Self::Minus,
+            "times" | "*" => Self::Times,
             _ => return None,
         })
     }
@@ -379,34 +379,64 @@ fn header(ts: &[Token]) -> Option<(String, usize)> {
     let mut p = match ks.first()?.as_str() {
         "create" | "make" | "build" => 1,
         "i" if matches!(ks.get(1)?.as_str(), "need" | "want") => 2,
+        // Bare declarations must explicitly identify the local collection.
+        "a" | "an" | "local" | "offline" => 0,
         _ => return None,
     };
+    let bare = p == 0;
     if matches!(ks.get(p)?.as_str(), "a" | "an" | "the") {
         p += 1
     }
-    if matches!(ks.get(p)?.as_str(), "local" | "offline" | "simple") {
-        p += 1
+    let mut local = false;
+    for _ in 0..2 {
+        match ks.get(p).map(String::as_str) {
+            Some("local" | "offline") if !local => {
+                local = true;
+                p += 1;
+            }
+            Some("simple") => p += 1,
+            _ => break,
+        }
     }
-    let w = (p + 1..ks.len()).find(|n| ks[*n] == "with")?;
-    if !matches!(
-        ks[w - 1].as_str(),
-        "tracker" | "register" | "directory" | "list"
-    ) {
+    if bare && !local {
         return None;
     }
-    if ts[..=w].iter().any(|t| t.quoted) {
+    let collection = |s: &str| ["tracker", "register", "directory", "list"].contains(&s);
+    let marker = (p + 2..ks.len()).find(|n| matches!(ks[*n].as_str(), "with" | "fields"))?;
+    if ts[..=marker].iter().any(|t| t.quoted) {
         return None;
     }
-    let title = ts[p..w]
-        .iter()
-        .map(|t| t.text.as_str())
-        .collect::<Vec<_>>()
-        .join(" ");
-    // A collection name needs an actual subject, not just 'register'.
-    if w - p < 2 || !label_ok(&title, 80) {
+    // Only punctuation immediately before the explicit field marker is
+    // structural. Internal punctuation cannot turn a separate request into
+    // a supposedly literal collection title.
+    let name = |i: usize| {
+        if i + 1 == marker {
+            ts[i].text.trim_end_matches([',', '.']).to_owned()
+        } else {
+            ts[i].text.clone()
+        }
+    };
+    let title = if collection(&ks[marker - 1]) {
+        // "staff directory. Fields Name..." and the existing "staff directory with..."
+        (p..marker).map(name).collect::<Vec<_>>().join(" ")
+    } else if collection(&ks[p]) && ks.get(p + 1).is_some_and(|s| s == "of") && marker > p + 2 {
+        // "directory of suppliers with..." is the same named collection.
+        let subject = (p + 2..marker).map(name).collect::<Vec<_>>().join(" ");
+        format!("{subject} {}", name(p))
+    } else {
+        return None;
+    };
+    if title.split_whitespace().count() < 2 || !label_ok(&title, 80) {
         return None;
     }
-    Some((title, w + 1))
+    Some((
+        title,
+        if ks[marker] == "fields" {
+            marker
+        } else {
+            marker + 1
+        },
+    ))
 }
 pub fn recognizes(ts: &[Token]) -> bool {
     header(ts).is_some()
@@ -480,7 +510,7 @@ fn parse_field(s: &str) -> Option<Field> {
             "optional text" => Kind::OptionalText,
             "optional email" => Kind::OptionalEmail,
             "optional date" => Kind::OptionalDate,
-            "whole number" | "integer" => Kind::Whole,
+            "whole number" | "integer" | "number" => Kind::Whole,
             "money" => Kind::Money,
             _ if lower.starts_with("choices ") => {
                 let opts = regex::Regex::new(r"(?i)\s+(?:or|and)\s+")
@@ -511,6 +541,7 @@ fn parse_field(s: &str) -> Option<Field> {
             "unique",
             "exactly",
             "calculate",
+            "calculated",
             "show",
             "search",
             "allow",
@@ -594,6 +625,7 @@ pub fn parse(c: &Clause) -> Option<Clause> {
                     "show",
                     "display",
                     "calculate",
+                    "calculated",
                     "compute",
                     "derive",
                 ]
@@ -649,7 +681,28 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         filter: None,
         range: None,
     };
-    let raw_words = c.tokens[tail_idx..]
+    // Split symbolic formula delimiters without changing a quoted label,
+    // ordinary hyphenated name, or any other token. This remains exactly
+    // two declared fields and one of the supported binary operations.
+    let tail = c.tokens[tail_idx..]
+        .iter()
+        .flat_map(|t| {
+            if t.quoted {
+                return vec![t.clone()];
+            }
+            t.text
+                .replace('=', " = ")
+                .replace('+', " + ")
+                .replace('*', " * ")
+                .split_whitespace()
+                .map(|text| Token {
+                    text: text.to_owned(),
+                    quoted: false,
+                })
+                .collect()
+        })
+        .collect::<Vec<_>>();
+    let raw_words = tail
         .iter()
         .filter(|t| !t.key().is_empty())
         .map(|t| {
@@ -660,7 +713,7 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             }
         })
         .collect::<Vec<_>>();
-    let mut words = c.tokens[tail_idx..]
+    let mut words = tail
         .iter()
         .map(|t| {
             if t.quoted {
@@ -678,6 +731,13 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         .map(|w| w.to_ascii_lowercase())
         .collect();
     let subject = subject.get(subject.len().checked_sub(2)?)?;
+    let first_label = spec.fields.first()?.label.to_ascii_lowercase();
+    let names_object = |w: &str, name: &str| {
+        !name.contains(' ')
+            && (w == name
+                || w == format!("{name}s")
+                || (name.ends_with('y') && w == format!("{}ies", &name[..name.len() - 1])))
+    };
     while !words.is_empty() {
         if matches!(words[0].as_str(), "and" | "then" | "allow") {
             words.remove(0);
@@ -698,10 +758,8 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             words.remove(0);
             if words.first().is_some_and(|w| {
                 ["record", "records", "row", "rows", "entry", "entries"].contains(&w.as_str())
-                    || w == subject
-                    || w == &format!("{subject}s")
-                    || (subject.ends_with('y')
-                        && w == &format!("{}ies", &subject[..subject.len() - 1]))
+                    || names_object(w, subject)
+                    || names_object(w, &first_label)
             }) {
                 words.remove(0);
             }
@@ -720,16 +778,41 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             }
             continue;
         }
-        if matches!(words[0].as_str(), "calculate" | "compute" | "derive")
-            && !words
+        let explicit_formula = words[1..]
+            .iter()
+            .take_while(|w| {
+                ![
+                    "and",
+                    "then",
+                    "add",
+                    "edit",
+                    "remove",
+                    "delete",
+                    "search",
+                    "show",
+                    "display",
+                    "calculate",
+                    "compute",
+                    "derive",
+                    "calculated",
+                ]
+                .contains(&w.as_str())
+            })
+            .any(|w| w == "=");
+        if matches!(
+            words[0].as_str(),
+            "calculate" | "calculated" | "compute" | "derive"
+        ) && (explicit_formula
+            || words[0] == "calculated"
+            || !words
                 .get(1)
-                .is_some_and(|w| w == "total" || w == "the" || w == "count")
+                .is_some_and(|w| w == "total" || w == "the" || w == "count"))
         {
             if spec.derived.is_some() {
                 return None;
             }
             words.remove(0);
-            let delimiter = words.iter().position(|w| w == "as")?;
+            let delimiter = words.iter().position(|w| w == "as" || w == "=")?;
             if delimiter == 0 {
                 return None;
             }

@@ -1658,7 +1658,15 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                 return Err(bad(c.line, "Record request has unsupported or incomplete fields, operations, or status choices"));
             }
         }
-        if super::generic_records::recognizes(ts) {
+        let explicit_fields_follow = pending.peek().is_some_and(|next| {
+            if k(&next.tokens, 0) != "fields" {
+                return false;
+            }
+            let mut combined = c.clone();
+            combined.tokens.extend(next.tokens.clone());
+            super::generic_records::recognizes(&combined.tokens)
+        });
+        if super::generic_records::recognizes(ts) || explicit_fields_follow {
             let mut combined = c.clone();
             let mut best = super::generic_records::parse(&combined).map(|r| (0, r));
             for (offset, next) in pending.clone().take(6).enumerate() {

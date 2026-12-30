@@ -583,6 +583,23 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByText("36",{exact:true}).waitFor({timeout:25000});
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    // Ordinary record declaration plus exact symbolic calculated column.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local invoice register with Item, Qty (number), Price (money), calculated Total = Qty*Price. Add records and show total Total.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"invoice register",exact:true}).waitFor({timeout:25000});
+    await frame.getByLabel("Item",{exact:true}).fill("Tea");
+    await frame.getByLabel("Qty",{exact:true}).fill("3");
+    await frame.getByLabel("Price",{exact:true}).fill("2.25");
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByText("Total Total: 6.75",{exact:true}).waitFor({timeout:25000});
+    await frame.getByRole("button",{name:"Edit Tea",exact:true}).click();
+    await frame.getByLabel("Qty",{exact:true}).fill("4");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("Total Total: 9",{exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

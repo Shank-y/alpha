@@ -402,3 +402,44 @@ contrast; the original fixture is unchanged. A separate regression verifies
 a valid navy/white color combination. This is not a population estimate or
 a claim of general English understanding. Generic app phrasing, named
 sections in prose, and further local interaction patterns remain gaps.
+
+### Y — everyday record declarations and exact symbolic formulas
+
+Custom local record collections can now be described as a subject-first
+collection ("staff directory") or collection-first ("register of plants"),
+and the fields can follow a sentence or a separate explicit `Fields`
+clause. A bare declaration must explicitly be local or offline. For example:
+
+```text
+Build a simple local staff directory.
+Fields Name and Department.
+Add and search by Name.
+```
+
+A typed local invoice register may specify one calculated field with a
+symbolic formula:
+
+```text
+Create a local invoice register with Customer, Quantity (number),
+Price (money), calculated Total = Quantity * Price.
+Add records and show total Total.
+```
+
+The bounded record grammar accepts `number` as an alias for a nonnegative
+whole number (0–999,999), not arbitrary decimal precision. Use `money` for
+exact two-decimal currency values. The derived-field grammar still supports
+only two declared numeric fields, one `+`, `-` or `*` operation, and the
+existing type rules. Division, arbitrary code, unsupported or unknown
+fields, duplicate definitions, and external requests are rejected. Literal
+labels are not evaluated. Rows, calculations, sorting/filtering and edits
+still operate only in the checked local app; no persistence or networking
+is implied.
+
+The frozen [Y fixture](../benchmarks/phase-y-record-declarations.json) has
+12 positive and eight negative cases. The [X baseline](../benchmarks/phase-y-baseline.json)
+rejected all 12 intended outcomes and safely rejected all eight negatives.
+[Y results](../benchmarks/phase-y-results.json) show 12 exact correct outcomes
+and eight safe rejections, with real local record events. The unchanged
+broader X diagnostic now succeeds on 14 of 24 intended outcomes (up from
+11); all six designated safety negatives still reject. This is authored
+coverage, not a claim about arbitrary English.
