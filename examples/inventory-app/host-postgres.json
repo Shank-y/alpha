@@ -1,0 +1,77 @@
+{
+  "postgres_pools": [
+    {
+      "alias": "warehouse",
+      "url_env": "ALPHA_STOCKROOM_DATABASE_URL",
+      "max_connections": 4
+    }
+  ],
+  "postgres": [
+    {
+      "alias": "products",
+      "pool": "warehouse",
+      "mode": "query",
+      "sql": "SELECT sku,name,qty,reorder FROM stockroom_products ORDER BY sku LIMIT 100"
+    },
+    {
+      "alias": "movements",
+      "pool": "warehouse",
+      "mode": "query",
+      "sql": "SELECT ref,sku,delta,actor,created::text AS created FROM stockroom_movements ORDER BY created DESC,ref DESC LIMIT 20"
+    },
+    {
+      "alias": "summary",
+      "pool": "warehouse",
+      "mode": "query",
+      "sql": "SELECT COUNT(*) AS products,COALESCE(SUM(qty),0)::BIGINT AS units,COALESCE(SUM(CASE WHEN qty<=reorder THEN 1 ELSE 0 END),0) AS low FROM stockroom_products"
+    },
+    {
+      "alias": "add_product",
+      "pool": "warehouse",
+      "mode": "execute",
+      "sql": "INSERT INTO stockroom_products(sku,name,reorder) SELECT $1,$2,$3 WHERE (SELECT COUNT(*) FROM stockroom_products)<100 ON CONFLICT(sku) DO NOTHING"
+    },
+    {
+      "alias": "seed",
+      "pool": "warehouse",
+      "mode": "execute",
+      "sql": "INSERT INTO stockroom_products(sku,name,qty,reorder) VALUES($1,$2,$3,$4) ON CONFLICT(sku) DO NOTHING"
+    },
+    {
+      "alias": "update_product",
+      "pool": "warehouse",
+      "mode": "execute",
+      "sql": "UPDATE stockroom_products SET name=$2,reorder=$3 WHERE sku=$1"
+    },
+    {
+      "alias": "one_product",
+      "pool": "warehouse",
+      "mode": "query",
+      "sql": "SELECT qty FROM stockroom_products WHERE sku=$1"
+    },
+    {
+      "alias": "one_reference",
+      "pool": "warehouse",
+      "mode": "query",
+      "sql": "SELECT ref FROM stockroom_movements WHERE ref=$1"
+    }
+  ],
+  "postgres_transactions": [
+    {
+      "alias": "movement",
+      "pool": "warehouse",
+      "steps": [
+        {
+          "sql": "UPDATE stockroom_products SET qty=qty+$1 WHERE sku=$2 AND qty+$1 BETWEEN 0 AND 1000000",
+          "mode": "execute",
+          "expected_rows": 1
+        },
+        {
+          "sql": "INSERT INTO stockroom_movements(ref,sku,delta,actor) VALUES($1,$2,$3,$4)",
+          "mode": "execute",
+          "expected_rows": 1
+        }
+      ]
+    }
+  ]
+}

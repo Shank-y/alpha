@@ -1,0 +1,28 @@
+# Version 1 of std/flow. Deterministic callbacks declared in the Alpha program.
+#: Apply a checked callback to every list item.
+Function flow_map with items as list, callback as text returns list
+    Let result is []
+    For each item in items
+        Set result to append(result,invoke(callback,[item]))
+    Return result
+#: Keep items whose callback returns true.
+Function flow_filter with items as list, callback as text returns list
+    Let result is []
+    For each item in items
+        If invoke(callback,[item])
+            Set result to append(result,item)
+    Return result
+#: Fold list items left-to-right using a declared callback.
+Function flow_reduce with items as list, initial, callback as text
+    Let result is initial
+    For each item in items
+        Set result to invoke(callback,[result,item])
+    Return result
+#: Process chunks without materializing a second unbounded list.
+Function flow_slice with items as list, start as integer, count as integer returns list
+    Assert start is at least 0 and count is at least 0, "Negative slice"
+    Let result is []
+    For each i in range(start, start plus count)
+        If i is below length(items)
+            Set result to append(result,items[i])
+    Return result

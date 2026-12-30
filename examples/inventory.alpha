@@ -1,0 +1,30 @@
+Program "Inventory ledger"
+
+Function apply_order with inventory, order
+    Let sku is order.sku
+    Let quantity is order.quantity
+    Assert quantity above 0, "Quantity must be positive"
+    Let current is get(inventory, sku) or default 0
+    Choose order.action
+        When "receive"
+            Set inventory[sku] to current plus quantity
+        When "dispatch"
+            Assert current is at least quantity, "Insufficient stock"
+            Set inventory[sku] to current minus quantity
+        Otherwise
+            Fail "Unknown inventory action"
+    Return inventory
+
+Let stock is {"rice": 12, "potato": 20}
+Let orders is [
+    {"action": "receive", "sku": "rice", "quantity": 8},
+    {"action": "dispatch", "sku": "potato", "quantity": 6},
+    {"action": "receive", "sku": "vita", "quantity": 5},
+]
+For each order in orders
+    Set stock to apply_order(stock, order)
+
+For each sku in stock
+    Show sku, stock[sku]
+Show "Total stock:", sum(values(stock))
+Return stock

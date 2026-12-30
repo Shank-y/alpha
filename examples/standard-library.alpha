@@ -1,0 +1,9 @@
+Program "Stock report"
+Import "std/math"
+Import "std/text"
+Import "std/data"
+Let orders is [{"sku": "rice", "qty": 8}, {"sku": "rice", "qty": 3}, {"sku": "potato", "qty": 6}]
+Show data_sum_field(orders, "qty")
+Show data_group_count(orders, "sku")
+Show math_clamp(30, 0, 20)
+Show text_word_count("Alpha standard library")

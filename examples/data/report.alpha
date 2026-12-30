@@ -1,0 +1,19 @@
+Program "Streaming inventory report"
+Let cursor is 0
+Let totals is {}
+While cursor is not nothing
+    Let page is host_csv_page("source",cursor,2)
+    For each row in page.rows
+        Let sku is row.sku
+        Set totals[sku] to (get(totals,sku) or default 0) plus integer(row.qty)
+    Set cursor to page.next
+Let rows is [["SKU","Quantity"]]
+Let labels is []
+Let counts is []
+For each sku in totals
+    Set rows to append(rows,[sku,totals[sku]])
+    Set labels to append(labels,sku)
+    Set counts to append(counts,totals[sku])
+Show host_xlsx_write("report","Inventory",rows)
+Show host_write_text("chart",bar_chart(labels,counts,"Inventory quantities"))
+Show "Total:",sum(counts)

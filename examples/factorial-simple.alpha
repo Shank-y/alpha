@@ -1,0 +1,5 @@
+Program "Factorial"
+Function factorial with n
+    If n below 2 return 1
+    Return product of numbers from 1 to n
+Show factorial(6)

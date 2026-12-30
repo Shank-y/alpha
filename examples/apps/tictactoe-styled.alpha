@@ -1,0 +1,90 @@
+Program "Alpha styled tic-tac-toe"
+
+Function winner with board as List returns Text
+    For each line in [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+        Let a is board[line[0]]
+        If a is not "" and a is board[line[1]] and a is board[line[2]]
+            Return a
+    Return ""
+
+Function finished with board as List returns Boolean
+    If winner(board) is not ""
+        Return true
+    For each cell in board
+        If cell is ""
+            Return false
+    Return true
+
+Function chance with board as List, player as Text returns Integer
+    For each i in range(0,9)
+        If board[i] is ""
+            Let candidate is board
+            Set candidate[i] to player
+            If winner(candidate) is player
+                Return i
+    Return -1
+
+Function bot_move with board as List returns Integer
+    Let i is chance(board,"O")
+    If i is at least 0
+        Return i
+    Set i to chance(board,"X")
+    If i is at least 0
+        Return i
+    For each k in [4,0,2,6,8,1,3,5,7]
+        If board[k] is ""
+            Return k
+    Return -1
+
+Function APP_INIT returns Map
+    Return {"board":["","","","","","","","",""]}
+
+Function APP_UPDATE with state as Map, event as Map returns Map
+    If event.action is "reset"
+        Return APP_INIT()
+    Assert event.action is "move", "Unknown action"
+    Let board is state.board
+    Let i is event.value
+    Assert i is at least 0 and i is below 9, "Invalid cell"
+    Assert board[i] is "" and not finished(board), "Illegal move"
+    Set board[i] to "X"
+    If not finished(board)
+        Let bot is bot_move(board)
+        Set board[bot] to "O"
+    Set state.board to board
+    Return state
+
+Function cell_view with board as List, i as Integer returns Map
+    Let mark is board[i]
+    Let accessible is "Cell " plus text(i plus 1)
+    Let fill is "#172B42"
+    Let ink is "#BFD5F1"
+    If mark is ""
+        Set mark to "·"
+    Else if mark is "X"
+        Set accessible to "Cell " plus text(i plus 1) plus ": X"
+        Set fill to "#0D625C"
+        Set ink to "#E0FFF5"
+    Else
+        Set accessible to "Cell " plus text(i plus 1) plus ": O"
+        Set fill to "#77491D"
+        Set ink to "#FFF2DA"
+    Return {"kind":"button","key":"cell-" plus text(i),"label":mark,"accessible_label":accessible,"action":"move","payload":i,"disabled":board[i] is not "" or finished(board),"style":{"width":"100%","aspect_ratio":"1/1","background":fill,"color":ink,"radius":16,"font_size":48,"font_weight":800,"border_width":1,"border_style":"solid","border_color":"#42627D","transition_ms":120,"compact":{"font_size":36,"radius":12}}}
+
+Function APP_VIEW with state as Map returns Map
+    Let cells is []
+    Let board is state.board
+    For each i in range(0,9)
+        Set cells to append(cells,cell_view(board,i))
+    Let result is winner(board)
+    Let message is "Your turn · X"
+    If result is "X"
+        Set message to "You win!"
+    Else if result is "O"
+        Set message to "Computer wins!"
+    Else if finished(board)
+        Set message to "Draw!"
+    Let board_view is {"kind":"section","key":"board","label":"Tic-tac-toe board","style":{"display":"grid","columns":3,"gap":10,"compact":{"gap":6}},"children":cells}
+    Let heading_style is {"color":"#EAF2FF","font_size":38,"font_weight":800,"compact":{"font_size":30}}
+    Let children is [{"kind":"text","text":"ALPHA · LIVE BROWSER DEMO","style":{"color":"#9DDBCF","font_size":12,"font_weight":800}},{"kind":"heading","level":1,"text":"Tic-tac-toe","style":heading_style},{"kind":"text","text":"You are X. Challenge the computer.","style":{"color":"#BFD5F1"}},{"kind":"status","text":message,"style":{"background":"#132B45","color":"#BFEBDD","padding":12,"radius":12,"font_weight":700}},board_view,{"kind":"button","key":"reset","label":"Restart game","action":"reset","style":{"width":"100%","background":"#A7F3D0","color":"#103D32","border_width":0,"radius":16,"padding":12,"font_weight":800}}]
+    Return {"kind":"column","children":children,"style":{"width":"100%","max_width":460,"margin_inline":"auto","background":"#0F2135","color":"#EAF2FF","padding":24,"gap":16,"radius":24,"shadow":"strong","compact":{"padding":16,"radius":18,"gap":10},"animation":"fade","animation_ms":180}}

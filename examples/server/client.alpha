@@ -1,0 +1,29 @@
+Program "Alpha server client"
+Function APP_INIT returns Map
+    Return {"pending":false,"message":"Ready","forbidden":false}
+Function APP_UPDATE with state as Map,event as Map returns Map
+    Choose event.action
+        When "load"
+            Set state.pending to true
+            Set state.forbidden to false
+            Set state.message to "Loading"
+        When "test_denial"
+            Set state.pending to true
+            Set state.forbidden to true
+        When "loaded"
+            Set state.pending to false
+            If event.value.status is 200
+                Set state.message to event.value.body.item plus ": " plus text(event.value.body.count)
+            Else
+                Set state.message to "API unavailable"
+        Otherwise
+            Fail "Unknown action"
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Let children is [{"kind":"heading","text":"Alpha inventory client"},{"kind":"button","key":"load","label":"Load stock","action":"load","disabled":state.pending},{"kind":"button","key":"denial","label":"Test ungranted endpoint","action":"test_denial","disabled":state.pending},{"kind":"status","text":state.message}]
+    If state.pending
+        Let alias is "stock"
+        If state.forbidden
+            Set alias to "secret"
+        Set children to append(children,{"kind":"request","key":"fetch","action":"loaded","endpoint":alias})
+    Return {"kind":"column","children":children}

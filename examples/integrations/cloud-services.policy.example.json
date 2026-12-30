@@ -1,0 +1,11 @@
+{
+  "formats": true,
+  "http": [
+    {"alias":"supabase-stock","provider":"supabase","method":"GET","url":"https://fictional.supabase.co/rest/v1/stock?select=sku,qty&limit=100","apikey_env":"ALPHA_SUPABASE_PUBLISHABLE_KEY","bearer_env":"ALPHA_SUPABASE_USER_JWT"},
+    {"alias":"firebase-stock","provider":"firebase","method":"GET","url":"https://firestore.googleapis.com/v1/projects/fictional/databases/(default)/documents/stock?pageSize=100","bearer_env":"ALPHA_FIREBASE_ID_TOKEN"}
+  ],
+  "sdk": [
+    {"alias":"supabase.inventory.list@1","http_alias":"supabase-stock","method":"GET"},
+    {"alias":"firebase.inventory.list@1","http_alias":"firebase-stock","method":"GET"}
+  ]
+}

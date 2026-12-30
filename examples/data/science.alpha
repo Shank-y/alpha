@@ -1,0 +1,10 @@
+Program "Deterministic data experiment"
+Import "std/flow"
+Function double with x as Integer returns Integer
+    Return x times 2
+Let values is flow_map([1,2,3],function_ref("double"))
+Show "Exact price:",decimal_op("mul","12.50","3",2)
+Show "Mean:",stats("mean",values,nothing)
+Show "Regression:",stats("linear_regression",[1,2,3],values)
+Let a is tensor_create([2,2],[1,2,3,4])
+Show "Matrix:",tensor_op("matmul",a,a).data

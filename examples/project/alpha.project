@@ -1,0 +1,4 @@
+ALPHA_PROJECT 1
+entry main.alpha
+module local/stock stock.alpha
+test stock-test.alpha

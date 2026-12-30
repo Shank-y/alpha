@@ -1,0 +1,3 @@
+Program "Fictional Stockroom demo seed"
+For each item in [["NB-101","Field notebook",38,12],["MUG-204","Ceramic mug",6,10],["BAG-309","Canvas tote",24,8],["PEN-411","Ink pen",0,15],["CLIP-506","Desk clip set",57,10],["BOX-620","Storage box",17,6]]
+    Show host_db_execute("seed",item)

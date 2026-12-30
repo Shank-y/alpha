@@ -1,0 +1,13 @@
+Program "Permission-scoped cloud data adapters"
+# Choose the alias in the caller's policy. No raw URLs or credentials in Alpha.
+Let provider is input()
+If provider is "supabase"
+    Let result is host_extension_call("supabase.inventory.list@1",[])
+    Assert result.status is 200, "Supabase request failed"
+    Show host_parse_json(result.body)
+Else if provider is "firebase"
+    Let result is host_extension_call("firebase.inventory.list@1",[])
+    Assert result.status is 200, "Firestore request failed"
+    Show host_parse_json(result.body)
+Else
+    Fail "Choose supabase or firebase"

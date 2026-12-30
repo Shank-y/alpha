@@ -1,0 +1,7 @@
+{
+  "files":[
+    {"alias":"source","path":"sample.csv","mode":"read"},
+    {"alias":"report","path":"stock-report.xlsx","mode":"create"},
+    {"alias":"chart","path":"stock-chart.svg","mode":"create"}
+  ]
+}

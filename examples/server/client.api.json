@@ -1,0 +1,1 @@
+{"endpoints":{"stock":{"method":"GET","path":"/api/stock"}}}

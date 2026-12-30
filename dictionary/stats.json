@@ -1,0 +1,31 @@
+{
+  "format": "ASCII uppercase A-Z, one spelling per line, lexicographically sorted by first letter",
+  "sources": [
+    {
+      "name": "SCOWL / Hunspell en_US (Debian)",
+      "git_blob_sha1": "195e2c3bb64d2e6c10e69ec83677aa3a34154d5b",
+      "normalized_unique_words": 76226,
+      "new_unique_words_in_merge_order": 76226
+    },
+    {
+      "name": "CMU Pronouncing Dictionary",
+      "git_blob_sha1": "2c0411740cce3e2026a80b90b650d5f6a7258164",
+      "normalized_unique_words": 117493,
+      "new_unique_words_in_merge_order": 81457
+    },
+    {
+      "name": "ENABLE1",
+      "git_blob_sha1": "15995c93b39f88c2b1c5992721efedba90e7394a",
+      "normalized_unique_words": 172823,
+      "new_unique_words_in_merge_order": 94753
+    },
+    {
+      "name": "Letterpress via an-array-of-english-words",
+      "git_blob_sha1": "9101a4da2961c1a74153883f6390afe53fdadc09",
+      "normalized_unique_words": 274937,
+      "new_unique_words_in_merge_order": 94114
+    }
+  ],
+  "unique_words": 346550,
+  "text_bytes": 3388955
+}

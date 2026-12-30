@@ -1,0 +1,9 @@
+Program "Fictional inventory export"
+Import "std/data"
+Let rows is host_parse_csv(host_read_text("stock"))
+Let quantity_rows is []
+For each row in rows
+    Set quantity_rows to append(quantity_rows, {"sku": row.sku, "qty": integer(row.qty)})
+Let report is {"packets": data_sum_field(quantity_rows, "qty"), "counts": data_group_count(quantity_rows, "sku")}
+Show report.packets
+Show host_write_text("report", host_to_json(report)), "bytes created"

@@ -1,0 +1,15 @@
+Program "Alpha data browser demo"
+Function APP_INIT returns Map
+    Return {"ready":false}
+Function APP_UPDATE with state as Map,event as Map returns Map
+    Set state.ready to true
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Let result is "Ready"
+    If state.ready
+        Let money is decimal_op("add","0.1","0.2",2)
+        Let endian is bytes_decode(binary_pack("u16le",258),"hex")
+        Let unicode is length(graphemes("👩‍💻"))
+        Let vector is tensor_op("dot",tensor_create([2],[2,3]),tensor_create([2],[4,5]))
+        Set result to money plus " | " plus endian plus " | " plus text(unicode) plus " | " plus text(vector)
+    Return {"kind":"column","children":[{"kind":"heading","text":"Alpha data runtime"},{"kind":"button","key":"compute","label":"Compute","action":"compute"},{"kind":"status","text":result}]}

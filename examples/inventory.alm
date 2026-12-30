@@ -1,0 +1,8 @@
+A1 20 "Inventory ledger"
+(1 f APPLY_ORDER [INVENTORY ORDER] a [(2 d SKU (: ORDER "sku")) (3 d QUANTITY (: ORDER "quantity")) (4 a (> QUANTITY 0) "Quantity must be positive") (5 d CURRENT (?? ($ 16 INVENTORY SKU) 0)) (6 h (: ORDER "action") [("receive" [(7 x INVENTORY [SKU] (+ CURRENT QUANTITY))]) ("dispatch" [(8 a (>= CURRENT QUANTITY) "Insufficient stock") (9 x INVENTORY [SKU] (- CURRENT QUANTITY))])] [(10 z "Unknown inventory action")]) (11 r INVENTORY)])
+(12 d STOCK (m "rice" 12 "potato" 20))
+(13 d ORDERS [(m "action" "receive" "sku" "rice" "quantity" 8) (m "action" "dispatch" "sku" "potato" "quantity" 6) (m "action" "receive" "sku" "vita" "quantity" 5)])
+(14 g ORDER ORDERS [(15 s STOCK (@ APPLY_ORDER STOCK ORDER))])
+(16 g SKU STOCK [(17 p SKU (: STOCK SKU))])
+(18 p "Total stock:" ($ 3 ($ 15 STOCK)))
+(19 r STOCK)

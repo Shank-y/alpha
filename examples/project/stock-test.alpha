@@ -1,0 +1,5 @@
+Import "local/stock"
+Assert stock_total(5) is 50
+Assert stock_total(5, 2) is 10
+Let checked is check_schema([1,2], {"list":"INTEGER"})
+Assert checked.ok
