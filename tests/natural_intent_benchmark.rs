@@ -1282,7 +1282,8 @@ fn phase_x_broad_holdout() {
     // ordinary English request is supported.
     for row in &rows {
         if [
-            "X02", "X05", "X06", "X09", "X10", "X11", "X12", "X13", "X14", "X16", "X19",
+            "X02", "X05", "X06", "X09", "X10", "X11", "X12", "X13", "X14", "X16", "X17", "X18",
+            "X19", "X20",
         ]
         .contains(&row["id"].as_str().unwrap())
         {
@@ -1332,8 +1333,10 @@ fn broad_wording_preserves_boundaries_and_exact_values() {
 
 #[test]
 fn phase_y_record_declaration_diagnostic() {
-    let cases: Vec<Value> =
-        serde_json::from_str(include_str!("../benchmarks/phase-y-record-declarations.json")).unwrap();
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-y-record-declarations.json"
+    ))
+    .unwrap();
     let rows = cases
         .iter()
         .map(|c| {
@@ -1342,7 +1345,53 @@ fn phase_y_record_declaration_diagnostic() {
         })
         .collect::<Vec<_>>();
     println!("PROSPECTIVE_Y_JSON={}", json!({"cases":rows}));
-    // Freeze and measure before modifying the compiler; the implementation
-    // will add strict assertions to the same diagnostic.
     assert_eq!(rows.len(), 20);
+    for (c, row) in cases.iter().zip(&rows) {
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        if c["expect_reject"] != true {
+            let built = prompt::emit::build(c["prompt"].as_str().unwrap()).unwrap();
+            assert!(built.interactive);
+            assert!(built.verification["behavior_count"].as_u64().unwrap() > 0);
+        }
+    }
+}
+
+#[test]
+fn ordinary_record_number_and_symbolic_formula_boundaries() {
+    let built = prompt::emit::build("Create a local invoice register with Item, Qty (number), Price (money), calculated Total = Qty*Price. Add records.").unwrap();
+    let mut app = App::new(built.program).unwrap();
+    // In this bounded record grammar, number is a whole-number alias.
+    for v in ["1.5", "-1", "oops"] {
+        app.dispatch("generic-0-draft0", json!("Tea")).unwrap();
+        app.dispatch("generic-0-draft1", json!(v)).unwrap();
+        app.dispatch("generic-0-draft2", json!("2.25")).unwrap();
+        app.dispatch("generic-0-add", Value::Null).unwrap();
+        let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+        assert_eq!(state["generic0rows"], json!([]), "{v}");
+    }
+    app.dispatch("generic-0-draft1", json!("4")).unwrap();
+    app.dispatch("generic-0-add", Value::Null).unwrap();
+    assert!(find(&app.response()["view"], &json!({"text":"9"})));
+    let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(
+        state["generic0rows"][0]["values"],
+        json!(["Tea", "4", "2.25"])
+    );
+    for source in [
+        "Create a local invoice register with Item, Qty (number), Price (money), calculated Total = Qty*Price + Qty. Add records.",
+        "Create a local invoice register with Item, Qty (number), Price (money), calculated Total = Qty/Price. Add records.",
+        "Create a local invoice register with Item, Qty (number), Price (money), calculated Total = Qty*Price. Add records and transmit data.",
+        "Create a local invoice register with Item, Qty (number), Price (money), calculated Total = Qty*Price. Add records and calculate Other = Qty*Price.",
+        "Create a local invoice register with Item, Qty (number), Price (money), calculated \"Total\" = \"Qty*Price\". Add records."
+    ] {
+        assert!(prompt::emit::build(source).is_err(), "{source}");
+    }
 }
