@@ -78,3 +78,22 @@ results, literal text, rejected instructions, no leftover failed preview and
 no external requests. These are bounded grammar checks, not an assessment of
 arbitrary natural-language comprehension, LLM token savings, physical-device
 compatibility or hosted integrations.
+
+## Next acceptance standard: independent everyday English
+
+A user should not need to learn a command syntax for supported operations.
+A regression reported from real use is `Background\nRed`. A style-only
+page must render even with no heading; the colour must fill the viewport,
+not just a card. A typed property recognizer accepts labels and values on
+separate lines, reordered phrases, polite requests, standard named colours,
+hex values, text colour, alignment and theme, while keeping explicit
+conflicts and unsafe or unsupported requests diagnosable. A missing foreground
+or background may receive a high-contrast default, but explicit colours remain
+subject to the renderer's contrast rule.
+
+Future acceptance gates should use independently written unseen prompts,
+not just permutations of the same template: page layouts, components,
+events, data flows, module composition and incremental changes. Report
+actual success and clarification rates per domain. Arbitrary unrestricted
+English-to-software remains a research goal; the deterministic runtime
+cannot honestly guarantee every possible request.

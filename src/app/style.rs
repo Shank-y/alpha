@@ -60,7 +60,14 @@ fn normalize(v: &Value) -> Result<BTreeMap<String, String>, Diagnostic> {
             "height" => ("height", dimension(value)?),
             "min_width" => ("min-width", dimension(value)?),
             "max_width" => ("max-width", dimension(value)?),
-            "min_height" => ("min-height", dimension(value)?),
+            "min_height" => (
+                "min-height",
+                if matches!(value, Value::Text(s) if s.as_ref() == "100vh") {
+                    "100vh".into()
+                } else {
+                    dimension(value)?
+                },
+            ),
             "max_height" => ("max-height", dimension(value)?),
             "display" => (
                 "display",

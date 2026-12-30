@@ -142,6 +142,7 @@
     if(!n.style)return el;
     const name="alpha-style-"+styleRules.length;
     el.classList.add(name);
+    if(n.style.base?.["min-height"]==="100vh")el.classList.add("alpha-viewport");
     const decl=map=>Object.entries(map||{}).map(([k,v])=>k+":"+v).join(";");
     const selector="."+name;
     styleRules.push(selector+"{"+decl(n.style.base)+"}"+

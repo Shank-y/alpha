@@ -34,6 +34,16 @@ async function test(browser,origin,viewport,mobile,name){
     if(process.env.ALPHA_PROMPT_SCREENSHOT)await page.screenshot({path:process.env.ALPHA_PROMPT_SCREENSHOT+"-"+name+"-"+viewport.width+".png"});
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    // Real user regression: a two-line property/value fragment builds without a heading.
+    await page.locator("#source").fill("Background\nRed");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.locator("[data-alpha-ready=true]").waitFor({timeout:25000});
+    const bg=await frame.locator("#alpha-root > :first-child").evaluate(e=>({color:getComputedStyle(e).backgroundColor,width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height,viewportWidth:innerWidth,viewportHeight:innerHeight,left:e.getBoundingClientRect().left,top:e.getBoundingClientRect().top}));
+    assert.equal(bg.color,"rgb(255, 0, 0)");
+    assert.equal(bg.left,0);assert.equal(bg.top,0);
+    assert.ok(bg.width>=bg.viewportWidth-1 && bg.height>=bg.viewportHeight-1,JSON.stringify(bg));
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill('Build a calculator with dark theme; title "Prompt calculator"');
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await frame.locator("[data-alpha-ready=true]").waitFor({timeout:25000});
