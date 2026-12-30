@@ -835,3 +835,17 @@ fn generic_csv_size_limit_preserves_rows_and_recovers() {
         &json!({"label":"Export CSV","local_download":true})
     ));
 }
+
+#[test]
+fn prospective_o_derived_columns() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-o-derived-columns.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_O_JSON={}", json!({"cases":rows}));
+}
