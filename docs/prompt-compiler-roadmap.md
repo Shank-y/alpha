@@ -375,3 +375,30 @@ rejected all 12 and safely rejected all eight negatives. The
 [W results](../benchmarks/phase-w-results.json) show all 12 correct and all
 eight negatives rejected, including a 12-section page; separate runtime
 tests cover the 1024-byte bound and preservation during style revision.
+
+### X — broader ordinary-English diagnostic and wording repairs
+
+A fresh 30-case [authored holdout](../benchmarks/phase-x-broad-holdout.json)
+across six domains measured actual VM outcomes before modifying the compiler.
+The [W baseline](../benchmarks/phase-x-baseline.json) had 2 of 24 intended
+local outcomes correct, 21 rejected and one incorrect; six designated
+negative cases safely rejected. Rather than infer unrestricted natural
+language understanding from targeted grammar fixtures, this diagnostic
+exposes the remaining gaps.
+
+This pass improves common quoted page hierarchies ("big title", "smaller
+title", "above a paragraph"), contact-form field requests, named dropdowns
+with an explicit initial choice, checklists, local search fields, percentages,
+compact arithmetic and explicit colon-delimited bar chart data. Separate
+complete color sentences use the existing contrast and conflict guards.
+These constructions use the existing checked, local runtime; no AI
+inference, remote submission or storage is enabled.
+
+The [new results](../benchmarks/phase-x-results.json) are 11/24 correct,
+13 rejected, zero incorrect accepted, and all six designated negative
+requests rejected. The fixed corpus includes one mistaken expected color
+combination (white on light blue), now explicitly rejected for inadequate
+contrast; the original fixture is unchanged. A separate regression verifies
+a valid navy/white color combination. This is not a population estimate or
+a claim of general English understanding. Generic app phrasing, named
+sections in prose, and further local interaction patterns remain gaps.

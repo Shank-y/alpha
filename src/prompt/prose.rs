@@ -142,6 +142,80 @@ fn counter(line: usize, name: &str, initial: i64) -> Clause {
 fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     let line = c.line;
     let ts = super::intent::natural_prefix(super::intent::skip_prefix(&c.tokens));
+    // Explicit form, dropdown, checklist and search requests map to the
+    // existing checked local controls. Literal labels are never executed.
+    if let Some(rest) = explicit_create(ts) {
+        if ["contact", "feedback", "registration"].contains(&k(rest, 0).as_str())
+            && k(rest, 1) == "form"
+            && (starts_at(rest, 2, &["ask", "for"]) || starts_at(rest, 2, &["asking", "for"]))
+        {
+            let fields = literal_list(&rest[4..], line)?;
+            let mut tokens = vec![
+                t("form"),
+                literal(&format!("{} form", title_case(rest[0].text.clone()))),
+                t("fields"),
+            ];
+            for (i, field) in fields.iter().enumerate() {
+                if i > 0 {
+                    tokens.push(t("and"));
+                }
+                tokens.push(literal(field));
+            }
+            return Ok(Some(vec![clause(line, tokens)]));
+        }
+        if ["dropdown", "drop-down"].contains(&k(rest, 0).as_str())
+            && ["called", "named", "labelled", "labeled"].contains(&k(rest, 1).as_str())
+        {
+            if let Some(i) = (3..rest.len()).find(|i| starts_at(rest, *i, &["with", "options"])) {
+                if let Some(j) = (i + 3..rest.len()).find(|j| {
+                    starts_at(rest, *j, &["start", "with"]) || starts_at(rest, *j, &["start", "at"])
+                }) {
+                    let label = label_one(&rest[2..i], line)?;
+                    let options = literal_list(&rest[i + 2..j], line)?;
+                    let initial = label_one(&rest[j + 2..], line)?;
+                    let mut tokens = vec![t("dropdown"), literal(&label), t("options")];
+                    for (n, opt) in options.iter().enumerate() {
+                        if n > 0 {
+                            tokens.push(t("and"));
+                        }
+                        tokens.push(literal(opt));
+                    }
+                    tokens.extend([t("starting"), literal(&initial)]);
+                    return Ok(Some(vec![clause(line, tokens)]));
+                }
+            }
+        }
+        if starts_at(rest, 0, &["checklist", "with"])
+            && rest.len() >= 5
+            && k(rest, rest.len() - 2) == "all"
+            && ["checked", "unchecked"].contains(&k(rest, rest.len() - 1).as_str())
+        {
+            let labels = literal_list(&rest[2..rest.len() - 2], line)?;
+            let state = k(rest, rest.len() - 1);
+            return Ok(Some(
+                labels
+                    .into_iter()
+                    .map(|label| clause(line, vec![t("checkbox"), literal(&label), t(&state)]))
+                    .collect(),
+            ));
+        }
+        if starts_at(rest, 0, &["search", "field"])
+            && ["called", "named", "labelled", "labeled"].contains(&k(rest, 2).as_str())
+        {
+            if let Some(i) = (4..rest.len()).find(|i| starts_at(rest, *i, &["to", "filter"])) {
+                let label = label_one(&rest[3..i], line)?;
+                let items = literal_list(&rest[i + 2..], line)?;
+                let mut tokens = vec![t("search"), t("box"), literal(&label), t("among")];
+                for (n, item) in items.iter().enumerate() {
+                    if n > 0 {
+                        tokens.push(t("and"));
+                    }
+                    tokens.push(literal(item));
+                }
+                return Ok(Some(vec![clause(line, tokens)]));
+            }
+        }
+    }
     // Explicit selector wording. Initial selection and all choices must
     // be supplied, and the planner checks the selection belongs to the list.
     if starts_at(ts, 0, &["let", "people", "choose", "a"])
@@ -604,9 +678,15 @@ fn page_content_role(mut ts: &[Token]) -> Option<(&'static str, &[Token])> {
     if ["a", "an", "the", "some"].contains(&k(ts, 0).as_str()) {
         ts = &ts[1..];
     }
-    let (role, used) = if starts_at(ts, 0, &["main", "heading"]) {
+    let (role, used) = if starts_at(ts, 0, &["main", "heading"])
+        || starts_at(ts, 0, &["big", "title"])
+        || starts_at(ts, 0, &["large", "title"])
+    {
         ("heading", 2)
-    } else if starts_at(ts, 0, &["smaller", "heading"]) {
+    } else if starts_at(ts, 0, &["smaller", "heading"])
+        || starts_at(ts, 0, &["smaller", "title"])
+        || starts_at(ts, 0, &["small", "title"])
+    {
         ("subheading", 2)
     } else {
         let role = match k(ts, 0).as_str() {
@@ -632,24 +712,40 @@ fn compound_page(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
             ts
         }
     });
-    let page_len =
-        if starts_at(rest, 0, &["web", "page"]) || starts_at(rest, 0, &["landing", "page"]) {
-            2
-        } else if ["page", "website", "webpage", "site"].contains(&k(rest, 0).as_str()) {
-            1
-        } else {
-            0
-        };
-    let mut remaining =
-        if page_len > 0 && ["with", "containing"].contains(&k(rest, page_len).as_str()) {
-            &rest[page_len + 1..]
-        } else if page_len == 0
-            && ["subtitle", "headline", "sub-heading"].contains(&k(rest, 0).as_str())
-        {
-            rest
-        } else {
-            return Ok(None);
-        };
+    let page_len = if starts_at(rest, 0, &["web", "page"])
+        || starts_at(rest, 0, &["landing", "page"])
+        || starts_at(rest, 0, &["welcome", "page"])
+    {
+        2
+    } else if ["page", "website", "webpage", "site"].contains(&k(rest, 0).as_str()) {
+        1
+    } else {
+        0
+    };
+    let direct = if ["put", "place", "write"].contains(&k(ts, 0).as_str()) {
+        &ts[1..]
+    } else {
+        rest
+    };
+    let direct_content = page_content_role(direct).is_some_and(|(_, values)| {
+        values.first().is_some_and(|v| v.quoted)
+            && (k(values, 1) == "above" || starts_at(values, 1, &["followed", "by"]))
+    });
+    let mut remaining = if page_len > 0
+        && ["with", "containing"].contains(&k(rest, page_len).as_str())
+    {
+        &rest[page_len + 1..]
+    } else if page_len > 0 && !rest[page_len - 1].quoted && rest[page_len - 1].text.ends_with(':') {
+        &rest[page_len..]
+    } else if direct_content {
+        direct
+    } else if page_len == 0
+        && ["subtitle", "headline", "sub-heading"].contains(&k(rest, 0).as_str())
+    {
+        rest
+    } else {
+        return Ok(None);
+    };
     let Some((_, initial)) = page_content_role(remaining) else {
         return Ok(None);
     };
@@ -693,7 +789,11 @@ fn compound_page(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
             remaining = &remaining[1..];
             separated = true;
         }
-        if ["and", "then"].contains(&k(remaining, 0).as_str()) {
+        if starts_at(remaining, 0, &["followed", "by"]) {
+            remaining = &remaining[2..];
+            separated = true;
+        }
+        if ["and", "then", "above"].contains(&k(remaining, 0).as_str()) {
             remaining = &remaining[1..];
             separated = true;
         }
@@ -957,6 +1057,38 @@ fn consume(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
         return Ok(Some(pieces));
     }
     let ts = super::intent::natural_prefix(super::intent::skip_prefix(&c.tokens));
+    // A chart with explicit colon-delimited data uses the same checked
+    // chart contract as its structured-English form.
+    if ["show", "display", "draw"].contains(&k(ts, 0).as_str()) {
+        let mut r = &ts[1..];
+        if ["a", "the"].contains(&k(r, 0).as_str()) {
+            r = &r[1..];
+        }
+        if k(r, 0) == "simple" {
+            r = &r[1..];
+        }
+        if k(r, 0) == "bar" {
+            r = &r[1..];
+        }
+        if starts_at(r, 0, &["chart", "for"]) && metric_delimiter(&r[2..]) {
+            let pairs = metric_pairs(&r[2..], line)?;
+            let mut tokens = vec![t("chart"), t("labels")];
+            for (i, (label, _)) in pairs.iter().enumerate() {
+                if i > 0 {
+                    tokens.push(t("and"));
+                }
+                tokens.push(literal(label));
+            }
+            tokens.push(t("values"));
+            for (i, (_, value)) in pairs.iter().enumerate() {
+                if i > 0 {
+                    tokens.push(t("and"));
+                }
+                tokens.push(literal(value));
+            }
+            return Ok(Some(vec![clause(line, tokens)]));
+        }
+    }
     // Position a fully supplied list horizontally. The only recognized
     // optional suffix is an explicit text alignment, never an ignored action.
     if ["put", "place", "arrange"].contains(&k(ts, 0).as_str()) {
@@ -1483,6 +1615,23 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut pending = clauses.into_iter().peekable();
     while let Some(c) = pending.next() {
         let ts = &c.tokens;
+        if explicit_create(ts).is_some_and(|r| {
+            r.len() == 2
+                && ["contact", "feedback", "registration"].contains(&k(r, 0).as_str())
+                && k(r, 1) == "form"
+        }) {
+            if let Some(next) = pending.peek() {
+                if starts_at(&next.tokens, 0, &["ask", "for"]) {
+                    let mut joined = c.clone();
+                    joined.tokens.extend(next.tokens.clone());
+                    if let Some(pieces) = local_control(&joined)? {
+                        out.extend(pieces);
+                        pending.next();
+                        continue;
+                    }
+                }
+            }
+        }
         if super::record_intent::recognizes(ts) {
             // A bounded lookahead supports separate specification sentences.
             // Only the longest fully parsed record specification is consumed.

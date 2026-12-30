@@ -266,35 +266,49 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Expr>, Diagnostic> 
     if tokens.iter().any(|t| t.quoted) {
         return Ok(None);
     }
+    // Split compact mathematical delimiters only inside the arithmetic
+    // parser. Do not rewrite quoted content, dates or ordinary prose.
     let words = tokens
         .iter()
-        .map(|t| {
+        .flat_map(|t| {
             t.text
                 .trim_end_matches([',', '?', '!'])
-                .to_ascii_lowercase()
+                .replace('(', " ( ")
+                .replace(')', " ) ")
+                .replace('+', " + ")
+                .replace('*', " * ")
+                .replace('/', " / ")
+                .replace('%', " percent ")
+                .split_whitespace()
+                .map(str::to_ascii_lowercase)
+                .collect::<Vec<_>>()
         })
         .collect::<Vec<_>>();
     let w = |i| words.get(i).map(String::as_str).unwrap_or("");
-    if ["show", "display", "calculate"].contains(&w(0))
-        && words.len() == 5
-        && w(2) == "percent"
-        && w(3) == "of"
-    {
-        let rate = parse_num(w(1)).ok_or_else(|| err(line, "Supply a numeric percentage"))?;
-        let base = parse_num(w(4)).ok_or_else(|| err(line, "Supply a numeric base amount"))?;
-        let expr = binary(
-            Op::Div,
-            binary(Op::Mul, Expr::Number(rate), Expr::Number(base)),
-            Expr::Number(100 * S),
-        );
-        expr.exact(line)?;
-        return Ok(Some(expr));
+    let percent_start = match (w(0), w(1)) {
+        ("show" | "display" | "calculate", _) => Some(1),
+        ("what", "is") | ("work", "out") => Some(2),
+        _ => None,
+    };
+    if let Some(i) = percent_start {
+        if words.len() == i + 4 && w(i + 1) == "percent" && w(i + 2) == "of" {
+            let rate = parse_num(w(i)).ok_or_else(|| err(line, "Supply a numeric percentage"))?;
+            let base =
+                parse_num(w(i + 3)).ok_or_else(|| err(line, "Supply a numeric base amount"))?;
+            let expr = binary(
+                Op::Div,
+                binary(Op::Mul, Expr::Number(rate), Expr::Number(base)),
+                Expr::Number(100 * S),
+            );
+            expr.exact(line)?;
+            return Ok(Some(expr));
+        }
     }
     let (op, rest) = match (w(0), w(1), w(2), w(3), w(4)) {
         ("multiply", _, _, _, _) => (Some(Op::Mul), &words[1..]),
         ("divide", _, _, _, _) => (Some(Op::Div), &words[1..]),
         ("show" | "display", "the", "result", "of", "dividing") => (Some(Op::Div), &words[5..]),
-        ("what", "is", _, _, _) => (None, &words[2..]),
+        ("what", "is", _, _, _) | ("work", "out", _, _, _) => (None, &words[2..]),
         ("calculate", "expression", _, _, _) => (None, &words[2..]),
         ("calculate", _, _, _, _)
             if words[1..].iter().any(|s| {
