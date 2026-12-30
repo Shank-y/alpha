@@ -773,3 +773,134 @@ fn generic_record_limit_and_canonical_revision_roundtrip() {
     assert_eq!(state["generic0rows"].as_array().unwrap().len(), 40);
     assert_eq!(state["generic0rows"][39]["id"], 41);
 }
+
+#[test]
+fn prospective_n_generic_sort_and_export() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-n-generic-order-export.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_N_JSON={}", json!({"cases":rows}));
+    for row in rows {
+        let c = cases.iter().find(|c| c["id"] == row["id"]).unwrap();
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn generic_csv_size_limit_preserves_rows_and_recovers() {
+    let source="Create a local survey register with A, B, C, D, E and F. Add and remove records and export CSV.";
+    let mut app = App::new(prompt::emit::build(source).unwrap().program).unwrap();
+    let text = "x".repeat(120);
+    for _ in 0..25 {
+        for n in 0..6 {
+            app.dispatch(&format!("generic-0-draft{n}"), json!(text))
+                .unwrap();
+        }
+        app.dispatch("generic-0-add", Value::Null).unwrap();
+    }
+    let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(state["generic0rows"].as_array().unwrap().len(), 25);
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Export CSV unavailable"})
+    ));
+    assert!(!find(
+        &app.response()["view"],
+        &json!({"local_download":true})
+    ));
+    for id in 1..=7 {
+        app.dispatch(&format!("generic-0-remove-{id}"), Value::Null)
+            .unwrap();
+    }
+    let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(state["generic0rows"].as_array().unwrap().len(), 18);
+    assert!(find(
+        &app.response()["view"],
+        &json!({"label":"Export CSV","local_download":true})
+    ));
+}
+
+#[test]
+fn prospective_o_derived_columns() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-o-derived-columns.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_O_JSON={}", json!({"cases":rows}));
+    for row in rows {
+        let c = cases.iter().find(|c| c["id"] == row["id"]).unwrap();
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn derived_negative_currency_export_and_independent_state() {
+    let source="Create a local cash register with Name, Received (money) and Spent (money). Add and edit records, calculate Balance as Received minus Spent, sort by Balance ascending, show total Balance and export CSV.";
+    let built = prompt::emit::build(source).unwrap();
+    let mut app = App::new(built.program).unwrap();
+    for (n, v) in ["-literal", "1", "1.25"].iter().enumerate() {
+        app.dispatch(&format!("generic-0-draft{n}"), json!(v))
+            .unwrap();
+    }
+    app.dispatch("generic-0-add", Value::Null).unwrap();
+    let view = app.response()["view"].clone();
+    assert!(find(&view, &json!({"text":"Total Balance: -0.25"})));
+    assert!(find(
+        &view,
+        &json!({"label":"Export CSV","content":"\"Name\",\"Received\",\"Spent\",\"Balance\"\r\n\"'-literal\",\"1\",\"1.25\",\"-0.25\"\r\n"})
+    ));
+    let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(
+        state["generic0rows"][0]["values"],
+        json!(["-literal", "1", "1.25"])
+    );
+    assert!(app.dispatch("generic-0-draft3", json!("99999")).is_err());
+}
+
+#[test]
+fn derived_exact_maximum_and_forty_row_limit() {
+    let built=prompt::emit::build("Create a local sales register with Item, Quantity (whole number) and Rate (money). Add records and compute Value as Quantity times Rate and show total Value.").unwrap();
+    let mut app = App::new(built.program).unwrap();
+    for _ in 0..40 {
+        for (n, v) in ["Maximum", "999999", "999999.99"].iter().enumerate() {
+            app.dispatch(&format!("generic-0-draft{n}"), json!(v))
+                .unwrap();
+        }
+        app.dispatch("generic-0-add", Value::Null).unwrap();
+    }
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Total Value: 39999959600000.4"})
+    ));
+    let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(state["generic0rows"].as_array().unwrap().len(), 40);
+}

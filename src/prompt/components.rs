@@ -1523,6 +1523,13 @@ pub fn verify_behavior(
                         compare(&app, &expected, line)?;
                     }
                 }
+                if let Some(options) = super::generic_records::sort_options(spec) {
+                    for option in options {
+                        app.dispatch(&key(i, "sort"), json!(option))?;
+                        expected[field(i, "sort")] = json!(option);
+                        compare(&app, &expected, line)?;
+                    }
+                }
                 app.dispatch(&key(i, "remove-1"), Value::Null)?;
                 expected[field(i, "rows")].as_array_mut().unwrap().remove(0);
                 expected[field(i, "message")] = json!("Removed");

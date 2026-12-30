@@ -1,0 +1,130 @@
+{
+  "fixture_sha256": "63697b949dd54d888c10b04f52529cecfabd8a2ef5d50aec7a33409185f8e66c",
+  "baseline_commit": "f9db8d67a9ff6c52aff58c3582c2a9d7ea4a1d26",
+  "summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_order_export",
+      "id": "N12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN01",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN02",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN03",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN04",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN05",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN06",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN07",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "NN08",
+      "result": "safe_rejection"
+    }
+  ]
+}

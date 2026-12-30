@@ -334,6 +334,66 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByRole("button",{name:"Remove Ben",exact:true}).click();
     await frame.getByText("Total Fee: 0.15",{exact:true}).waitFor();
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // Custom-schema sorting and CSV: use typed numeric order, preserve full export under a filter.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local quote register with Client, Qty (whole number) and Fee (money). Add records and sort by Qty descending, search by Client, show total Fee and export CSV.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"quote register",exact:true}).waitFor({timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms allow-downloads");
+    for (const [client,qty,fee] of [["=SUM(1)","2","0.10"],["Large","10","0.20"]]){
+      await frame.getByLabel("Client",{exact:true}).fill(client);
+      await frame.getByLabel("Qty",{exact:true}).fill(qty);
+      await frame.getByLabel("Fee",{exact:true}).fill(fee);
+      await frame.getByRole("button",{name:"Add",exact:true}).click();
+      await frame.getByRole("cell",{name:client,exact:true}).waitFor();
+    }
+    assert.deepEqual(await frame.locator("tbody tr td:first-child").allTextContents(),["Large","=SUM(1)"]);
+    await frame.getByLabel("Sort",{exact:true}).selectOption("Qty ascending");
+    await frame.getByRole("cell",{name:"=SUM(1)",exact:true}).waitFor();
+    assert.deepEqual(await frame.locator("tbody tr td:first-child").allTextContents(),["=SUM(1)","Large"]);
+    await frame.getByLabel("Search",{exact:true}).fill("large");
+    await frame.getByRole("cell",{name:"=SUM(1)",exact:true}).waitFor({state:"detached"});
+    await frame.getByText("Total Fee: 0.3",{exact:true}).waitFor();
+    const genericDownload=page.waitForEvent("download");
+    await frame.getByRole("button",{name:"Export CSV",exact:true}).click();
+    const genericCsv=await genericDownload;
+    assert.equal(genericCsv.suggestedFilename(),"records.csv");
+    assert.equal(fs.readFileSync(await genericCsv.path(),"utf8"),'"Client","Qty","Fee"\r\n"\'=SUM(1)","2","0.1"\r\n"Large","10","0.2"\r\n');
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // Calculated columns stay read-only and recompute from committed typed inputs.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local invoice register with Item, Qty (whole number) and Price (money). Add, edit and remove records, calculate Value as Qty times Price, sort by Value descending, show total Value and export CSV.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"invoice register",exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.getByLabel("Value",{exact:true}).count(),0);
+    for(const [item,qty,price] of [["Small","2","0.75"],["Large","4","0.50"]]){
+      await frame.getByLabel("Item",{exact:true}).fill(item);
+      await frame.getByLabel("Qty",{exact:true}).fill(qty);
+      await frame.getByLabel("Price",{exact:true}).fill(price);
+      await frame.getByRole("button",{name:"Add",exact:true}).click();
+      await frame.getByRole("cell",{name:item,exact:true}).waitFor();
+    }
+    await frame.getByText("Total Value: 3.5",{exact:true}).waitFor();
+    assert.deepEqual(await frame.locator("tbody tr td:first-child").allTextContents(),["Large","Small"]);
+    await frame.getByRole("button",{name:"Edit Small",exact:true}).click();
+    await frame.getByLabel("Qty",{exact:true}).fill("4");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("Total Value: 5",{exact:true}).waitFor();
+    assert.deepEqual(await frame.locator("tbody tr td:first-child").allTextContents(),["Small","Large"]);
+    const derivedDownload=page.waitForEvent("download");
+    await frame.getByRole("button",{name:"Export CSV",exact:true}).click();
+    const derivedCsv=await derivedDownload;
+    assert.equal(fs.readFileSync(await derivedCsv.path(),"utf8"),'"Item","Qty","Price","Value"\r\n"Small","4","0.75","3"\r\n"Large","4","0.5","2"\r\n');
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // Next non-export custom record preview must revoke the download sandbox grant.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"book tracker",exact:true}).waitFor({timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     // Keep the old app open: the rejected build itself must remove it.
     assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

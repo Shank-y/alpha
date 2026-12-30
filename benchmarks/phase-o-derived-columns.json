@@ -1,0 +1,823 @@
+[
+  {
+    "id": "O01",
+    "domain": "generic_derived_columns",
+    "prompt": "Create a local stock register with Product, Quantity (whole number) and Unit price (money). Add, edit and remove records. Compute Stock value as Quantity times Unit price and show total Stock value.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Product",
+        "value": "Rice",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Unit price",
+        "value": "2.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Product",
+              "Quantity",
+              "Unit price",
+              "Stock value",
+              "Action",
+              "Rice",
+              "3",
+              "2.25",
+              "6.75"
+            ]
+          },
+          {
+            "node": {
+              "text": "Total Stock value: 6.75"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Rice",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Stock value: 9"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O02",
+    "domain": "generic_derived_columns",
+    "prompt": "Build a local invoice register with Client, Price (money) and Units (whole number). Add records and calculate Line total as Price times Units. Show total Line total.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Client",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "Price",
+        "value": "0.10",
+        "checks": []
+      },
+      {
+        "label": "Units",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Line total: 0.3"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Client",
+        "value": "B",
+        "checks": []
+      },
+      {
+        "label": "Price",
+        "value": "0.20",
+        "checks": []
+      },
+      {
+        "label": "Units",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Line total: 0.7"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O03",
+    "domain": "generic_derived_columns",
+    "prompt": "Make a local event register with Guest, Seats (whole number), Ticket price (money) and RSVP (choices Yes or No). Add records, derive Payment as Seats times Ticket price and show total Payment.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Guest",
+        "value": "Asha",
+        "checks": []
+      },
+      {
+        "label": "Seats",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Ticket price",
+        "value": "12.55",
+        "checks": []
+      },
+      {
+        "label": "RSVP",
+        "value": "Yes",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Guest",
+              "Seats",
+              "Ticket price",
+              "RSVP",
+              "Payment",
+              "Action",
+              "Asha",
+              "2",
+              "12.55",
+              "Yes",
+              "25.1"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O04",
+    "domain": "generic_derived_columns",
+    "prompt": "Create a local contractor register with Project, Labour (money) and Freight (money). Add records and compute Combined cost as Labour plus Freight, show total Combined cost and export CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Project",
+        "value": "Warehouse",
+        "checks": []
+      },
+      {
+        "label": "Labour",
+        "value": "0.10",
+        "checks": []
+      },
+      {
+        "label": "Freight",
+        "value": "0.20",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Combined cost: 0.3"
+            }
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Project\",\"Labour\",\"Freight\",\"Combined cost\"\r\n\"Warehouse\",\"0.1\",\"0.2\",\"0.3\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O05",
+    "domain": "generic_derived_columns",
+    "prompt": "Create a local cash register with Name, Received (money) and Spent (money). Add, edit and remove records, calculate Balance as Received minus Spent and show total Balance.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Office",
+        "checks": []
+      },
+      {
+        "label": "Received",
+        "value": "1.00",
+        "checks": []
+      },
+      {
+        "label": "Spent",
+        "value": "1.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Received",
+              "Spent",
+              "Balance",
+              "Action",
+              "Office",
+              "1",
+              "1.25",
+              "-0.25"
+            ]
+          },
+          {
+            "node": {
+              "text": "Total Balance: -0.25"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Office",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Spent",
+        "value": "0.75",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Balance: 0.25"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O06",
+    "domain": "generic_derived_columns",
+    "prompt": "Build a local stock discrepancy register with SKU, Counted (whole number), Expected (whole number). Add records, calculate Difference as Counted minus Expected and sort by Difference ascending.",
+    "checks": [],
+    "events": [
+      {
+        "label": "SKU",
+        "value": "High",
+        "checks": []
+      },
+      {
+        "label": "Counted",
+        "value": "8",
+        "checks": []
+      },
+      {
+        "label": "Expected",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "SKU",
+        "value": "Low",
+        "checks": []
+      },
+      {
+        "label": "Counted",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Expected",
+        "value": "8",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "SKU",
+              "Counted",
+              "Expected",
+              "Difference",
+              "Action",
+              "Low",
+              "2",
+              "8",
+              "-6",
+              "High",
+              "8",
+              "2",
+              "6"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O07",
+    "domain": "generic_derived_columns",
+    "prompt": "Make a local packaging register with Item, Boxes (whole number) and Units (whole number). Add records and calculate Pieces as Boxes times Units and show total Pieces.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Item",
+        "value": "Carton",
+        "checks": []
+      },
+      {
+        "label": "Boxes",
+        "value": "20",
+        "checks": []
+      },
+      {
+        "label": "Units",
+        "value": "60",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Item",
+              "Boxes",
+              "Units",
+              "Pieces",
+              "Action",
+              "Carton",
+              "20",
+              "60",
+              "1200"
+            ]
+          },
+          {
+            "node": {
+              "text": "Total Pieces: 1200"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O08",
+    "domain": "generic_derived_columns",
+    "prompt": "Create a local order register with Item, Price (money) and Qty (whole number). Add records and calculate Amount as Qty times Price and sort by Amount descending.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Item",
+        "value": "Small",
+        "checks": []
+      },
+      {
+        "label": "Price",
+        "value": "2.5",
+        "checks": []
+      },
+      {
+        "label": "Qty",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Item",
+        "value": "Large",
+        "checks": []
+      },
+      {
+        "label": "Price",
+        "value": "10",
+        "checks": []
+      },
+      {
+        "label": "Qty",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Item",
+              "Price",
+              "Qty",
+              "Amount",
+              "Action",
+              "Large",
+              "10",
+              "2",
+              "20",
+              "Small",
+              "2.5",
+              "2",
+              "5"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O09",
+    "domain": "generic_derived_columns",
+    "prompt": "Create a local bill register with Name, Base (money) and Extra (money). Add records, compute Bill as Base plus Extra, search by Name, show total Bill and export CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "Base",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Extra",
+        "value": "1",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Name",
+        "value": "B",
+        "checks": []
+      },
+      {
+        "label": "Base",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Extra",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Search",
+        "value": "B",
+        "checks": [
+          {
+            "node": {
+              "text": "Total Bill: 9"
+            }
+          },
+          {
+            "ordered_texts": [
+              "Name",
+              "Base",
+              "Extra",
+              "Bill",
+              "Action",
+              "B",
+              "2",
+              "2",
+              "4"
+            ]
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Name\",\"Base\",\"Extra\",\"Bill\"\r\n\"A\",\"4\",\"1\",\"5\"\r\n\"B\",\"2\",\"2\",\"4\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O10",
+    "domain": "generic_derived_columns",
+    "prompt": "Build a local player register with Name, Wins (whole number) and Bonus (whole number). Add records and compute Points as Wins plus Bonus, show total Points.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Alex",
+        "checks": []
+      },
+      {
+        "label": "Wins",
+        "value": "5",
+        "checks": []
+      },
+      {
+        "label": "Bonus",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Points: 9"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Kim",
+        "checks": []
+      },
+      {
+        "label": "Wins",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Bonus",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Points: 14"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Alex",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Points: 5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O11",
+    "domain": "generic_derived_columns",
+    "prompt": "Create a local quote register with Client, Amount (money) and Discount (money). Add, edit and remove records, calculate Net as Amount minus Discount, show total Net and download CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Client",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "100",
+        "checks": []
+      },
+      {
+        "label": "Discount",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Net: 97"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit A",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Discount",
+        "value": "5.50",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Net: 94.5"
+            }
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Client\",\"Amount\",\"Discount\",\"Net\"\r\n\"A\",\"100\",\"5.5\",\"94.5\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "O12",
+    "domain": "generic_derived_columns",
+    "prompt": "Create a local production tracker with Batch, Quantity (whole number) and Rate (money). Add records and compute Material cost as Quantity times Rate, sort by Material cost ascending, show total Material cost.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Batch",
+        "value": "Maximum",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "999999",
+        "checks": []
+      },
+      {
+        "label": "Rate",
+        "value": "999999.99",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Material cost: 999998990000.01"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Batch",
+        "value": "Small",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "1",
+        "checks": []
+      },
+      {
+        "label": "Rate",
+        "value": "0.99",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Material cost: 999998990001"
+            }
+          },
+          {
+            "ordered_texts": [
+              "Batch",
+              "Quantity",
+              "Rate",
+              "Material cost",
+              "Action",
+              "Small",
+              "1",
+              "0.99",
+              "0.99",
+              "Maximum",
+              "999999",
+              "999999.99",
+              "999998990000.01"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ON01",
+    "domain": "negative",
+    "prompt": "Create a local order register with Item and Quantity (whole number). Add records and compute Value as Quantity times Missing.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "ON02",
+    "domain": "negative",
+    "prompt": "Create a local stock register with Quantity (whole number) and Rate (money). Add records and compute Quantity as Quantity times Rate.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "ON03",
+    "domain": "negative",
+    "prompt": "Create a local expense register with A (money) and B (money). Add records and compute Product as A times B.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "ON04",
+    "domain": "negative",
+    "prompt": "Create a local quote register with Qty (whole number) and Fee (money). Add records and compute Sum as Qty plus Fee.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "ON05",
+    "domain": "negative",
+    "prompt": "Create a local ratio register with A (whole number) and B (whole number). Add records and compute Ratio as A divided by B.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "ON06",
+    "domain": "negative",
+    "prompt": "Create a local quote register with Qty (whole number), Fee (money) and Tax (money). Add records and compute Value as Qty times Fee plus Tax.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "ON07",
+    "domain": "negative",
+    "prompt": "Create a local quote register with Qty (whole number), Fee (money). Add records and compute Value as Qty times Fee and show total Missing.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "ON08",
+    "domain": "negative",
+    "prompt": "Create a local quote register with Qty (whole number), Fee (money). Add records and compute Value as Qty times Fee and upload it to a server.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

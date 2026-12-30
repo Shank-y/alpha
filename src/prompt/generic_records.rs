@@ -16,12 +16,45 @@ pub struct Field {
     pub label: String,
     pub kind: Kind,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Op {
+    Plus,
+    Minus,
+    Times,
+}
+impl Op {
+    fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "plus" => Self::Plus,
+            "minus" => Self::Minus,
+            "times" => Self::Times,
+            _ => return None,
+        })
+    }
+    fn name(self) -> &'static str {
+        match self {
+            Self::Plus => "plus",
+            Self::Minus => "minus",
+            Self::Times => "times",
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Derived {
+    label: String,
+    left: usize,
+    right: usize,
+    op: Op,
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spec {
     pub title: String,
     pub fields: Vec<Field>,
     pub search: Option<usize>,
     pub total: Option<usize>,
+    pub sort: Option<(usize, bool)>,
+    pub export: bool,
+    pub derived: Option<Derived>,
 }
 fn label_ok(s: &str, max: usize) -> bool {
     !s.is_empty()
@@ -32,17 +65,53 @@ fn label_ok(s: &str, max: usize) -> bool {
         && s.trim() == s
 }
 impl Spec {
+    fn derived_kind(&self) -> Option<Kind> {
+        let d = self.derived.as_ref()?;
+        let a = &self.fields.get(d.left)?.kind;
+        let b = &self.fields.get(d.right)?.kind;
+        if !matches!(a, Kind::Money | Kind::Whole) || !matches!(b, Kind::Money | Kind::Whole) {
+            return None;
+        }
+        match d.op {
+            Op::Plus | Op::Minus if a == b => Some(a.clone()),
+            Op::Times if *a == Kind::Whole || *b == Kind::Whole => {
+                Some(if *a == Kind::Money || *b == Kind::Money {
+                    Kind::Money
+                } else {
+                    Kind::Whole
+                })
+            }
+            _ => None,
+        }
+    }
+    fn columns(&self) -> Vec<&str> {
+        self.fields
+            .iter()
+            .map(|f| f.label.as_str())
+            .chain(self.derived.iter().map(|d| d.label.as_str()))
+            .collect()
+    }
+    fn column_kind(&self, n: usize) -> Option<Kind> {
+        if n == self.fields.len() {
+            self.derived_kind()
+        } else {
+            self.fields.get(n).map(|f| f.kind.clone())
+        }
+    }
     pub fn valid(&self) -> bool {
         if !label_ok(&self.title, 80) || !(2..=6).contains(&self.fields.len()) {
             return false;
         }
         let mut seen = BTreeSet::new();
         if !self.fields.iter().all(|f| {
+            let reserved = [
+                "add", "edit", "remove", "save", "cancel", "search", "action",
+            ]
+            .contains(&f.label.to_lowercase().as_str())
+                || (self.sort.is_some() && f.label.eq_ignore_ascii_case("Sort"))
+                || (self.export && f.label.eq_ignore_ascii_case("Export CSV"));
             label_ok(&f.label, 48)
-                && ![
-                    "add", "edit", "remove", "save", "cancel", "search", "action",
-                ]
-                .contains(&f.label.to_lowercase().as_str())
+                && !reserved
                 && seen.insert(f.label.to_lowercase())
                 && match &f.kind {
                     Kind::Choices(opts) => {
@@ -60,17 +129,36 @@ impl Spec {
         }) {
             return false;
         }
-        self.search.is_none_or(|n| n < self.fields.len())
-            && self.total.is_none_or(|n| {
-                self.fields
-                    .get(n)
-                    .is_some_and(|f| matches!(f.kind, Kind::Whole | Kind::Money))
-            })
+        if let Some(d) = &self.derived {
+            if !label_ok(&d.label, 48)
+                || !seen.insert(d.label.to_lowercase())
+                || [
+                    "add",
+                    "edit",
+                    "remove",
+                    "save",
+                    "cancel",
+                    "search",
+                    "sort",
+                    "action",
+                    "export csv",
+                ]
+                .contains(&d.label.to_lowercase().as_str())
+                || self.derived_kind().is_none()
+            {
+                return false;
+            }
+        }
+        self.sort.is_none_or(|(n, _)| self.column_kind(n).is_some())
+            && self.search.is_none_or(|n| n < self.fields.len())
+            && self
+                .total
+                .is_none_or(|n| matches!(self.column_kind(n), Some(Kind::Whole | Kind::Money)))
     }
     pub fn decode(s: &str, line: usize) -> Result<Self, Diagnostic> {
         let bad = || Diagnostic::new(line, "Invalid or noncanonical local record schema");
         let raw: Value = serde_json::from_str(s).map_err(|_| bad())?;
-        if raw.as_object().is_none_or(|o| o.len() != 4) {
+        if raw.as_object().is_none_or(|o| !(4..=7).contains(&o.len())) {
             return Err(bad());
         }
         let index = |v: &Value| -> Option<Option<usize>> {
@@ -114,6 +202,35 @@ impl Spec {
             fields,
             search: index(raw.get("search").ok_or_else(bad)?).ok_or_else(bad)?,
             total: index(raw.get("total").ok_or_else(bad)?).ok_or_else(bad)?,
+            sort: if let Some(v) = raw.get("sort") {
+                let arr = v.as_array().ok_or_else(bad)?;
+                if arr.len() != 2 {
+                    return Err(bad());
+                }
+                Some((
+                    usize::try_from(arr[0].as_u64().ok_or_else(bad)?).map_err(|_| bad())?,
+                    arr[1].as_bool().ok_or_else(bad)?,
+                ))
+            } else {
+                None
+            },
+            export: if let Some(v) = raw.get("export") {
+                v.as_bool().ok_or_else(bad)?
+            } else {
+                false
+            },
+            derived: if let Some(v) = raw.get("derived") {
+                Some(Derived {
+                    label: v["label"].as_str().ok_or_else(bad)?.into(),
+                    left: usize::try_from(v["left"].as_u64().ok_or_else(bad)?)
+                        .map_err(|_| bad())?,
+                    right: usize::try_from(v["right"].as_u64().ok_or_else(bad)?)
+                        .map_err(|_| bad())?,
+                    op: Op::parse(v["op"].as_str().ok_or_else(bad)?).ok_or_else(bad)?,
+                })
+            } else {
+                None
+            },
         };
         if !v.valid() || v.canonical() != s {
             return Err(bad());
@@ -122,8 +239,19 @@ impl Spec {
     }
     pub fn canonical(&self) -> String {
         let fields=self.fields.iter().map(|f|json!({"label":f.label,"kind":match &f.kind{Kind::Text=>json!("text"),Kind::Email=>json!("email"),Kind::Whole=>json!("whole"),Kind::Money=>json!("money"),Kind::Choices(opts)=>json!({"choices":opts})}})).collect::<Vec<_>>();
-        json!({"title":self.title,"fields":fields,"search":self.search,"total":self.total})
-            .to_string()
+        let mut value =
+            json!({"title":self.title,"fields":fields,"search":self.search,"total":self.total});
+        if let Some((n, desc)) = self.sort {
+            value["sort"] = json!([n, desc]);
+        }
+        if self.export {
+            value["export"] = json!(true);
+        }
+        if let Some(d) = &self.derived {
+            value["derived"] =
+                json!({"label":d.label,"left":d.left,"right":d.right,"op":d.op.name()});
+        }
+        value.to_string()
     }
 }
 // Only a narrowly declared named record collection, not a general instruction classifier.
@@ -283,6 +411,27 @@ fn parse_field(s: &str) -> Option<Field> {
         kind,
     })
 }
+fn match_column(words: &[String], labels: &[&str]) -> Option<(usize, usize)> {
+    labels
+        .iter()
+        .enumerate()
+        .filter_map(|(n, f)| {
+            let label = f.to_ascii_lowercase();
+            let parts = label
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+            if words
+                .first()
+                .is_some_and(|w| w.strip_prefix('\0') == Some(label.as_str()))
+            {
+                Some((n, 1))
+            } else {
+                words.starts_with(&parts).then_some((n, parts.len()))
+            }
+        })
+        .max_by_key(|(_, len)| *len)
+}
 pub fn parse(c: &Clause) -> Option<Clause> {
     let (title, start) = header(&c.tokens)?;
     let mut fields = vec![];
@@ -303,20 +452,28 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             continue;
         }
         let key = t.key();
+        let new_operation = c.tokens.get(n + 1).is_some_and(|next| {
+            !next.quoted
+                && ((key == "sort" && next.key() == "by")
+                    || ((key == "export" || key == "download") && next.key() == "csv"))
+        });
         if depth == 0
-            && [
-                "let",
-                "allow",
-                "add",
-                "edit",
-                "remove",
-                "delete",
-                "search",
-                "show",
-                "display",
-                "calculate",
-            ]
-            .contains(&key.as_str())
+            && (new_operation
+                || [
+                    "let",
+                    "allow",
+                    "add",
+                    "edit",
+                    "remove",
+                    "delete",
+                    "search",
+                    "show",
+                    "display",
+                    "calculate",
+                    "compute",
+                    "derive",
+                ]
+                .contains(&key.as_str()))
         {
             tail_idx = Some(n);
             break;
@@ -361,7 +518,21 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         fields: fs,
         search: None,
         total: None,
+        sort: None,
+        export: false,
+        derived: None,
     };
+    let raw_words = c.tokens[tail_idx..]
+        .iter()
+        .filter(|t| !t.key().is_empty())
+        .map(|t| {
+            if t.quoted {
+                t.text.clone()
+            } else {
+                t.text.trim_matches([',', '.', ':', '!', '?']).to_string()
+            }
+        })
+        .collect::<Vec<_>>();
     let mut words = c.tokens[tail_idx..]
         .iter()
         .map(|t| {
@@ -409,9 +580,57 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             }
             continue;
         }
+        if words.starts_with(&["export".to_string(), "csv".to_string()])
+            || words.starts_with(&["download".to_string(), "csv".to_string()])
+        {
+            if spec.export {
+                return None;
+            }
+            spec.export = true;
+            words.drain(..2);
+            if words.first().is_some_and(|w| w == "button") {
+                words.remove(0);
+            }
+            continue;
+        }
+        if matches!(words[0].as_str(), "calculate" | "compute" | "derive")
+            && !words.get(1).is_some_and(|w| w == "total" || w == "the")
+        {
+            if spec.derived.is_some() {
+                return None;
+            }
+            words.remove(0);
+            let delimiter = words.iter().position(|w| w == "as")?;
+            if delimiter == 0 {
+                return None;
+            }
+            let consumed = raw_words.len().checked_sub(words.len())?;
+            let label = raw_words.get(consumed..consumed + delimiter)?.join(" ");
+            words.drain(..delimiter + 1);
+            let input_labels = spec
+                .fields
+                .iter()
+                .map(|f| f.label.as_str())
+                .collect::<Vec<_>>();
+            let (left, len) = match_column(&words, &input_labels)?;
+            words.drain(..len);
+            let op = Op::parse(words.first()?)?;
+            words.remove(0);
+            let (right, len) = match_column(&words, &input_labels)?;
+            words.drain(..len);
+            spec.derived = Some(Derived {
+                label,
+                left,
+                right,
+                op,
+            });
+            spec.derived_kind()?;
+            continue;
+        }
+        let sort = words.starts_with(&["sort".to_string(), "by".to_string()]);
         let search = words.starts_with(&["search".to_string(), "by".to_string()]);
         let total = matches!(words[0].as_str(), "show" | "display" | "calculate");
-        if search {
+        if search || sort {
             words.drain(..2);
         } else if total {
             words.remove(0);
@@ -428,27 +647,20 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         } else {
             return None;
         }
-        let (n, len) = spec
-            .fields
-            .iter()
-            .enumerate()
-            .filter_map(|(n, f)| {
-                let label = f.label.to_ascii_lowercase();
-                let parts = label
-                    .split_whitespace()
-                    .map(str::to_owned)
-                    .collect::<Vec<_>>();
-                if words
-                    .first()
-                    .is_some_and(|w| w.strip_prefix('\0') == Some(label.as_str()))
-                {
-                    Some((n, 1))
-                } else {
-                    words.starts_with(&parts).then_some((n, parts.len()))
-                }
-            })
-            .max_by_key(|(_, len)| *len)?;
+        let (n, len) = match_column(&words, &spec.columns())?;
         words.drain(..len);
+        if sort {
+            let desc = match words.first()?.as_str() {
+                "ascending" => false,
+                "descending" => true,
+                _ => return None,
+            };
+            words.remove(0);
+            if spec.sort.replace((n, desc)).is_some() {
+                return None;
+            }
+            continue;
+        }
         let slot = if search {
             &mut spec.search
         } else {
@@ -493,6 +705,14 @@ pub(super) fn default(f: &Field) -> String {
         _ => String::new(),
     }
 }
+pub(super) fn sort_options(s: &Spec) -> Option<[String; 3]> {
+    let (n, _) = s.sort?;
+    Some([
+        "Insertion".into(),
+        format!("{} ascending", s.columns()[n]),
+        format!("{} descending", s.columns()[n]),
+    ])
+}
 pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
     let mut v = vec![
         (field(i, "rows"), json!([])),
@@ -501,6 +721,12 @@ pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
         (field(i, "query"), json!("")),
         (field(i, "message"), json!("Enter a record")),
     ];
+    if let Some((_, desc)) = s.sort {
+        v.push((
+            field(i, "sort"),
+            json!(sort_options(s).unwrap()[if desc { 2 } else { 1 }]),
+        ));
+    }
     v.extend(
         s.fields
             .iter()
@@ -529,6 +755,84 @@ Function GENERIC_TOTAL with rows as List,position as Integer,money as Boolean re
             Set total to total plus integer(item.values[position])
     Return RECORD_AMOUNT(total,money)
 
+Function GENERIC_NUMERIC with value as Text,money as Boolean returns Integer
+    If money
+        Return integer(decimal_op("mul",value,"100",0))
+    Return integer(value)
+
+Function GENERIC_DERIVED_ROWS with rows as List,left as Integer,right as Integer,op as Text,left_money as Boolean,right_money as Boolean returns List
+    Let result is []
+    For each item in rows
+        Let a is GENERIC_NUMERIC(item.values[left],left_money)
+        Let b is GENERIC_NUMERIC(item.values[right],right_money)
+        Let value is 0
+        Choose op
+            When "plus"
+                Set value to a plus b
+            When "minus"
+                Set value to a minus b
+            When "times"
+                Set value to a times b
+        Set item.values to append(item.values,RECORD_AMOUNT(value,left_money or right_money))
+        Set result to append(result,item)
+    Return result
+
+Function GENERIC_SORT_KEY with item as Map,position as Integer,kind as Text returns Any
+    If kind is "money"
+        Return integer(decimal_op("mul",item.values[position],"100",0))
+    If kind is "whole"
+        Return integer(item.values[position])
+    Return lowercase(item.values[position])
+
+Function GENERIC_ORDER with rows as List,position as Integer,kind as Text,mode as Text,descending as Text returns List
+    If mode is "Insertion"
+        Return rows
+    Let keys is []
+    For each item in rows
+        Let k is GENERIC_SORT_KEY(item,position,kind)
+        If not contains(keys,k)
+            Set keys to append(keys,k)
+    Set keys to sort(keys)
+    If mode is descending
+        Set keys to reverse(keys)
+    Let result is []
+    For each k in keys
+        For each item in rows
+            If GENERIC_SORT_KEY(item,position,kind) is k
+                Set result to append(result,item)
+    Return result
+
+Function GENERIC_CSV_CELL with value as Text,numeric as Boolean returns Text
+    If not numeric and contains(["=","+","-","@","＝","＋","－","＠"],slice(value,0,1))
+        Set value to "'" plus value
+    Return "\"" plus replace(value,"\"","\"\"") plus "\""
+
+Function GENERIC_CSV_ROW with values as List,numeric as List returns Text
+    Let result is ""
+    Let separator is ""
+    Let n is 0
+    For each value in values
+        Set result to result plus separator plus GENERIC_CSV_CELL(value,contains(numeric,n))
+        Set separator to ","
+        Set n to n plus 1
+    Return result plus "\r\n"
+
+Function GENERIC_CSV with rows as List,labels as List,numeric as List returns Text
+    Let result is GENERIC_CSV_ROW(labels,[])
+    For each row in rows
+        Set result to result plus GENERIC_CSV_ROW(row.values,numeric)
+    Return result
+
+Function GENERIC_EXPORT_OK with csv as Text returns Boolean
+    If length(csv) is above 16000
+        Return false
+    Return length(regex_find("\\x00",csv)) is 0
+
+Function GENERIC_EXPORT_STATUS with csv as Text returns Text
+    If GENERIC_EXPORT_OK(csv)
+        Return "Export includes all committed records in insertion order"
+    Return "CSV exceeds the safe export limit or contains an unsupported character"
+
 "#;
 pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
     let mut children = vec![format!(
@@ -551,14 +855,32 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
         let k = q(&key(i, "query"))?;
         children.push(format!("{{\"kind\":\"input\",\"key\":{k},\"label\":\"Search\",\"input_type\":\"search\",\"action\":{k},\"value\":state.{}}}",field(i,"query")));
     }
-    let header = json!({"kind":"table_head","children":[{"kind":"table_row","children":s.fields.iter().map(|f|f.label.as_str()).chain(["Action"]).map(|l|json!({"kind":"table_header","children":[{"kind":"text","text":l}]})).collect::<Vec<_>>()}]});
-    children.push(format!("{{\"kind\":\"table\",\"children\":[{},{{\"kind\":\"table_body\",\"children\":GENERIC_ROWS(state.{},{},{},{},state.{},{})}}]}}",emit::literal(&header)?,field(i,"rows"),q(&format!("generic-{i}-"))?,q(&key(i,"remove"))?,q(&key(i,"edit"))?,field(i,"query"),s.search.unwrap_or(0)));
+    if let Some(opts) = sort_options(s) {
+        let k = q(&key(i, "sort"))?;
+        children.push(format!("{{\"kind\":\"select\",\"key\":{k},\"label\":\"Sort\",\"action\":{k},\"value\":state.{},\"options\":{}}}",field(i,"sort"),emit::literal(&json!(opts.iter().map(|o|json!({"label":o,"value":o})).collect::<Vec<_>>()))?));
+    }
+    let ordered = if let Some((n, _)) = s.sort {
+        let kind = match s.column_kind(n).expect("valid sort column") {
+            Kind::Money => "money",
+            Kind::Whole => "whole",
+            _ => "text",
+        };
+        format!(
+            "GENERIC_ORDER(display_rows,{n},{},state.{},{})",
+            q(kind)?,
+            field(i, "sort"),
+            q(&sort_options(s).unwrap()[2])?
+        )
+    } else {
+        "display_rows".into()
+    };
+    let header = json!({"kind":"table_head","children":[{"kind":"table_row","children":s.columns().into_iter().chain(["Action"]).map(|l|json!({"kind":"table_header","children":[{"kind":"text","text":l}]})).collect::<Vec<_>>()}]});
+    children.push(format!("{{\"kind\":\"table\",\"children\":[{},{{\"kind\":\"table_body\",\"children\":GENERIC_ROWS({ordered},{},{},{},state.{},{})}}]}}",emit::literal(&header)?,q(&format!("generic-{i}-"))?,q(&key(i,"remove"))?,q(&key(i,"edit"))?,field(i,"query"),s.search.unwrap_or(0)));
     if let Some(n) = s.total {
         children.push(format!(
-            "{{\"kind\":\"status\",\"text\":{} plus GENERIC_TOTAL(state.{},{n},{})}}",
-            q(&format!("Total {}: ", s.fields[n].label))?,
-            field(i, "rows"),
-            s.fields[n].kind == Kind::Money
+            "{{\"kind\":\"status\",\"text\":{} plus GENERIC_TOTAL(display_rows,{n},{})}}",
+            q(&format!("Total {}: ", s.columns()[n]))?,
+            s.column_kind(n) == Some(Kind::Money)
         ));
     }
     children.push(format!(
@@ -568,8 +890,37 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
     let mut result = format!(
         "Function GENERIC_VIEW_{i} with state as Map returns Map\n    Let children is []\n"
     );
+    if let Some(d) = &s.derived {
+        result.push_str(&format!(
+            "    Let display_rows is GENERIC_DERIVED_ROWS(state.{},{},{},{},{},{})\n",
+            field(i, "rows"),
+            d.left,
+            d.right,
+            q(d.op.name())?,
+            s.fields[d.left].kind == Kind::Money,
+            s.fields[d.right].kind == Kind::Money
+        ));
+    } else {
+        result.push_str(&format!(
+            "    Let display_rows is state.{}\n",
+            field(i, "rows")
+        ));
+    }
     for child in children {
         result.push_str(&format!("    Set children to append(children,{child})\n"));
+    }
+    if s.export {
+        let labels = s.columns();
+        let numeric = (0..labels.len())
+            .filter(|n| matches!(s.column_kind(*n), Some(Kind::Money | Kind::Whole)))
+            .collect::<Vec<_>>();
+        result.push_str(&format!(
+            "    Let csv is GENERIC_CSV(display_rows,{},{})\n",
+            emit::literal(&json!(labels))?,
+            emit::literal(&json!(numeric))?
+        ));
+        result.push_str(&format!("    If GENERIC_EXPORT_OK(csv)\n        Set children to append(children,{{\"kind\":\"local-download\",\"key\":{},\"label\":\"Export CSV\",\"filename\":\"records.csv\",\"content\":csv}})\n    Else\n        Set children to append(children,{{\"kind\":\"status\",\"text\":\"Export CSV unavailable\"}})\n",q(&key(i,"export"))?));
+        result.push_str("    Set children to append(children,{\"kind\":\"status\",\"text\":GENERIC_EXPORT_STATUS(csv)})\n");
     }
     result.push_str("    Return {\"kind\":\"section\",\"children\":children}\n\n");
     Ok(result)
@@ -630,6 +981,12 @@ pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> 
             format!("Set state.{} to event.value", field(i, "query")),
         ));
     }
+    if s.sort.is_some() {
+        out.push((
+            key(i, "sort"),
+            format!("Set state.{} to event.value", field(i, "sort")),
+        ));
+    }
     let reset = |indent: &str| clear.join(&format!("\n{indent}"));
     out.push((key(i,"edit"),format!("For each item in state.{rows}\n                If item.id is event.value\n                    {}\n                    Set state.{msg} to \"Editing\"",restore.join("\n                    "))));
     out.push((
@@ -656,22 +1013,50 @@ fn cents(v: &str, money: bool) -> Option<i64> {
     if !money {
         return v.parse().ok();
     }
+    let (negative, v) = if let Some(s) = v.strip_prefix('-') {
+        (true, s)
+    } else {
+        (false, v)
+    };
     let (w, f) = v.split_once('.').unwrap_or((v, ""));
-    Some(
-        w.parse::<i64>().ok()? * 100
-            + if f.is_empty() {
-                0
-            } else {
-                f.parse::<i64>().ok()? * if f.len() == 1 { 10 } else { 1 }
-            },
-    )
+    let result = w
+        .parse::<i64>()
+        .ok()?
+        .checked_mul(100)?
+        .checked_add(if f.is_empty() {
+            0
+        } else {
+            f.parse::<i64>().ok()? * if f.len() == 1 { 10 } else { 1 }
+        })?;
+    Some(if negative { -result } else { result })
 }
 fn amount(v: i64, money: bool) -> String {
     if !money {
         return v.to_string();
     }
-    let s = format!("{}.{:02}", v / 100, v % 100);
-    s.trim_end_matches('0').trim_end_matches('.').to_string()
+    let a = v.unsigned_abs();
+    let sign = if v < 0 { "-" } else { "" };
+    format!("{sign}{}.{:02}", a / 100, a % 100)
+        .trim_end_matches('0')
+        .trim_end_matches('.')
+        .into()
+}
+fn derive_value(s: &Spec, row: &Value) -> Option<String> {
+    let d = s.derived.as_ref()?;
+    let a = cents(
+        row["values"][d.left].as_str()?,
+        s.fields[d.left].kind == Kind::Money,
+    )?;
+    let b = cents(
+        row["values"][d.right].as_str()?,
+        s.fields[d.right].kind == Kind::Money,
+    )?;
+    let v = match d.op {
+        Op::Plus => a.checked_add(b)?,
+        Op::Minus => a.checked_sub(b)?,
+        Op::Times => a.checked_mul(b)?,
+    };
+    Some(amount(v, s.derived_kind()? == Kind::Money))
 }
 pub fn verify(
     i: usize,
@@ -688,7 +1073,12 @@ pub fn verify(
     };
     let children = view["children"].as_array().ok_or_else(fail)?;
     if children.len()
-        != s.fields.len() + 5 + usize::from(s.search.is_some()) + usize::from(s.total.is_some())
+        != s.fields.len()
+            + 5
+            + usize::from(s.search.is_some())
+            + usize::from(s.total.is_some())
+            + usize::from(s.sort.is_some())
+            + if s.export { 2 } else { 0 }
     {
         return Err(fail());
     }
@@ -717,6 +1107,17 @@ pub fn verify(
             return Err(fail());
         }
     }
+    let mut displayed = rows.clone();
+    if s.derived.is_some() {
+        for row in &mut displayed {
+            let value = derive_value(s, row).ok_or_else(fail)?;
+            row["values"]
+                .as_array_mut()
+                .ok_or_else(fail)?
+                .push(json!(value));
+        }
+    }
+    let rows = &displayed;
     for (n, f) in s.fields.iter().enumerate() {
         let node = &children[n + 1];
         let expected = state[field(i, &draft(n))].clone();
@@ -763,19 +1164,37 @@ pub fn verify(
     } else if !query.is_empty() {
         return Err(fail());
     }
+    let sort_mode = if let Some(opts) = sort_options(s) {
+        let mode = state[field(i, "sort")].as_str().ok_or_else(fail)?;
+        if !opts.iter().any(|o| o == mode)
+            || children[p]["label"] != "Sort"
+            || children[p]["value"] != mode
+            || children[p]["options"]
+                != json!(opts
+                    .iter()
+                    .map(|o| json!({"label":o,"value":o}))
+                    .collect::<Vec<_>>())
+        {
+            return Err(fail());
+        }
+        p += 1;
+        mode
+    } else {
+        "Insertion"
+    };
     let table = &children[p];
     let headers = table["children"][0]["children"][0]["children"]
         .as_array()
         .ok_or_else(fail)?;
-    if headers.len() != s.fields.len() + 1
+    if headers.len() != s.columns().len() + 1
         || headers
             .iter()
-            .zip(s.fields.iter().map(|f| f.label.as_str()).chain(["Action"]))
+            .zip(s.columns().into_iter().chain(["Action"]))
             .any(|(h, l)| h["children"][0]["text"] != l)
     {
         return Err(fail());
     }
-    let visible = rows
+    let mut visible = rows
         .iter()
         .filter(|r| {
             r["values"][s.search.unwrap_or(0)]
@@ -785,6 +1204,25 @@ pub fn verify(
                 .contains(&query.to_lowercase())
         })
         .collect::<Vec<_>>();
+    if let Some((n, _)) = s.sort {
+        if sort_mode != "Insertion" {
+            let desc = sort_mode == sort_options(s).unwrap()[2];
+            visible.sort_by(|a, b| {
+                let a = a["values"][n].as_str().unwrap();
+                let b = b["values"][n].as_str().unwrap();
+                let ord = match s.column_kind(n).expect("valid sort column") {
+                    Kind::Money => cents(a, true).cmp(&cents(b, true)),
+                    Kind::Whole => cents(a, false).cmp(&cents(b, false)),
+                    _ => a.to_lowercase().cmp(&b.to_lowercase()),
+                };
+                if desc {
+                    ord.reverse()
+                } else {
+                    ord
+                }
+            });
+        }
+    }
     let drawn = table["children"][1]["children"]
         .as_array()
         .ok_or_else(fail)?;
@@ -793,7 +1231,7 @@ pub fn verify(
     }
     for (row, node) in visible.into_iter().zip(drawn) {
         let cells = node["children"].as_array().ok_or_else(fail)?;
-        if cells.len() != s.fields.len() + 1
+        if cells.len() != s.columns().len() + 1
             || cells
                 .iter()
                 .zip(row["values"].as_array().ok_or_else(fail)?)
@@ -801,7 +1239,7 @@ pub fn verify(
         {
             return Err(fail());
         }
-        let a = &cells[s.fields.len()]["children"];
+        let a = &cells[s.columns().len()]["children"];
         for (n, action) in ["remove", "edit"].iter().enumerate() {
             if a[n]["key"] != format!("generic-{i}-{action}-{}", row["id"])
                 || a[n]["label"]
@@ -817,7 +1255,7 @@ pub fn verify(
     }
     p += 1;
     if let Some(n) = s.total {
-        let money = s.fields[n].kind == Kind::Money;
+        let money = s.column_kind(n) == Some(Kind::Money);
         let total = rows
             .iter()
             .map(|r| cents(r["values"][n].as_str()?, money))
@@ -825,12 +1263,76 @@ pub fn verify(
             .ok_or_else(fail)?
             .into_iter()
             .sum();
-        if children[p]["text"] != format!("Total {}: {}", s.fields[n].label, amount(total, money)) {
+        if children[p]["text"] != format!("Total {}: {}", s.columns()[n], amount(total, money)) {
             return Err(fail());
         }
         p += 1;
     }
-    if children.len() != p + 1 || children[p]["text"] != state[field(i, "message")] {
+    if children[p]["text"] != state[field(i, "message")] {
+        return Err(fail());
+    }
+    p += 1;
+    if s.export {
+        let csv_cell = |v: &str, numeric: bool| {
+            let prefix = if !numeric && v.starts_with(['=', '+', '-', '@', '＝', '＋', '－', '＠'])
+            {
+                "'"
+            } else {
+                ""
+            };
+            format!("\"{prefix}{}\"", v.replace('"', "\"\""))
+        };
+        let mut csv = s
+            .columns()
+            .into_iter()
+            .map(|label| csv_cell(label, false))
+            .collect::<Vec<_>>()
+            .join(",")
+            + "\r\n";
+        for row in rows {
+            csv.push_str(
+                &row["values"]
+                    .as_array()
+                    .ok_or_else(fail)?
+                    .iter()
+                    .enumerate()
+                    .map(|(n, v)| {
+                        csv_cell(
+                            v.as_str().unwrap(),
+                            matches!(s.column_kind(n), Some(Kind::Money | Kind::Whole)),
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(","),
+            );
+            csv.push_str("\r\n");
+        }
+        let ok = csv.chars().count() <= 16000 && !csv.contains('\0');
+        let text = if ok {
+            "Export includes all committed records in insertion order"
+        } else {
+            "CSV exceeds the safe export limit or contains an unsupported character"
+        };
+        let export = &children[p];
+        if ok {
+            if export["kind"] != "button"
+                || export["local_download"] != true
+                || export["label"] != "Export CSV"
+                || export["filename"] != "records.csv"
+                || export["disabled"] != false
+                || export["content"] != csv
+            {
+                return Err(fail());
+            }
+        } else if export["kind"] != "status" || export["text"] != "Export CSV unavailable" {
+            return Err(fail());
+        }
+        if children[p + 1]["text"] != text {
+            return Err(fail());
+        }
+        p += 2;
+    }
+    if children.len() != p {
         return Err(fail());
     }
     Ok(())
