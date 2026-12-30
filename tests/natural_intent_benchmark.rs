@@ -670,3 +670,15 @@ fn record_grammar_quoted_schema_labels_are_not_commands() {
     )
     .is_err());
 }
+
+#[test]
+fn prospective_m_generic_record_schemas() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-m-generic-records.json")).unwrap();
+    let mut rows = Vec::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!("PROSPECTIVE_M_JSON={}", json!({"cases":rows}));
+}

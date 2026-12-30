@@ -1,0 +1,133 @@
+{
+  "fixture_sha256": "bb9dde7dd8e1fcc2b4b873122b25e9a23ea183d4a2cfe19c79c19546ec0ff9bc",
+  "baseline_commit": "aaf7fe73db52a320776fb2addf7867fefd6a5241",
+  "scope": "authored prospective generic record schemas, multiple observable local events; not population-wide accuracy",
+  "baseline_summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "baseline": {
+    "cases": [
+      {
+        "detail": "Unsupported or ambiguous instruction: Author. Let me add, edit. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "generic_records",
+        "id": "M01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit, remove guests.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "generic_records",
+        "id": "M02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Use whole-number operands separated by and or commas",
+        "domain": "generic_records",
+        "id": "M03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit and remove expenses, calculate total Amount.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "generic_records",
+        "id": "M04",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit and remove records.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "generic_records",
+        "id": "M05",
+        "result": "rejected"
+      },
+      {
+        "detail": "Use whole-number operands separated by and or commas",
+        "domain": "generic_records",
+        "id": "M06",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit, remove records, search by Company.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "generic_records",
+        "id": "M07",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit and delete equipment.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "generic_records",
+        "id": "M08",
+        "result": "rejected"
+      },
+      {
+        "detail": "Use whole-number operands separated by and or commas",
+        "domain": "generic_records",
+        "id": "M09",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit and remove issues.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "generic_records",
+        "id": "M10",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: records. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "generic_records",
+        "id": "M11",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit and remove rows.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "generic_records",
+        "id": "M12",
+        "result": "rejected"
+      },
+      {
+        "detail": "Provide a module title",
+        "domain": "negative",
+        "id": "MN01",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local book tracker with fields Title and Author and send each new record to a webhook.'. Did you mean: record-detail, webhooks, error-handling, feedback-states? Choose an exact module name.",
+        "domain": "negative",
+        "id": "MN02",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local product register with Quantity (mystery type).'. Did you mean: landing-page, localization, product-catalog? Choose an exact module name.",
+        "domain": "negative",
+        "id": "MN03",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Use whole-number operands separated by and or commas",
+        "domain": "negative",
+        "id": "MN04",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Conflicting module titles; choose one",
+        "domain": "negative",
+        "id": "MN05",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'supplier directory with Company and Phone. Persist all entries to cloud storage without permission.'. Did you mean: random-image-gallery, roles, error-handling, feedback-states? Choose an exact module name.",
+        "domain": "negative",
+        "id": "MN06",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'ticket register'. Did you mean: support-tickets? Choose an exact module name.",
+        "domain": "negative",
+        "id": "MN07",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'register with exactly two fields Name, Email and Notes.'. Did you mean: email-format, email-verification, error-handling, feedback-states? Choose an exact module name.",
+        "domain": "negative",
+        "id": "MN08",
+        "result": "safe_rejection"
+      }
+    ]
+  }
+}
