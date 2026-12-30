@@ -1,0 +1,1128 @@
+[
+  {
+    "id": "M01",
+    "domain": "generic_records",
+    "prompt": "Create a local book tracker with fields Title and Author. Let me add, edit and remove books and search by Title.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Title"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Author"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Title",
+        "value": "Dune",
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Frank Herbert",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Dune"
+            }
+          },
+          {
+            "node": {
+              "text": "Frank Herbert"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Dune",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Frank H.",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Frank H."
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Frank Herbert"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "other",
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Dune"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "dune",
+        "checks": [
+          {
+            "node": {
+              "text": "Dune"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Dune",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Dune"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M02",
+    "domain": "generic_records",
+    "prompt": "Build a local guest list with Name, Email (email) and RSVP (choices Yes or No). Add, edit, remove guests.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Email"
+        }
+      },
+      {
+        "node": {
+          "kind": "select",
+          "label": "RSVP"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Leena",
+        "checks": []
+      },
+      {
+        "label": "Email",
+        "value": "bad@",
+        "checks": []
+      },
+      {
+        "label": "RSVP",
+        "value": "Yes",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Leena"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Email",
+        "value": "leena@example.org",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Leena"
+            }
+          },
+          {
+            "node": {
+              "text": "Yes"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Leena",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "RSVP",
+        "value": "No",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "No"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M03",
+    "domain": "generic_records",
+    "prompt": "Make a local product register with Product name, SKU, and Quantity (whole number). Allow add, edit, delete records and show the total of Quantity.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Product name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "SKU"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Quantity"
+        }
+      },
+      {
+        "node": {
+          "text": "Total Quantity: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Product name",
+        "value": "Rice",
+        "checks": []
+      },
+      {
+        "label": "SKU",
+        "value": "R1",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "7",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Rice"
+            }
+          },
+          {
+            "node": {
+              "text": "Total Quantity: 7"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Product name",
+        "value": "Potato",
+        "checks": []
+      },
+      {
+        "label": "SKU",
+        "value": "P2",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Quantity: 10"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Rice",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "8",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Quantity: 11"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Potato",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Quantity: 8"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M04",
+    "domain": "generic_records",
+    "prompt": "I need a local contractor expense register with fields Vendor, Project and Amount (money). Add, edit and remove expenses, calculate total Amount.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Vendor"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Project"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Amount"
+        }
+      },
+      {
+        "node": {
+          "text": "Total Amount: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Vendor",
+        "value": "Freight",
+        "checks": []
+      },
+      {
+        "label": "Project",
+        "value": "Warehouse",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "0.10",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Amount: 0.1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Vendor",
+        "value": "Labour",
+        "checks": []
+      },
+      {
+        "label": "Project",
+        "value": "Office",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "0.20",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Amount: 0.3"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Freight",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "0.15",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Amount: 0.35"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M05",
+    "domain": "generic_records",
+    "prompt": "Create a local project task register with Title, Owner and Status (choices Todo, Doing, Done). Add, edit and remove records.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Title"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Owner"
+        }
+      },
+      {
+        "node": {
+          "kind": "select",
+          "label": "Status"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Title",
+        "value": "Design",
+        "checks": []
+      },
+      {
+        "label": "Owner",
+        "value": "Kim",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Doing",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Design"
+            }
+          },
+          {
+            "node": {
+              "text": "Doing"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Design",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Done",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Done"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Doing"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M06",
+    "domain": "generic_records",
+    "prompt": "Make a reading tracker with fields Book and Pages (whole number), let me add and edit records, and show total Pages.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Book"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Pages"
+        }
+      },
+      {
+        "node": {
+          "text": "Total Pages: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Book",
+        "value": "Story",
+        "checks": []
+      },
+      {
+        "label": "Pages",
+        "value": "-1",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Story"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Pages",
+        "value": "12",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Story"
+            }
+          },
+          {
+            "node": {
+              "text": "Total Pages: 12"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Story",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Pages",
+        "value": "13.5",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Pages: 12"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Cancel",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Pages: 12"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M07",
+    "domain": "generic_records",
+    "prompt": "Build a local supplier directory with fields Company, Phone and Notes. Add, edit, remove records, search by Company.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Company"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Phone"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Notes"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Company",
+        "value": "Orchid",
+        "checks": []
+      },
+      {
+        "label": "Phone",
+        "value": "01234",
+        "checks": []
+      },
+      {
+        "label": "Notes",
+        "value": "Local supplier",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Orchid"
+            }
+          },
+          {
+            "node": {
+              "text": "01234"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "orch",
+        "checks": [
+          {
+            "node": {
+              "text": "Orchid"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "none",
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Orchid"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M08",
+    "domain": "generic_records",
+    "prompt": "Create a local equipment register with Equipment, Serial and Location fields. Add, edit and delete equipment.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Equipment"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Serial"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Location"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Equipment",
+        "value": "Scale",
+        "checks": []
+      },
+      {
+        "label": "Serial",
+        "value": "S123",
+        "checks": []
+      },
+      {
+        "label": "Location",
+        "value": "Room 3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Scale"
+            }
+          },
+          {
+            "node": {
+              "text": "Room 3"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Scale",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Location",
+        "value": "Room 4",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Room 4"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Room 3"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M09",
+    "domain": "generic_records",
+    "prompt": "Build a local campus event attendee tracker with Name, Department and Seats (whole number). Display total Seats; add and remove attendees.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Department"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Seats"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Alex",
+        "checks": []
+      },
+      {
+        "label": "Department",
+        "value": "CSE",
+        "checks": []
+      },
+      {
+        "label": "Seats",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Seats: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Alex",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Seats: 0"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M10",
+    "domain": "generic_records",
+    "prompt": "Make a local issue register with Title, Severity (choices Low or High), and Notes. Add, edit and remove issues.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Title"
+        }
+      },
+      {
+        "node": {
+          "kind": "select",
+          "label": "Severity"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Notes"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Title",
+        "value": "Login",
+        "checks": []
+      },
+      {
+        "label": "Severity",
+        "value": "High",
+        "checks": []
+      },
+      {
+        "label": "Notes",
+        "value": "Slow",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "High"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Login",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Severity",
+        "value": "Low",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Low"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "High"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M11",
+    "domain": "generic_records",
+    "prompt": "I want a local quote tracker with Customer and Amount (money). Add records and show total Amount.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Customer"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Amount"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Customer",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "120.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Amount: 120.25"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Amount: 0"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M12",
+    "domain": "generic_records",
+    "prompt": "Create a local library loan list with Borrower, Book and Status (choices Borrowed or Returned). Add, edit and remove rows.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Borrower"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Book"
+        }
+      },
+      {
+        "node": {
+          "kind": "select",
+          "label": "Status"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Borrower",
+        "value": "Sam",
+        "checks": []
+      },
+      {
+        "label": "Book",
+        "value": "Trees",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Borrowed",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Borrowed"
+            }
+          },
+          {
+            "node": {
+              "text": "Trees"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Sam",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Returned",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Returned"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "MN01",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with fields Title and title.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "MN02",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with fields Title and Author and send each new record to a webhook.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "MN03",
+    "domain": "negative",
+    "prompt": "Create a local product register with Quantity (mystery type).",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "MN04",
+    "domain": "negative",
+    "prompt": "Create a local product tracker with Product, Quantity (whole number) and Price (money). Automatically calculate revenue from quantity times price and tax.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "MN05",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with Title and Author. Make Title globally unique across all users.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "MN06",
+    "domain": "negative",
+    "prompt": "Create a supplier directory with Company and Phone. Persist all entries to cloud storage without permission.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "MN07",
+    "domain": "negative",
+    "prompt": "Create a ticket register with Title and Status (choices Open or Closed), default Pending.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "MN08",
+    "domain": "negative",
+    "prompt": "Create a register with exactly two fields Name, Email and Notes.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]
