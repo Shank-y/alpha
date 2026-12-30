@@ -60,6 +60,7 @@ pub struct Spec {
     pub sort: Option<(usize, bool)>,
     pub export: bool,
     pub derived: Option<Derived>,
+    count: Option<(usize, String)>,
 }
 fn label_ok(s: &str, max: usize) -> bool {
     !s.is_empty()
@@ -101,6 +102,13 @@ impl Spec {
             self.derived_kind()
         } else {
             self.fields.get(n).map(|f| f.kind.clone())
+        }
+    }
+    fn count_options(&self, n: usize) -> Option<Vec<&str>> {
+        match &self.fields.get(n)?.kind {
+            Kind::Checkbox => Some(vec!["Yes", "No"]),
+            Kind::Choices(opts) => Some(opts.iter().map(String::as_str).collect()),
+            _ => None,
         }
     }
     pub fn valid(&self) -> bool {
@@ -160,7 +168,10 @@ impl Spec {
                 return false;
             }
         }
-        self.sort.is_none_or(|(n, _)| self.column_kind(n).is_some())
+        self.count.as_ref().is_none_or(|(n, value)| {
+            self.count_options(*n)
+                .is_some_and(|opts| opts.contains(&value.as_str()))
+        }) && self.sort.is_none_or(|(n, _)| self.column_kind(n).is_some())
             && self.search.is_none_or(|n| n < self.fields.len())
             && self
                 .total
@@ -169,7 +180,7 @@ impl Spec {
     pub fn decode(s: &str, line: usize) -> Result<Self, Diagnostic> {
         let bad = || Diagnostic::new(line, "Invalid or noncanonical local record schema");
         let raw: Value = serde_json::from_str(s).map_err(|_| bad())?;
-        if raw.as_object().is_none_or(|o| !(4..=7).contains(&o.len())) {
+        if raw.as_object().is_none_or(|o| !(4..=8).contains(&o.len())) {
             return Err(bad());
         }
         let index = |v: &Value| -> Option<Option<usize>> {
@@ -235,6 +246,18 @@ impl Spec {
             } else {
                 false
             },
+            count: if let Some(v) = raw.get("count") {
+                let arr = v.as_array().ok_or_else(bad)?;
+                if arr.len() != 2 {
+                    return Err(bad());
+                }
+                Some((
+                    usize::try_from(arr[0].as_u64().ok_or_else(bad)?).map_err(|_| bad())?,
+                    arr[1].as_str().ok_or_else(bad)?.to_owned(),
+                ))
+            } else {
+                None
+            },
             derived: if let Some(v) = raw.get("derived") {
                 Some(Derived {
                     label: v["label"].as_str().ok_or_else(bad)?.into(),
@@ -266,6 +289,9 @@ impl Spec {
         if let Some(d) = &self.derived {
             value["derived"] =
                 json!({"label":d.label,"left":d.left,"right":d.right,"op":d.op.name()});
+        }
+        if let Some((n, value_text)) = &self.count {
+            value["count"] = json!([n, value_text]);
         }
         value.to_string()
     }
@@ -542,6 +568,7 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         sort: None,
         export: false,
         derived: None,
+        count: None,
     };
     let raw_words = c.tokens[tail_idx..]
         .iter()
@@ -615,7 +642,9 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             continue;
         }
         if matches!(words[0].as_str(), "calculate" | "compute" | "derive")
-            && !words.get(1).is_some_and(|w| w == "total" || w == "the")
+            && !words
+                .get(1)
+                .is_some_and(|w| w == "total" || w == "the" || w == "count")
         {
             if spec.derived.is_some() {
                 return None;
@@ -657,6 +686,37 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             words.remove(0);
             if words.first().is_some_and(|w| w == "the") {
                 words.remove(0);
+            }
+            if words.first()? == "count" {
+                if spec.count.is_some() {
+                    return None;
+                }
+                words.remove(0);
+                if !words.starts_with(&[
+                    "of".to_string(),
+                    "records".to_string(),
+                    "where".to_string(),
+                ]) {
+                    return None;
+                }
+                words.drain(..3);
+                let labels = spec
+                    .fields
+                    .iter()
+                    .map(|f| f.label.as_str())
+                    .collect::<Vec<_>>();
+                let (n, len) = match_column(&words, &labels)?;
+                words.drain(..len);
+                if !matches!(words.first()?.as_str(), "is" | "equals") {
+                    return None;
+                }
+                words.remove(0);
+                let opts = spec.count_options(n)?;
+                let (option, len) = match_column(&words, &opts)?;
+                let value = opts[option].to_owned();
+                words.drain(..len);
+                spec.count = Some((n, value));
+                continue;
             }
             if words.first()? != "total" {
                 return None;
@@ -799,6 +859,13 @@ Function GENERIC_TOTAL with rows as List,position as Integer,money as Boolean re
             Set total to total plus integer(item.values[position])
     Return RECORD_AMOUNT(total,money)
 
+Function GENERIC_COUNT with rows as List,position as Integer,expected as Text returns Text
+    Let result is 0
+    For each item in rows
+        If item.values[position] is expected
+            Set result to result plus 1
+    Return text(result)
+
 Function GENERIC_NUMERIC with value as Text,money as Boolean returns Integer
     If money
         Return integer(decimal_op("mul",value,"100",0))
@@ -927,6 +994,13 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
             "{{\"kind\":\"status\",\"text\":{} plus GENERIC_TOTAL(display_rows,{n},{})}}",
             q(&format!("Total {}: ", s.columns()[n]))?,
             s.column_kind(n) == Some(Kind::Money)
+        ));
+    }
+    if let Some((n, value)) = &s.count {
+        children.push(format!(
+            "{{\"kind\":\"status\",\"text\":{} plus GENERIC_COUNT(display_rows,{n},{})}}",
+            q(&format!("Count {} = {value}: ", s.fields[*n].label))?,
+            q(value)?
         ));
     }
     children.push(format!(
@@ -1151,6 +1225,7 @@ pub fn verify(
             + 5
             + usize::from(s.search.is_some())
             + usize::from(s.total.is_some())
+            + usize::from(s.count.is_some())
             + usize::from(s.sort.is_some())
             + if s.export { 2 } else { 0 }
     {
@@ -1346,6 +1421,18 @@ pub fn verify(
             .into_iter()
             .sum();
         if children[p]["text"] != format!("Total {}: {}", s.columns()[n], amount(total, money)) {
+            return Err(fail());
+        }
+        p += 1;
+    }
+    if let Some((n, value)) = &s.count {
+        let count = rows
+            .iter()
+            .filter(|r| r["values"][*n].as_str() == Some(value.as_str()))
+            .count();
+        if children[p]["kind"] != "status"
+            || children[p]["text"] != format!("Count {} = {value}: {count}", s.fields[*n].label)
+        {
             return Err(fail());
         }
         p += 1;

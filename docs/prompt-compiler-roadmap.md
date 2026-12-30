@@ -201,3 +201,24 @@ The frozen [P fixture](../benchmarks/phase-p-date-checkbox-optional.json) includ
 12 valid multi-event tasks and 8 boundary negatives, all rejected by the O
 baseline except the expected safe negatives. P [results](../benchmarks/phase-p-results.json)
 record 12/12 valid and 8/8 safe rejections from actual local runtime events.
+
+### Q — conditional counts over committed records
+
+A local record app may declare one summary count matching a specific choice
+or checkbox value:
+
+```text
+Create a local support register with Name and Status (choices Open or Closed).
+Add, edit and remove records, search by Name and show count of records where Status is Closed.
+```
+
+The count is calculated over all committed records (not just search matches),
+updates after saved edits, additions and removals, and does not count draft rows.
+Only a declared choice or Yes/No checkbox value is supported; unknown fields,
+unknown values, numeric comparisons, negation and compound conditions are
+rejected instead of silently ignored. Existing totals, sorting and explicit CSV
+remain independent. The frozen [Q fixture](../benchmarks/phase-q-conditional-counts.json)
+contains 12 multi-event valid prompts and eight boundary negatives. The P
+[baseline](../benchmarks/phase-q-baseline.json) rejects all 12 valid prompts;
+the Q [results](../benchmarks/phase-q-results.json) record 12 correct and eight
+safe rejections.

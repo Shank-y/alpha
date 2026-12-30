@@ -410,6 +410,31 @@ async function test(browser,origin,viewport,mobile,name){
     const dateCsv=await dateDownload;
     assert.equal(fs.readFileSync(await dateCsv.path(),"utf8"),'"Name","Date","Confirmed","Notes"\r\n"Casey","2028-02-29","No",""\r\n');
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // A conditional count uses all committed records, not only visible rows.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local review register with Name and Approved (checkbox). Add, edit and remove records, search by Name and show count of records where Approved is Yes.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"review register",exact:true}).waitFor({timeout:25000});
+    await frame.getByText("Count Approved = Yes: 0",{exact:true}).waitFor();
+    await frame.getByLabel("Name",{exact:true}).fill("Jo");
+    await frame.getByLabel("Approved",{exact:true}).check();
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByText("Count Approved = Yes: 1",{exact:true}).waitFor();
+    await frame.getByLabel("Name",{exact:true}).fill("Kim");
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByRole("cell",{name:"Kim",exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Edit Kim",exact:true}).click();
+    await frame.getByLabel("Approved",{exact:true}).check();
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("Count Approved = Yes: 2",{exact:true}).waitFor();
+    await frame.getByLabel("Search",{exact:true}).fill("Kim");
+    await frame.getByRole("cell",{name:"Jo",exact:true}).waitFor({state:"detached"});
+    await frame.getByText("Count Approved = Yes: 2",{exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Remove Kim",exact:true}).click();
+    await frame.getByText("Count Approved = Yes: 1",{exact:true}).waitFor();
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     // Next non-export custom record preview must revoke the download sandbox grant.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

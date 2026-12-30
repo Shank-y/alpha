@@ -953,5 +953,22 @@ fn prospective_q_conditional_counts() {
         })
         .collect::<Vec<_>>();
     println!("PROSPECTIVE_Q_JSON={}", json!({"cases":rows}));
-    assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
+    for row in rows {
+        let c = cases.iter().find(|c| c["id"] == row["id"]).unwrap();
+        let negative = c["expect_reject"] == true;
+        assert_eq!(
+            row["result"],
+            if negative {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        if !negative {
+            let b = prompt::emit::build(c["prompt"].as_str().unwrap())
+                .unwrap_or_else(|e| panic!("{}: {e:?}", c["id"]));
+            assert!(b.verification["behavior_count"].as_u64().unwrap() > 0);
+        }
+    }
 }
