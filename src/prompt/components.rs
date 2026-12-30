@@ -1432,6 +1432,35 @@ pub fn verify_behavior(
                 let sample = |n: usize, f: &super::generic_records::Field| match &f.kind {
                     Kind::Text => format!("Sample {n}"),
                     Kind::Email => format!("sample{n}@example.org"),
+                    Kind::Date => format!("2027-01-{n:02}"),
+                    Kind::Checkbox => {
+                        if n % 2 == 0 {
+                            "No".into()
+                        } else {
+                            "Yes".into()
+                        }
+                    }
+                    Kind::OptionalText => {
+                        if n % 2 == 0 {
+                            String::new()
+                        } else {
+                            format!("Sample {n}")
+                        }
+                    }
+                    Kind::OptionalEmail => {
+                        if n % 2 == 0 {
+                            String::new()
+                        } else {
+                            format!("sample{n}@example.org")
+                        }
+                    }
+                    Kind::OptionalDate => {
+                        if n % 2 == 0 {
+                            String::new()
+                        } else {
+                            format!("2027-01-{n:02}")
+                        }
+                    }
                     Kind::Whole => n.to_string(),
                     Kind::Money => format!("0.{n}"),
                     Kind::Choices(opts) => opts[n % opts.len()].clone(),
@@ -1441,7 +1470,14 @@ pub fn verify_behavior(
                     .collect::<Vec<_>>();
                 for (n, values) in samples.iter().enumerate() {
                     for (j, value) in values.iter().enumerate() {
-                        app.dispatch(&key(i, &draft(j)), json!(value))?;
+                        app.dispatch(
+                            &key(i, &draft(j)),
+                            if spec.fields[j].kind == Kind::Checkbox {
+                                json!(value == "Yes")
+                            } else {
+                                json!(value)
+                            },
+                        )?;
                         expected[field(i, &draft(j))] = json!(value);
                         compare(&app, &expected, line)?;
                     }
@@ -1464,11 +1500,12 @@ pub fn verify_behavior(
                     expected[field(i, &draft(j))] = json!(value);
                 }
                 compare(&app, &expected, line)?;
-                if let Some(j) = spec
-                    .fields
-                    .iter()
-                    .position(|f| !matches!(f.kind, Kind::Choices(_)))
-                {
+                if let Some(j) = spec.fields.iter().position(|f| {
+                    matches!(
+                        f.kind,
+                        Kind::Text | Kind::Email | Kind::Date | Kind::Whole | Kind::Money
+                    )
+                }) {
                     app.dispatch(&key(i, &draft(j)), json!(""))?;
                     expected[field(i, &draft(j))] = json!("");
                     compare(&app, &expected, line)?;
@@ -1486,7 +1523,14 @@ pub fn verify_behavior(
                 }
                 let revised = spec.fields.iter().map(|f| sample(3, f)).collect::<Vec<_>>();
                 for (j, value) in revised.iter().enumerate() {
-                    app.dispatch(&key(i, &draft(j)), json!(value))?;
+                    app.dispatch(
+                        &key(i, &draft(j)),
+                        if spec.fields[j].kind == Kind::Checkbox {
+                            json!(value == "Yes")
+                        } else {
+                            json!(value)
+                        },
+                    )?;
                     expected[field(i, &draft(j))] = json!(value);
                     compare(&app, &expected, line)?;
                 }

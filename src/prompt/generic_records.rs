@@ -7,6 +7,11 @@ use std::collections::BTreeSet;
 pub enum Kind {
     Text,
     Email,
+    Date,
+    Checkbox,
+    OptionalText,
+    OptionalEmail,
+    OptionalDate,
     Whole,
     Money,
     Choices(Vec<String>),
@@ -99,7 +104,13 @@ impl Spec {
         }
     }
     pub fn valid(&self) -> bool {
-        if !label_ok(&self.title, 80) || !(2..=6).contains(&self.fields.len()) {
+        if !label_ok(&self.title, 80)
+            || !(2..=6).contains(&self.fields.len())
+            || matches!(
+                self.fields[0].kind,
+                Kind::OptionalText | Kind::OptionalEmail | Kind::OptionalDate
+            )
+        {
             return false;
         }
         let mut seen = BTreeSet::new();
@@ -179,6 +190,11 @@ impl Spec {
                 let kind = match f["kind"].as_str() {
                     Some("text") => Kind::Text,
                     Some("email") => Kind::Email,
+                    Some("date") => Kind::Date,
+                    Some("checkbox") => Kind::Checkbox,
+                    Some("optional_text") => Kind::OptionalText,
+                    Some("optional_email") => Kind::OptionalEmail,
+                    Some("optional_date") => Kind::OptionalDate,
                     Some("whole") => Kind::Whole,
                     Some("money") => Kind::Money,
                     None if f["kind"].as_object()?.len() == 1 => Kind::Choices(
@@ -238,7 +254,7 @@ impl Spec {
         Ok(v)
     }
     pub fn canonical(&self) -> String {
-        let fields=self.fields.iter().map(|f|json!({"label":f.label,"kind":match &f.kind{Kind::Text=>json!("text"),Kind::Email=>json!("email"),Kind::Whole=>json!("whole"),Kind::Money=>json!("money"),Kind::Choices(opts)=>json!({"choices":opts})}})).collect::<Vec<_>>();
+        let fields=self.fields.iter().map(|f|json!({"label":f.label,"kind":match &f.kind{Kind::Text=>json!("text"),Kind::Email=>json!("email"),Kind::Date=>json!("date"),Kind::Checkbox=>json!("checkbox"),Kind::OptionalText=>json!("optional_text"),Kind::OptionalEmail=>json!("optional_email"),Kind::OptionalDate=>json!("optional_date"),Kind::Whole=>json!("whole"),Kind::Money=>json!("money"),Kind::Choices(opts)=>json!({"choices":opts})}})).collect::<Vec<_>>();
         let mut value =
             json!({"title":self.title,"fields":fields,"search":self.search,"total":self.total});
         if let Some((n, desc)) = self.sort {
@@ -356,6 +372,11 @@ fn parse_field(s: &str) -> Option<Field> {
         let kind = match lower.as_str() {
             "text" => Kind::Text,
             "email" => Kind::Email,
+            "date" => Kind::Date,
+            "checkbox" | "boolean" => Kind::Checkbox,
+            "optional text" => Kind::OptionalText,
+            "optional email" => Kind::OptionalEmail,
+            "optional date" => Kind::OptionalDate,
             "whole number" | "integer" => Kind::Whole,
             "money" => Kind::Money,
             _ if lower.starts_with("choices ") => {
@@ -702,6 +723,7 @@ pub(super) fn draft(n: usize) -> String {
 pub(super) fn default(f: &Field) -> String {
     match &f.kind {
         Kind::Choices(opts) => opts[0].clone(),
+        Kind::Checkbox => "No".into(),
         _ => String::new(),
     }
 }
@@ -735,7 +757,29 @@ pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
     );
     v
 }
-pub const HELPERS: &str = r#"Function GENERIC_ROWS with rows as List,prefix as Text,remove_action as Text,edit_action as Text,query as Text,search as Integer returns List
+pub const HELPERS: &str = r#"Function GENERIC_BOOL_LABEL with value as Boolean returns Text
+    If value
+        Return "Yes"
+    Return "No"
+
+Function GENERIC_DATE_OK with value as Text returns Boolean
+    If length(regex_find("^[0-9]{4}-[0-9]{2}-[0-9]{2}$",value)) is 0
+        Return false
+    Let year is integer(slice(value,0,4))
+    Let month is integer(slice(value,5,7))
+    Let day is integer(slice(value,8,10))
+    If year is 0 or month is below 1 or month is above 12 or day is below 1
+        Return false
+    Let limit is 31
+    If contains([4,6,9,11],month)
+        Set limit to 30
+    If month is 2
+        Set limit to 28
+        If (year modulo 400 is 0) or (year modulo 4 is 0 and year modulo 100 is not 0)
+            Set limit to 29
+    Return day is at most limit
+
+Function GENERIC_ROWS with rows as List,prefix as Text,remove_action as Text,edit_action as Text,query as Text,search as Integer returns List
     Let result is []
     For each item in rows
         If contains(lowercase(item.values[search]),lowercase(query))
@@ -803,6 +847,8 @@ Function GENERIC_ORDER with rows as List,position as Integer,kind as Text,mode a
     Return result
 
 Function GENERIC_CSV_CELL with value as Text,numeric as Boolean returns Text
+    If length(value) is 0
+        Return "\"\""
     If not numeric and contains(["=","+","-","@","＝","＋","－","＠"],slice(value,0,1))
         Set value to "'" plus value
     Return "\"" plus replace(value,"\"","\"\"") plus "\""
@@ -844,7 +890,7 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
         let k = q(&key(i, &d))?;
         let label = q(&f.label)?;
         let state = field(i, &d);
-        let node=match &f.kind{Kind::Choices(opts)=>format!("{{\"kind\":\"select\",\"key\":{k},\"label\":{label},\"action\":{k},\"value\":state.{state},\"options\":{}}}",emit::literal(&json!(opts.iter().map(|o|json!({"label":o,"value":o})).collect::<Vec<_>>()))?),_=>format!("{{\"kind\":\"input\",\"key\":{k},\"label\":{label},\"input_type\":{},\"action\":{k},\"value\":state.{state}}}",q(if f.kind==Kind::Email{"email"}else{"text"})?)};
+        let node=match &f.kind{Kind::Checkbox=>format!("{{\"kind\":\"checkbox\",\"key\":{k},\"label\":{label},\"action\":{k},\"value\":state.{state} is \"Yes\"}}"),Kind::Choices(opts)=>format!("{{\"kind\":\"select\",\"key\":{k},\"label\":{label},\"action\":{k},\"value\":state.{state},\"options\":{}}}",emit::literal(&json!(opts.iter().map(|o|json!({"label":o,"value":o})).collect::<Vec<_>>()))?),_=>format!("{{\"kind\":\"input\",\"key\":{k},\"label\":{label},\"input_type\":{},\"action\":{k},\"value\":state.{state}}}",q(match f.kind{Kind::Email|Kind::OptionalEmail=>"email",Kind::Date|Kind::OptionalDate=>"date",_=>"text"})?)};
         children.push(node);
     }
     let add = q(&key(i, "add"))?;
@@ -935,6 +981,11 @@ const MONEY: &str = r"^[0-9]{1,6}(\.[0-9]{1,2})?$";
 fn invalid(v: &str, f: &Field) -> Result<String, Diagnostic> {
     Ok(match &f.kind {
         Kind::Text => format!("length(trim({v})) is 0 or length(trim({v})) is above 120"),
+        Kind::OptionalText=>format!("length(trim({v})) is above 120"),
+        Kind::Checkbox=>format!("not contains([\"Yes\",\"No\"],{v})"),
+        Kind::Date=>format!("not GENERIC_DATE_OK(trim({v}))"),
+        Kind::OptionalDate=>format!("length(trim({v})) is not 0 and not GENERIC_DATE_OK(trim({v}))"),
+        Kind::OptionalEmail=>format!("length(trim({v})) is above 120 or (length(trim({v})) is not 0 and length(regex_find({},trim({v}))) is 0)",q(EMAIL)?),
         Kind::Choices(opts) => format!("not contains({}, {v})", emit::literal(&json!(opts))?),
         k => format!(
             "length(trim({v})) is above 120 or length(regex_find({},trim({v}))) is 0",
@@ -969,7 +1020,14 @@ pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> 
     for (n, f) in s.fields.iter().enumerate() {
         let d = draft(n);
         let v = format!("state.{}", field(i, &d));
-        out.push((key(i, &d), format!("Set {v} to event.value")));
+        out.push((
+            key(i, &d),
+            if f.kind == Kind::Checkbox {
+                format!("Set {v} to GENERIC_BOOL_LABEL(event.value)")
+            } else {
+                format!("Set {v} to event.value")
+            },
+        ));
         clear.push(format!("Set {v} to {}", q(&default(f))?));
         restore.push(format!("Set {v} to item.values[{n}]"));
         conditions.push(format!("({})", invalid(&v, f)?));
@@ -1003,6 +1061,22 @@ pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> 
 fn value_ok(v: &str, f: &Field) -> bool {
     match &f.kind {
         Kind::Text => !v.trim().is_empty() && v.chars().count() <= 120,
+        Kind::OptionalText => v.chars().count() <= 120,
+        Kind::Checkbox => matches!(v, "Yes" | "No"),
+        Kind::Date | Kind::OptionalDate => {
+            if f.kind == Kind::OptionalDate && v.is_empty() {
+                true
+            } else {
+                v.len() == 10
+                    && !v.starts_with("0000")
+                    && chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d")
+                        .is_ok_and(|d| d.format("%Y-%m-%d").to_string() == v)
+            }
+        }
+        Kind::OptionalEmail => {
+            v.is_empty()
+                || (v.chars().count() <= 120 && regex::Regex::new(EMAIL).unwrap().is_match(v))
+        }
         Kind::Choices(opts) => opts.iter().any(|o| o == v),
         Kind::Email => v.chars().count() <= 120 && regex::Regex::new(EMAIL).unwrap().is_match(v),
         Kind::Whole => regex::Regex::new(WHOLE).unwrap().is_match(v),
@@ -1120,7 +1194,11 @@ pub fn verify(
     let rows = &displayed;
     for (n, f) in s.fields.iter().enumerate() {
         let node = &children[n + 1];
-        let expected = state[field(i, &draft(n))].clone();
+        let expected = if f.kind == Kind::Checkbox {
+            json!(state[field(i, &draft(n))] == "Yes")
+        } else {
+            state[field(i, &draft(n))].clone()
+        };
         if node["label"] != f.label || node["value"] != expected || node["key"] != key(i, &draft(n))
         {
             return Err(fail());
@@ -1135,12 +1213,16 @@ pub fn verify(
             {
                 return Err(fail());
             }
+        } else if f.kind == Kind::Checkbox {
+            if node["kind"] != "checkbox" {
+                return Err(fail());
+            }
         } else if node["kind"] != "input"
             || node["input_type"]
-                != if f.kind == Kind::Email {
-                    "email"
-                } else {
-                    "text"
+                != match f.kind {
+                    Kind::Email | Kind::OptionalEmail => "email",
+                    Kind::Date | Kind::OptionalDate => "date",
+                    _ => "text",
                 }
         {
             return Err(fail());

@@ -387,6 +387,29 @@ async function test(browser,origin,viewport,mobile,name){
     const derivedCsv=await derivedDownload;
     assert.equal(fs.readFileSync(await derivedCsv.path(),"utf8"),'"Item","Qty","Price","Value"\r\n"Small","4","0.75","3"\r\n"Large","4","0.5","2"\r\n');
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // Native checkbox/date controls and explicit optional fields are real typed record inputs.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local appointment register with Name, Date (date), Confirmed (checkbox) and Notes (optional text). Add, edit and remove records, sort by Date ascending and export CSV.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"appointment register",exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.getByLabel("Date",{exact:true}).getAttribute("type"),"date");
+    assert.equal(await frame.getByLabel("Confirmed",{exact:true}).getAttribute("type"),"checkbox");
+    await frame.getByLabel("Name",{exact:true}).fill("Casey");
+    await frame.getByLabel("Date",{exact:true}).fill("2028-02-29");
+    await frame.getByLabel("Confirmed",{exact:true}).check();
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByRole("cell",{name:"Casey",exact:true}).waitFor();
+    await frame.getByRole("cell",{name:"Yes",exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Edit Casey",exact:true}).click();
+    await frame.getByLabel("Confirmed",{exact:true}).uncheck();
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByRole("cell",{name:"No",exact:true}).waitFor();
+    const dateDownload=page.waitForEvent("download");
+    await frame.getByRole("button",{name:"Export CSV",exact:true}).click();
+    const dateCsv=await dateDownload;
+    assert.equal(fs.readFileSync(await dateCsv.path(),"utf8"),'"Name","Date","Confirmed","Notes"\r\n"Casey","2028-02-29","No",""\r\n');
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Next non-export custom record preview must revoke the download sandbox grant.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

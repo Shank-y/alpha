@@ -183,3 +183,21 @@ O [results](../benchmarks/phase-o-results.json) record all 12 correct and all ei
 negatives rejected. Additional checks cover signed currency export, the numeric
 maximum and 40-row capacity, stored input integrity, and the real browser. These
 are deterministic typed contracts, not unrestricted natural-language arithmetic.
+
+### P — date, checkbox, and explicit optional record fields
+
+User-declared schemas also support `Date (date)`, `Confirmed (checkbox)` and
+`Notes (optional text)`; optional email/date fields use `(optional email)` and
+`(optional date)`. Dates use validated ISO `YYYY-MM-DD` Gregorian calendar dates
+including leap-year checks, not relative clock-based dates. Checkboxes dispatch
+booleans through native controls and store a deterministic Yes/No record value.
+Optional text/email/date fields may be empty; nonempty values are still validated.
+The first identifying field cannot be optional. Other field types and count
+limits are unchanged. Date sorting is chronological through ISO ordering; blank
+optional dates precede nonblank dates in ascending order. Optional values are
+included as empty CSV cells rather than omitted from rows.
+
+The frozen [P fixture](../benchmarks/phase-p-date-checkbox-optional.json) includes
+12 valid multi-event tasks and 8 boundary negatives, all rejected by the O
+baseline except the expected safe negatives. P [results](../benchmarks/phase-p-results.json)
+record 12/12 valid and 8/8 safe rejections from actual local runtime events.
