@@ -1,0 +1,130 @@
+{
+  "fixture_sha256": "876e14e8dbacbad8547cc100cdab403e4c32b8c402e066d7f7ee13d8c86769a2",
+  "baseline_commit": "4fbca7c34cbf34b14d3a5b0edadabc30cd224872",
+  "summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "generic_record_counts",
+      "id": "Q20",
+      "result": "safe_rejection"
+    }
+  ]
+}
