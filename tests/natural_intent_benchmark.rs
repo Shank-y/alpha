@@ -53,7 +53,11 @@ fn find_chart(node: &Value, wanted: &Value) -> bool {
             .is_some_and(|children| children.iter().any(|child| find_chart(child, wanted)))
 }
 fn control_by_label<'a>(node: &'a Value, label: &str) -> Option<&'a str> {
-    if node["label"] == label
+    let name = node["accessible_label"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .or_else(|| node["label"].as_str());
+    if name == Some(label)
         && matches!(
             node["kind"].as_str(),
             Some("input" | "select" | "button" | "checkbox" | "submit")
