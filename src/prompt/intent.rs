@@ -80,11 +80,41 @@ fn words(ts: &[Token]) -> String {
 }
 fn skip_prefix(mut ts: &[Token]) -> &[Token] {
     while ts.first().is_some_and(|t| {
-        ["then", "and", "please", "next", "afterwards", "with"].contains(&key(t).as_str())
+        [
+            "then",
+            "and",
+            "please",
+            "next",
+            "afterwards",
+            "with",
+            "also",
+        ]
+        .contains(&key(t).as_str())
     }) {
         ts = &ts[1..];
     }
     ts
+}
+fn natural_prefix(mut ts: &[Token]) -> &[Token] {
+    for prefix in [
+        &["could", "you"][..],
+        &["can", "you"][..],
+        &["would", "you"][..],
+        &["i", "would", "like", "to"][..],
+        &["i", "want", "to"][..],
+        &["i", "need", "to"][..],
+    ] {
+        if ts.len() > prefix.len()
+            && ts
+                .iter()
+                .zip(prefix)
+                .all(|(t, p)| !t.quoted && t.key() == *p)
+        {
+            ts = &ts[prefix.len()..];
+            break;
+        }
+    }
+    skip_prefix(ts)
 }
 fn article(mut ts: &[Token]) -> &[Token] {
     if ts
@@ -96,7 +126,10 @@ fn article(mut ts: &[Token]) -> &[Token] {
     ts
 }
 fn command_start(ts: &[Token]) -> bool {
-    let ts = article(skip_prefix(ts));
+    let ts = article(natural_prefix(skip_prefix(ts)));
+    if property_phrase(ts).is_some() {
+        return true;
+    }
     ts.first().is_some_and(|t| {
         [
             "create",
@@ -181,7 +214,7 @@ fn split_inline(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
         let mut start = 0;
         // "create a page heading X" is accepted without a connector, but
         // arbitrary words after a module name remain part of its address.
-        let first = skip_prefix(&tokens);
+        let first = natural_prefix(skip_prefix(&tokens));
         if first.first().is_some_and(|t| is(t, "create")) {
             let rest = article(&first[1..]);
             let base = tokens.len() - rest.len();
@@ -218,6 +251,22 @@ fn split_inline(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
             // instruction is unsupported. Never swallow it as heading text.
             // "than" alone can remain literal; it is a typo only in command context.
             let explicit_then = !tokens[i].quoted && tokens[i].key() == "then";
+            let previous = &tokens[i - 1];
+            if !previous.quoted
+                && previous.text.ends_with(['.', '!', '?'])
+                && command_start(&tokens[i..])
+                && i > start
+            {
+                let mut part = tokens[start..i].to_vec();
+                // Keep punctuation in user text; only property parsing treats it as syntax.
+                if let Some(last) = part.last_mut() {
+                    if !last.quoted && property_phrase(&tokens[start..i]).is_some() {
+                        last.text = last.text.trim_end_matches(['.', '!', '?']).to_owned();
+                    }
+                }
+                out.push(Clause { line, tokens: part });
+                start = i;
+            }
             let recognized = command_start(tail)
                 || sub_suffix(tail).is_some()
                 || tail.iter().take(3).any(|t| is(t, "space") || is(t, "gap"));
@@ -250,40 +299,418 @@ fn split_inline(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     Ok(out)
 }
 fn text_value(ts: &[Token]) -> &[Token] {
+    if ts.len() >= 2
+        && !ts[0].quoted
+        && !ts[1].quoted
+        && ["that", "which"].contains(&key(&ts[0]).as_str())
+        && ["says", "reads", "is"].contains(&key(&ts[1]).as_str())
+    {
+        return &ts[2..];
+    }
     if ts.first().is_some_and(|t| {
-        ["is", "as", "called", "named", "to", "of", "saying"].contains(&key(t).as_str())
+        [
+            "is", "as", "called", "named", "to", "of", "saying", "says", "reads",
+        ]
+        .contains(&key(t).as_str())
     }) {
         &ts[1..]
     } else {
         ts
     }
 }
+/// Normalize only recognized property expressions, preserving literal tokens and
+/// rejecting unknown instructions rather than silently treating them as text.
+fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
+    let mut ts = natural_prefix(skip_prefix(tokens));
+    // Accept natural introductory phrasing without consuming arbitrary prose.
+    for prefix in [
+        &["i", "would", "like"][..],
+        &["i", "want"][..],
+        &["i", "need"][..],
+        &["change"][..],
+        &["set"][..],
+        &["make"][..],
+        &["use"][..],
+        &["add"][..],
+        &["turn"][..],
+        &["give", "me"][..],
+        &["give", "the", "page"][..],
+        &["let"][..],
+    ] {
+        if ts.len() >= prefix.len()
+            && ts
+                .iter()
+                .zip(prefix)
+                .all(|(t, p)| !t.quoted && t.key() == *p)
+        {
+            ts = &ts[prefix.len()..];
+            break;
+        }
+    }
+    ts = article(ts);
+    if ts.first().is_some_and(|t| !t.quoted && t.key() == "its") {
+        ts = &ts[1..];
+    }
+    // "page background", "page should have a red background"
+    if ts
+        .first()
+        .is_some_and(|t| !t.quoted && ["page", "website", "site"].contains(&t.key().as_str()))
+    {
+        ts = &ts[1..];
+        for prefix in [
+            &["should", "have"][..],
+            &["should", "be"][..],
+            &["with"][..],
+            &["has"][..],
+            &["have"][..],
+        ] {
+            if ts.len() >= prefix.len()
+                && ts
+                    .iter()
+                    .zip(prefix)
+                    .all(|(t, p)| !t.quoted && t.key() == *p)
+            {
+                ts = article(&ts[prefix.len()..]);
+                break;
+            }
+        }
+    }
+    let canonical = |name: &str, values: &[Token]| {
+        let mut out = vec![Token {
+            text: name.to_owned(),
+            quoted: false,
+        }];
+        out.extend_from_slice(values);
+        out
+    };
+    let property = |ts: &[Token]| -> Option<(&'static str, usize)> {
+        let first = ts.first()?;
+        if first.quoted {
+            return None;
+        }
+        let second = ts.get(1).filter(|t| !t.quoted).map(Token::key);
+        match first.key().as_str() {
+            "background" | "bg" => Some((
+                "background",
+                if matches!(second.as_deref(), Some("color" | "colour")) {
+                    2
+                } else {
+                    1
+                },
+            )),
+            "text" | "font" if matches!(second.as_deref(), Some("color" | "colour")) => {
+                Some(("color", 2))
+            }
+            "color" | "colour" => Some(("color", 1)),
+            "theme" => Some(("theme", 1)),
+            "align" | "alignment" => Some(("align", 1)),
+            _ => None,
+        }
+    };
+    if let Some((name, n)) = property(ts) {
+        let mut values = &ts[n..];
+        for prefix in [
+            &["needs", "to", "be"][..],
+            &["should", "be"][..],
+            &["must", "be"][..],
+            &["to", "be"][..],
+            &["is"][..],
+            &["as"][..],
+            &["to"][..],
+            &["be"][..],
+            &["="][..],
+            &[":"][..],
+        ] {
+            if values.len() >= prefix.len()
+                && values
+                    .iter()
+                    .zip(prefix)
+                    .all(|(t, p)| !t.quoted && t.key() == *p)
+            {
+                values = &values[prefix.len()..];
+                break;
+            }
+        }
+        return Some(canonical(name, article(values)));
+    }
+    // Do not reinterpret content-bearing commands as styles.
+    if ts.first().is_some_and(|t| {
+        [
+            "create",
+            "heading",
+            "subheading",
+            "sub",
+            "paragraph",
+            "text",
+            "configure",
+            "module",
+            "modules",
+            "combine",
+            "compose",
+        ]
+        .contains(&key(t).as_str())
+    }) {
+        return None;
+    }
+    // "a red background", "white text color", "dark theme", "center alignment".
+    for n in 1..=2 {
+        if ts.len() > n {
+            let split = ts.len() - n;
+            if let Some((name, used)) = property(&ts[split..]) {
+                let values = &ts[..split];
+                let valid = match name {
+                    "background" | "color" => parse_color(values, 1).is_ok(),
+                    "theme" => {
+                        values.len() == 1 && ["dark", "light"].contains(&key(&values[0]).as_str())
+                    }
+                    "align" => {
+                        values.len() == 1
+                            && ["left", "right", "center", "centre"]
+                                .contains(&key(&values[0]).as_str())
+                    }
+                    _ => false,
+                };
+                if used == n && valid {
+                    return Some(canonical(name, values));
+                }
+            }
+        }
+    }
+    None
+}
+fn normalize_clauses(clauses: Vec<Clause>) -> Vec<Clause> {
+    let mut out: Vec<Clause> = Vec::new();
+    for mut clause in clauses {
+        // A property label ending a line can consume a value on the next
+        // physical line, not an independent command or a semicolon clause.
+        if let Some(prev) = out.last_mut() {
+            let ts = skip_prefix(&prev.tokens);
+            let pending = ts.len() == 1
+                && [
+                    "background",
+                    "color",
+                    "theme",
+                    "align",
+                    "paragraph",
+                    "text",
+                    "space",
+                    "gap",
+                ]
+                .contains(&key(&ts[0]).as_str());
+            let values = &clause.tokens;
+            let valid = pending
+                && match key(&ts[0]).as_str() {
+                    "background" | "color" => parse_color(values, clause.line).is_ok(),
+                    "theme" => {
+                        values.len() == 1 && ["dark", "light"].contains(&key(&values[0]).as_str())
+                    }
+                    "align" => {
+                        values.len() == 1
+                            && ["left", "right", "center", "centre"]
+                                .contains(&key(&values[0]).as_str())
+                    }
+                    "space" | "gap" => spacer(values, clause.line).is_ok(),
+                    _ => !command_start(values),
+                };
+            if valid && clause.line > prev.line {
+                prev.tokens.extend(clause.tokens);
+                continue;
+            }
+        }
+        if let Some(tokens) = property_phrase(&clause.tokens) {
+            clause.tokens = tokens;
+        }
+        out.push(clause);
+    }
+    out
+}
 fn parse_color(ts: &[Token], line: usize) -> Result<String, Diagnostic> {
     let ts = text_value(ts);
-    if ts.len() != 1 {
+    if ts.is_empty() || ts.len() > 4 {
         return Err(err(line, "Specify one colour name or #RRGGBB"));
     }
-    let value = ts[0].text.to_ascii_lowercase();
+    let value = ts
+        .iter()
+        .map(|t| {
+            if t.quoted {
+                t.text.to_ascii_lowercase()
+            } else {
+                t.key()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("")
+        .replace(' ', "");
     let color = match value.as_str() {
-        "white" => "#FFFFFF",
+        "aliceblue" => "#F0F8FF",
+        "antiquewhite" => "#FAEBD7",
+        "aqua" => "#00FFFF",
+        "aquamarine" => "#7FFFD4",
+        "azure" => "#F0FFFF",
+        "beige" => "#F5F5DC",
+        "bisque" => "#FFE4C4",
         "black" => "#000000",
-        "red" => "#C62828",
-        "green" => "#166534",
-        "blue" => "#1D4ED8",
-        "yellow" => "#FACC15",
-        "purple" => "#6B21A8",
-        "orange" => "#C2410C",
-        "gray" | "grey" => "#6B7280",
-        "navy" => "#172554",
+        "blanchedalmond" => "#FFEBCD",
+        "blue" => "#0000FF",
+        "blueviolet" => "#8A2BE2",
+        "brown" => "#A52A2A",
+        "burlywood" => "#DEB887",
+        "cadetblue" => "#5F9EA0",
+        "chartreuse" => "#7FFF00",
+        "chocolate" => "#D2691E",
+        "coral" => "#FF7F50",
+        "cornflowerblue" => "#6495ED",
+        "cornsilk" => "#FFF8DC",
+        "crimson" => "#DC143C",
+        "cyan" => "#00FFFF",
+        "darkblue" => "#00008B",
+        "darkcyan" => "#008B8B",
+        "darkgoldenrod" => "#B8860B",
+        "darkgray" => "#A9A9A9",
+        "darkgreen" => "#006400",
+        "darkgrey" => "#A9A9A9",
+        "darkkhaki" => "#BDB76B",
+        "darkmagenta" => "#8B008B",
+        "darkolivegreen" => "#556B2F",
+        "darkorange" => "#FF8C00",
+        "darkorchid" => "#9932CC",
+        "darkred" => "#8B0000",
+        "darksalmon" => "#E9967A",
+        "darkseagreen" => "#8FBC8F",
+        "darkslateblue" => "#483D8B",
+        "darkslategray" => "#2F4F4F",
+        "darkslategrey" => "#2F4F4F",
+        "darkturquoise" => "#00CED1",
+        "darkviolet" => "#9400D3",
+        "deeppink" => "#FF1493",
+        "deepskyblue" => "#00BFFF",
+        "dimgray" => "#696969",
+        "dimgrey" => "#696969",
+        "dodgerblue" => "#1E90FF",
+        "firebrick" => "#B22222",
+        "floralwhite" => "#FFFAF0",
+        "forestgreen" => "#228B22",
+        "fuchsia" => "#FF00FF",
+        "gainsboro" => "#DCDCDC",
+        "ghostwhite" => "#F8F8FF",
+        "gold" => "#FFD700",
+        "goldenrod" => "#DAA520",
+        "gray" => "#808080",
+        "green" => "#008000",
+        "greenyellow" => "#ADFF2F",
+        "grey" => "#808080",
+        "honeydew" => "#F0FFF0",
+        "hotpink" => "#FF69B4",
+        "indianred" => "#CD5C5C",
+        "indigo" => "#4B0082",
+        "ivory" => "#FFFFF0",
+        "khaki" => "#F0E68C",
+        "lavender" => "#E6E6FA",
+        "lavenderblush" => "#FFF0F5",
+        "lawngreen" => "#7CFC00",
+        "lemonchiffon" => "#FFFACD",
+        "lightblue" => "#ADD8E6",
+        "lightcoral" => "#F08080",
+        "lightcyan" => "#E0FFFF",
+        "lightgoldenrodyellow" => "#FAFAD2",
+        "lightgray" => "#D3D3D3",
+        "lightgreen" => "#90EE90",
+        "lightgrey" => "#D3D3D3",
+        "lightpink" => "#FFB6C1",
+        "lightsalmon" => "#FFA07A",
+        "lightseagreen" => "#20B2AA",
+        "lightskyblue" => "#87CEFA",
+        "lightslategray" => "#778899",
+        "lightslategrey" => "#778899",
+        "lightsteelblue" => "#B0C4DE",
+        "lightyellow" => "#FFFFE0",
+        "lime" => "#00FF00",
+        "limegreen" => "#32CD32",
+        "linen" => "#FAF0E6",
+        "magenta" => "#FF00FF",
+        "maroon" => "#800000",
+        "mediumaquamarine" => "#66CDAA",
+        "mediumblue" => "#0000CD",
+        "mediumorchid" => "#BA55D3",
+        "mediumpurple" => "#9370DB",
+        "mediumseagreen" => "#3CB371",
+        "mediumslateblue" => "#7B68EE",
+        "mediumspringgreen" => "#00FA9A",
+        "mediumturquoise" => "#48D1CC",
+        "mediumvioletred" => "#C71585",
+        "midnightblue" => "#191970",
+        "mintcream" => "#F5FFFA",
+        "mistyrose" => "#FFE4E1",
+        "moccasin" => "#FFE4B5",
+        "navajowhite" => "#FFDEAD",
+        "navy" => "#000080",
+        "oldlace" => "#FDF5E6",
+        "olive" => "#808000",
+        "olivedrab" => "#6B8E23",
+        "orange" => "#FFA500",
+        "orangered" => "#FF4500",
+        "orchid" => "#DA70D6",
+        "palegoldenrod" => "#EEE8AA",
+        "palegreen" => "#98FB98",
+        "paleturquoise" => "#AFEEEE",
+        "palevioletred" => "#DB7093",
+        "papayawhip" => "#FFEFD5",
+        "peachpuff" => "#FFDAB9",
+        "peru" => "#CD853F",
+        "pink" => "#FFC0CB",
+        "plum" => "#DDA0DD",
+        "powderblue" => "#B0E0E6",
+        "purple" => "#800080",
+        "red" => "#FF0000",
+        "rosybrown" => "#BC8F8F",
+        "royalblue" => "#4169E1",
+        "saddlebrown" => "#8B4513",
+        "salmon" => "#FA8072",
+        "sandybrown" => "#F4A460",
+        "seagreen" => "#2E8B57",
+        "seashell" => "#FFF5EE",
+        "sienna" => "#A0522D",
+        "silver" => "#C0C0C0",
+        "skyblue" => "#87CEEB",
+        "slateblue" => "#6A5ACD",
+        "slategray" => "#708090",
+        "slategrey" => "#708090",
+        "snow" => "#FFFAFA",
+        "springgreen" => "#00FF7F",
+        "steelblue" => "#4682B4",
+        "tan" => "#D2B48C",
+        "teal" => "#008080",
+        "thistle" => "#D8BFD8",
+        "tomato" => "#FF6347",
+        "turquoise" => "#40E0D0",
+        "violet" => "#EE82EE",
+        "wheat" => "#F5DEB3",
+        "white" => "#FFFFFF",
+        "whitesmoke" => "#F5F5F5",
+        "yellow" => "#FFFF00",
+        "yellowgreen" => "#9ACD32",
+        "rebeccapurple" => "#663399",
         "cream" => "#FFF8E7",
         "transparent" => "transparent",
+        v if v.len() == 4
+            && v.starts_with('#')
+            && v[1..].bytes().all(|b| b.is_ascii_hexdigit()) =>
+        {
+            let digits = v[1..].chars().flat_map(|c| [c, c]).collect::<String>();
+            return Ok(format!("#{}", digits.to_ascii_uppercase()));
+        }
         v if v.len() == 7
             && v.starts_with('#')
             && v[1..].bytes().all(|b| b.is_ascii_hexdigit()) =>
         {
-            return Ok(v.to_ascii_uppercase())
+            return Ok(v.to_ascii_uppercase());
         }
-        _ => return Err(err(line, "Unknown colour; use a supported name or #RRGGBB")),
+        _ => {
+            return Err(err(
+                line,
+                "Unknown colour; use a named CSS colour or #RRGGBB",
+            ))
+        }
     };
     Ok(color.into())
 }
@@ -343,9 +770,9 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
     let mut target_line = 1;
     let mut style_line = 1;
     let mut config_lines = std::collections::BTreeMap::new();
-    for clause in split_inline(lex(input)?)? {
+    for clause in normalize_clauses(split_inline(lex(input)?)?) {
         let line = clause.line;
-        let mut ts = skip_prefix(&clause.tokens);
+        let mut ts = natural_prefix(skip_prefix(&clause.tokens));
         if ts
             .first()
             .is_some_and(|t| ["add", "set", "use"].contains(&key(t).as_str()))
@@ -602,6 +1029,7 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
         ));
     }
     if matches!(target, Target::Page)
+        && style == Style::default()
         && elements
             .iter()
             .all(|e| matches!(e.element, Element::Spacer(_)))

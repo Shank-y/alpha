@@ -40,7 +40,12 @@ pub(super) fn render(view: &Value) -> (String, String) {
                 ));
             }
             css.push(rule);
-            format!("alpha-{kind} {name}")
+            let viewport = if style["base"]["min-height"] == "100vh" {
+                " alpha-viewport"
+            } else {
+                ""
+            };
+            format!("alpha-{kind} {name}{viewport}")
         } else {
             format!("alpha-{kind}")
         };

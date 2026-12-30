@@ -48,6 +48,36 @@ fn literal(v: &Value) -> Result<String, Diagnostic> {
         Value::Null => "nothing".into(),
     })
 }
+// Choose a safe readable default when a user changes only one of the two
+// colours. The renderer still rejects an explicitly low-contrast pair.
+fn luminance(color: &str) -> Option<f64> {
+    let hex = color.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let channel = |i: usize| {
+        let v = u8::from_str_radix(&hex[i..i + 2], 16).ok()? as f64 / 255.0;
+        Some(if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        })
+    };
+    Some(0.2126 * channel(0)? + 0.7152 * channel(2)? + 0.0722 * channel(4)?)
+}
+fn readable_pair(other: &str, preferred: &str) -> String {
+    let Some(l) = luminance(other) else {
+        return preferred.to_owned();
+    };
+    let contrast = |a: f64, b: f64| (a.max(b) + 0.05) / (a.min(b) + 0.05);
+    if luminance(preferred).is_some_and(|p| contrast(l, p) >= 4.5) {
+        preferred.to_owned()
+    } else if contrast(l, 0.0) >= contrast(l, 1.0) {
+        "#000000".into()
+    } else {
+        "#FFFFFF".into()
+    }
+}
 /// Compile a custom page as a real hostless Core/Wasm app. Spacing is a
 /// height-controlled empty section rather than the normal capped flex gap.
 fn page(plan: &Plan) -> Result<String, Diagnostic> {
@@ -73,7 +103,19 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
     } else {
         ("#FFFFFF", "#182435")
     };
-    let style = json!({"display":"flex","direction":"column","gap":0,"padding":16,"margin":0,"background":plan.style.background.as_deref().unwrap_or(bg),"color":plan.style.color.as_deref().unwrap_or(fg),"text_align":plan.style.align.as_deref().unwrap_or("left"),"min_height":320,"compact":{"padding":12}});
+    let mut bg = plan.style.background.clone().unwrap_or_else(|| bg.into());
+    let mut fg = plan.style.color.clone().unwrap_or_else(|| fg.into());
+    if plan.style.color.is_none() {
+        fg = readable_pair(&bg, &fg);
+    } else if plan.style.background.is_none() {
+        bg = readable_pair(&fg, &bg);
+    }
+    let min_height = if plan.style.background.is_some() {
+        json!("100vh")
+    } else {
+        json!(320)
+    };
+    let style = json!({"display":"flex","direction":"column","gap":0,"padding":16,"margin":0,"background":bg,"color":fg,"text_align":plan.style.align.as_deref().unwrap_or("left"),"min_height":min_height,"compact":{"padding":12}});
     let view = json!({"kind":"column","style":style,"children":nodes});
     Ok(format!("Program {}\n\nFunction APP_INIT returns Map\n    Return {{\"ready\":true}}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    Return state\n\nFunction APP_VIEW with state as Map returns Map\n    Return {}\n",quote(&title)?,literal(&view)?))
 }

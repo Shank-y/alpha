@@ -106,3 +106,108 @@ fn literal_text_and_fractional_spacing_are_preserved() {
         assert!(!app.storage_allowed());
     }
 }
+
+#[test]
+fn independent_plain_english_style_examples() {
+    let reference = prompt::emit::source("Background\nRed").unwrap();
+    for input in [
+        "Background Red",
+        "background: red",
+        "BACKGROUND\nRED",
+        "Make the background red.",
+        "I want a red background",
+        "Please set the page background to red",
+        "the background should be red",
+        "page should have a red background",
+        "red background",
+        "Create a page with a red background",
+        "set background color to #f00",
+        "make background colour #ff0000",
+        "background = red",
+        "BG\nRed",
+        "Can you make the background red?",
+        "I would like to set the background to red",
+        "Please turn its background red",
+        "I would like a red background",
+    ] {
+        let plan = prompt::intent::plan(input).unwrap_or_else(|e| panic!("{input}: {e:?}"));
+        assert_eq!(plan.style.background.as_deref(), Some("#FF0000"), "{input}");
+        assert_eq!(prompt::emit::source(input).unwrap(), reference, "{input}");
+    }
+    for (input, color) in [
+        ("Background\nLight blue", "#ADD8E6"),
+        ("I need a rebecca purple background", "#663399"),
+        ("change background to peach puff.", "#FFDAB9"),
+        ("background #123", "#112233"),
+        ("background black", "#000000"),
+        ("background white", "#FFFFFF"),
+    ] {
+        assert_eq!(
+            prompt::intent::plan(input)
+                .unwrap()
+                .style
+                .background
+                .as_deref(),
+            Some(color)
+        );
+        prompt::emit::source(input).unwrap();
+    }
+    let p = prompt::intent::plan("Heading\nWelcome\nBackground\nRed\nAlignment\ncenter\nTheme\ndark\nParagraph\nThis is a test\nSpace\n4 cm").unwrap();
+    assert_eq!(p.elements.len(), 3);
+    assert_eq!(p.style.align.as_deref(), Some("center"));
+    assert_eq!(p.style.theme.as_deref(), Some("dark"));
+    let p = prompt::intent::plan("heading Red Background").unwrap();
+    assert_eq!(
+        p.elements[0].element,
+        Element::Heading {
+            level: 1,
+            text: "Red Background".into()
+        }
+    );
+    for bad in [
+        "Background\nread file",
+        "background red then run shell",
+        "background\nheading Hi",
+        "background; red",
+        "background red and blue",
+    ] {
+        assert!(prompt::emit::source(bad).is_err(), "{bad}");
+    }
+    #[cfg(feature = "browser")]
+    {
+        let app =
+            alpha_lang::app::App::new(prompt::emit::compile("Background\nRed").unwrap()).unwrap();
+        let view = app.response();
+        assert_eq!(view["view"]["style"]["base"]["background-color"], "#ff0000");
+        assert_eq!(view["view"]["style"]["base"]["color"], "#000000");
+        assert_eq!(view["view"]["children"].as_array().unwrap().len(), 0);
+    }
+}
+
+#[test]
+fn varied_content_and_sentence_boundaries() {
+    let p = prompt::intent::plan("Could you create a page with a heading that says Welcome. Make its background red. Add a paragraph that reads Hello world.").unwrap();
+    assert_eq!(p.target, Target::Page);
+    assert_eq!(p.style.background.as_deref(), Some("#FF0000"));
+    assert_eq!(p.elements.len(), 2);
+    assert_eq!(
+        p.elements[0].element,
+        Element::Heading {
+            level: 1,
+            text: "Welcome.".into()
+        }
+    );
+    assert_eq!(
+        p.elements[1].element,
+        Element::Paragraph("Hello world.".into())
+    );
+    for input in [
+        "Background\nRed\nHeading\nWelcome",
+        "set background to pink; add a heading called Welcome",
+        "paragraph\nWelcome to Alpha\ntext colour\nwhite",
+        "space\n40 px\nheading Welcome",
+        "Could you build a calculator with a dark theme?",
+    ] {
+        prompt::emit::source(input).unwrap_or_else(|e| panic!("{input}: {e:?}"));
+    }
+}
