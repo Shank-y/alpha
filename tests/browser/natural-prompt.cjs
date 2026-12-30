@@ -78,9 +78,9 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByText("Score: 5",{exact:true}).waitFor();
     await frame.getByRole("button",{name:"Submit",exact:true}).click();
     await frame.getByText("Enter Name",{exact:true}).waitFor();
-    await frame.getByLabel("Name",{exact:true}).fill("Prakshat");
+    await frame.getByLabel("Name",{exact:true}).fill("Alex");
     await frame.getByRole("button",{name:"Submit",exact:true}).click();
-    await frame.getByText("Submitted Name: Prakshat",{exact:true}).waitFor();
+    await frame.getByText("Submitted Name: Alex",{exact:true}).waitFor();
     await page.locator("#verification-summary").filter({hasText:"behavior"}).waitFor();
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

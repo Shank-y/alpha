@@ -2,6 +2,7 @@ use alpha_lang::prompt::{
     emit, intent,
     revision::{self, Resolution},
 };
+#[cfg(feature = "browser")]
 use serde_json::json;
 
 const COUNTER:&str="Create a page with heading Scoreboard\nCounter Score starting at 5\nButton \"Add points\" that increases counter Score by two\nButton \"Take one\" decrements Score\nButton \"Reset\" resets Score";
@@ -104,17 +105,17 @@ fn local_submission_validates_blank_and_preserves_committed_text() {
     app.dispatch("control-0", json!("  ")).unwrap();
     app.dispatch("control-2", json!(null)).unwrap();
     assert_eq!(app.response()["view"]["children"][0]["error"], "Enter Name");
-    app.dispatch("control-0", json!("Prakshat")).unwrap();
+    app.dispatch("control-0", json!("Alex")).unwrap();
     app.dispatch("control-2", json!(null)).unwrap();
     assert_eq!(
         app.response()["view"]["children"][1]["text"],
-        "Submitted Name: Prakshat"
+        "Submitted Name: Alex"
     );
     app.dispatch("control-3", json!(null)).unwrap();
     assert_eq!(app.response()["view"]["children"][0]["value"], "");
     assert_eq!(
         app.response()["view"]["children"][1]["text"],
-        "Submitted Name: Prakshat"
+        "Submitted Name: Alex"
     );
     assert!(emit::build("input Name; display submitted input Name").is_err());
 }
