@@ -296,3 +296,27 @@ valid requests and eight boundary negatives; all 12 were rejected on the
 [results](../benchmarks/phase-t-results.json) report all 12 correct and eight
 safe rejections. The fixture is unchanged: ordered nested node assertions
 match requested fields exactly and ignore only renderer-added metadata.
+
+### U — titled dashboards with independent responsive cards
+
+Give the dashboard an explicit title without placing the heading inside the
+card grid:
+
+```text
+Create a dashboard called "Inventory Today" showing Stock: 80,
+Pending: 12, Status: "On track" in 2 columns
+```
+
+Use called, named, or titled, followed by the title; showing or with metrics
+introduces the same literal metric pairs as T. A named multiline dashboard
+can also supply one metric per subsequent line. Choose 1–4 columns explicitly
+at the end, or let the compiler derive up to four wide-screen columns from the
+card count. The outer page remains a normal column with the full-width heading
+above a nested grid; the compact view always uses one column. One to twelve
+distinct metrics are allowed. The compiler emits bounded append statements for
+the nested grid rather than weakening expression limits for a 12-card case.
+Invalid columns, duplicate/missing names or values, malformed or unsupported
+instructions are rejected. The frozen [U fixture](../benchmarks/phase-u-titled-dashboard.json)
+had all 12 valid prompts rejected by T in the [baseline](../benchmarks/phase-u-baseline.json);
+U [results](../benchmarks/phase-u-results.json) show all 12 correct and all
+eight boundary negatives rejected. No live data, storage or host access is implied.

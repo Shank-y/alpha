@@ -33,6 +33,11 @@ pub enum Block {
         title: String,
         value: String,
     },
+    MetricDashboard {
+        title: String,
+        columns: usize,
+        metrics: Vec<(String, String)>,
+    },
 }
 fn bad(line: usize, msg: impl Into<String>) -> Diagnostic {
     Diagnostic::new(line, msg)
@@ -126,6 +131,7 @@ pub fn starts(tokens: &[Token]) -> bool {
         "sorted-list",
         "product-card",
         "metric-card",
+        "metric-dashboard",
         "bar",
         "calculate",
         "calculation",
@@ -424,6 +430,53 @@ fn arithmetic(tokens: &[Token], line: usize) -> Result<Option<Block>, Diagnostic
 }
 pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Vec<Block>>, Diagnostic> {
     let ts = strip(tokens);
+    if key(ts, 0) == "metric-dashboard" {
+        let invalid = || {
+            bad(
+                line,
+                "Supply a title, 1–4 columns, and 1–12 distinct metric pairs",
+            )
+        };
+        if ts.len() < 7
+            || !ts[1].quoted
+            || key(ts, 2) != "columns"
+            || key(ts, 4) != "cards"
+            || !(ts.len() - 5).is_multiple_of(2)
+        {
+            return Err(invalid());
+        }
+        let columns = ts
+            .get(3)
+            .and_then(numeral)
+            .and_then(|n| usize::try_from(n).ok())
+            .filter(|n| (1..=4).contains(n))
+            .ok_or_else(invalid)?;
+        let valid = |t: &Token, max: usize| {
+            t.quoted
+                && !t.text.trim().is_empty()
+                && t.text.len() <= max
+                && !t.text.chars().any(char::is_control)
+        };
+        if !valid(&ts[1], 128) || (ts.len() - 5) / 2 > 12 {
+            return Err(invalid());
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        let mut metrics = Vec::new();
+        for pair in ts[5..].chunks_exact(2) {
+            if !valid(&pair[0], 128)
+                || !valid(&pair[1], 256)
+                || !seen.insert(pair[0].text.to_lowercase())
+            {
+                return Err(invalid());
+            }
+            metrics.push((pair[0].text.clone(), pair[1].text.clone()));
+        }
+        return Ok(Some(vec![Block::MetricDashboard {
+            title: ts[1].text.clone(),
+            columns,
+            metrics,
+        }]));
+    }
     if key(ts, 0) == "metric-card" {
         if ts.len() != 4
             || key(ts, 2) != "value"
@@ -636,6 +689,19 @@ impl Block {
             Self::MetricCard { title, value } => {
                 format!("metric-card {} value {}", quote(title), quote(value))
             }
+            Self::MetricDashboard {
+                title,
+                columns,
+                metrics,
+            } => format!(
+                "metric-dashboard {} columns {columns} cards {}",
+                quote(title),
+                metrics
+                    .iter()
+                    .map(|(l, v)| format!("{} {}", quote(l), quote(v)))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ),
             Self::ProductCard {
                 title,
                 description,
@@ -687,6 +753,25 @@ impl Block {
             Self::Chart { labels, values } => {
                 let numbers = values.iter().map(|n| *n as f64 / 100.0).collect::<Vec<_>>();
                 Ok(json!({"kind":"chart","label":"Comparison","labels":labels,"values":numbers}))
+            }
+            Self::MetricDashboard {
+                title,
+                columns,
+                metrics,
+            } => {
+                let cards = metrics
+                    .iter()
+                    .map(|(l, v)| {
+                        Self::MetricCard {
+                            title: l.clone(),
+                            value: v.clone(),
+                        }
+                        .node(line)
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                Ok(
+                    json!({"kind":"section","style":{"display":"flex","direction":"column","gap":12},"children":[{"kind":"heading","level":1,"text":title},{"kind":"column","style":{"display":"grid","columns":columns,"gap":12,"compact":{"columns":1}},"children":cards}]}),
+                )
             }
             Self::MetricCard { title, value } => Ok(
                 json!({"kind":"section","style":{"border_color":"#CBD5E1","border_width":1,"border_style":"solid","radius":10,"padding":12},"children":[{"kind":"heading","level":2,"text":title},{"kind":"text","text":value}]}),

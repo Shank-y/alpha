@@ -1,0 +1,135 @@
+{
+  "fixture_sha256": "bf6e12c1d385254778b971810fb154aa15554b5c68a1730a4f3ad09a32e244c6",
+  "scope": "Prospective named static dashboards with an independent title and exact paired metrics, responsive layout, no external data",
+  "baseline_commit": "456be4791e735b9e85937a5e2f33143119843ef6",
+  "baseline_summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "titled_metric_dashboards",
+      "id": "U12",
+      "result": "correct"
+    },
+    {
+      "detail": "Supply a distinct dashboard title",
+      "domain": "titled_metric_dashboards",
+      "id": "U13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply 1–12 distinctly named dashboard metrics with explicit values",
+      "domain": "titled_metric_dashboards",
+      "id": "U14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "titled_metric_dashboards",
+      "id": "U15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Dashboard columns must be 1–4",
+      "domain": "titled_metric_dashboards",
+      "id": "U16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Dashboard columns must be 1–4",
+      "domain": "titled_metric_dashboards",
+      "id": "U17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "titled_metric_dashboards",
+      "id": "U18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "titled_metric_dashboards",
+      "id": "U19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "titled_metric_dashboards",
+      "id": "U20",
+      "result": "safe_rejection"
+    }
+  ]
+}

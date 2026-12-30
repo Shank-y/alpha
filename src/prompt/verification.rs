@@ -134,6 +134,89 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                             &actual["text"],
                         )?;
                     }
+                    Block::MetricDashboard {
+                        title,
+                        columns,
+                        metrics,
+                    } => {
+                        let children = &actual["children"];
+                        check(
+                            wanted.line,
+                            format!("Dashboard {id}: kind"),
+                            json!("section"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Dashboard {id}: structure"),
+                            json!(2),
+                            &json!(children.as_array().map_or(0, Vec::len)),
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Dashboard {id}: title outside grid"),
+                            json!(title),
+                            &children[0]["text"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Dashboard {id}: heading level"),
+                            json!(1),
+                            &children[0]["level"],
+                        )?;
+                        let grid = &children[1];
+                        check(
+                            wanted.line,
+                            format!("Dashboard {id}: grid kind"),
+                            json!("column"),
+                            &grid["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Dashboard {id}: grid display"),
+                            json!("grid"),
+                            &grid["style"]["base"]["display"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Dashboard {id}: desktop columns"),
+                            json!(format!("repeat({columns},minmax(0,1fr))")),
+                            &grid["style"]["base"]["grid-template-columns"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Dashboard {id}: compact columns"),
+                            json!("repeat(1,minmax(0,1fr))"),
+                            &grid["style"]["compact"]["grid-template-columns"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Dashboard {id}: card count"),
+                            json!(metrics.len()),
+                            &json!(grid["children"].as_array().map_or(0, Vec::len)),
+                        )?;
+                        for (i, (label, value)) in metrics.iter().enumerate() {
+                            let card = &grid["children"][i];
+                            check(
+                                wanted.line,
+                                format!("Dashboard {id}: card {i} kind"),
+                                json!("section"),
+                                &card["kind"],
+                            )?;
+                            check(
+                                wanted.line,
+                                format!("Dashboard {id}: card {i} title"),
+                                json!(label),
+                                &card["children"][0]["text"],
+                            )?;
+                            check(
+                                wanted.line,
+                                format!("Dashboard {id}: card {i} value"),
+                                json!(value),
+                                &card["children"][1]["text"],
+                            )?;
+                        }
+                    }
                     Block::MetricCard { title, value } => {
                         check(
                             wanted.line,

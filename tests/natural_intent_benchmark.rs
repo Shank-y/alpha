@@ -1124,5 +1124,36 @@ fn prospective_u_titled_dashboard() {
         })
         .collect::<Vec<_>>();
     println!("PROSPECTIVE_U_JSON={}", json!({"cases":rows}));
-    assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
+    for (index, row) in rows.iter().enumerate() {
+        let c = cases.iter().find(|c| c["id"] == row["id"]).unwrap();
+        let negative = c["expect_reject"] == true;
+        assert_eq!(
+            row["result"],
+            if negative {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        if !negative {
+            let b = prompt::emit::build(c["prompt"].as_str().unwrap())
+                .unwrap_or_else(|e| panic!("{}: {e:?}", c["id"]));
+            let app = App::new(b.program).unwrap();
+            let view = app.response();
+            let grid = &view["view"]["children"][0]["children"][1]["style"];
+            let n = [2, 3, 2, 2, 3, 2, 3, 1, 3, 2, 1, 4][index];
+            assert_eq!(
+                grid["base"]["grid-template-columns"],
+                format!("repeat({n},minmax(0,1fr))"),
+                "{}",
+                row["id"]
+            );
+            assert_eq!(
+                grid["compact"]["grid-template-columns"],
+                "repeat(1,minmax(0,1fr))"
+            );
+            assert_eq!(view["view"]["style"]["base"]["display"], "flex");
+        }
+    }
 }
