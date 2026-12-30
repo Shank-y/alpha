@@ -1137,7 +1137,34 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                 out.push(result);
                 continue;
             }
-            return Err(bad(c.line, "Record request has unsupported or incomplete fields, operations, or status choices"));
+            // Keep the fixed-schema contract strict. Explicit typed field declarations
+            // may instead opt into a custom local collection, even under a familiar name.
+            if !super::generic_records::recognizes(ts)
+                || !ts.iter().any(|t| !t.quoted && t.text.starts_with('('))
+            {
+                return Err(bad(c.line, "Record request has unsupported or incomplete fields, operations, or status choices"));
+            }
+        }
+        if super::generic_records::recognizes(ts) {
+            let mut combined = c.clone();
+            let mut best = super::generic_records::parse(&combined).map(|r| (0, r));
+            for (offset, next) in pending.clone().take(6).enumerate() {
+                combined.tokens.extend(next.tokens);
+                if let Some(r) = super::generic_records::parse(&combined) {
+                    best = Some((offset + 1, r));
+                }
+            }
+            if let Some((count, r)) = best {
+                for _ in 0..count {
+                    pending.next();
+                }
+                out.push(r);
+                continue;
+            }
+            return Err(bad(
+                c.line,
+                "Declare distinct record fields, supported types and local record operations",
+            ));
         }
         if starts_at(ts, 0, &["contact", "form", "with", "required"])
             && k(ts, ts.len() - 1) == "fields"

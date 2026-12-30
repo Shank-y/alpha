@@ -97,3 +97,34 @@ events, data flows, module composition and incremental changes. Report
 actual success and clarification rates per domain. Arbitrary unrestricted
 English-to-software remains a research goal; the deterministic runtime
 cannot honestly guarantee every possible request.
+
+### M — user-declared local record collections
+
+Alpha can compile bounded generic schemas instead of requiring a fixed business
+module. For example:
+
+```text
+Create a local event register with Name, RSVP (choices Yes or No), and Fee (money).
+Add, edit and remove records, search by Name and show total Fee.
+```
+
+A `tracker`, `register`, `directory`, or `list` needs a subject and 2–6 distinct
+named fields. Types are text (default), email, whole number (nonnegative), money
+(exact cents), or `choices` with 2–8 distinct values. Quotes around field names
+preserve them as literal labels. Choose a declared search field or an explicitly
+numeric total, not an inferred or external formula. Each collection starts empty;
+the shared runtime implements add, edit/save/cancel, and remove by stable record
+ID, with validation before committing changes. Search does not change totals.
+Records are bounded to 40 per collection, subject to the existing page resource
+limits. No persistent storage, network, host grants or cross-user uniqueness are
+implied. Existing fixed schemas remain the default for familiar record requests;
+explicit parenthesized types can request a custom schema instead.
+
+The prospective [M fixture](../benchmarks/phase-m-generic-records.json) was frozen
+before implementation. The L baseline rejected all 12 valid requests and safely
+rejected all eight negatives. M passed all 12 actual multi-event VM requests and
+safely rejected eight negatives; the [result report](../benchmarks/phase-m-results.json)
+records the exact scope. These are authored, bounded tasks—not a claim that every
+English instruction is supported. Additional regression tests exercise quoted
+labels, independent generic collections, invalid drafts, and the real browser
+preview with typed choices, exact-cent totals, filtering and stable edits.

@@ -1,0 +1,790 @@
+//! Typed, bounded, user-declared local record collections. No persistence or host calls.
+use super::{emit, Clause, Token};
+use crate::Diagnostic;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::collections::BTreeSet;
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Text,
+    Email,
+    Whole,
+    Money,
+    Choices(Vec<String>),
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Field {
+    pub label: String,
+    pub kind: Kind,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Spec {
+    pub title: String,
+    pub fields: Vec<Field>,
+    pub search: Option<usize>,
+    pub total: Option<usize>,
+}
+fn label_ok(s: &str, max: usize) -> bool {
+    !s.is_empty()
+        && s.len() <= max
+        && s.split_whitespace().count() <= 6
+        && s.chars()
+            .all(|c| c.is_alphanumeric() || c == ' ' || c == '-' || c == '_')
+        && s.trim() == s
+}
+impl Spec {
+    pub fn valid(&self) -> bool {
+        if !label_ok(&self.title, 80) || !(2..=6).contains(&self.fields.len()) {
+            return false;
+        }
+        let mut seen = BTreeSet::new();
+        if !self.fields.iter().all(|f| {
+            label_ok(&f.label, 48)
+                && ![
+                    "add", "edit", "remove", "save", "cancel", "search", "action",
+                ]
+                .contains(&f.label.to_lowercase().as_str())
+                && seen.insert(f.label.to_lowercase())
+                && match &f.kind {
+                    Kind::Choices(opts) => {
+                        (2..=8).contains(&opts.len())
+                            && opts.iter().all(|o| label_ok(o, 48))
+                            && opts
+                                .iter()
+                                .map(|o| o.to_lowercase())
+                                .collect::<BTreeSet<_>>()
+                                .len()
+                                == opts.len()
+                    }
+                    _ => true,
+                }
+        }) {
+            return false;
+        }
+        self.search.is_none_or(|n| n < self.fields.len())
+            && self.total.is_none_or(|n| {
+                self.fields
+                    .get(n)
+                    .is_some_and(|f| matches!(f.kind, Kind::Whole | Kind::Money))
+            })
+    }
+    pub fn decode(s: &str, line: usize) -> Result<Self, Diagnostic> {
+        let v: Self = serde_json::from_str(s)
+            .map_err(|_| Diagnostic::new(line, "Invalid local record schema"))?;
+        if !v.valid() {
+            return Err(Diagnostic::new(
+                line,
+                "Invalid or duplicate record field, type, choice, total or search",
+            ));
+        }
+        Ok(v)
+    }
+    pub fn canonical(&self) -> String {
+        serde_json::to_string(self).expect("serializable schema")
+    }
+}
+// Only a narrowly declared named record collection, not a general instruction classifier.
+fn header(ts: &[Token]) -> Option<(String, usize)> {
+    let ks = ts.iter().map(Token::key).collect::<Vec<_>>();
+    let mut p = match ks.first()?.as_str() {
+        "create" | "make" | "build" => 1,
+        "i" if matches!(ks.get(1)?.as_str(), "need" | "want") => 2,
+        _ => return None,
+    };
+    if matches!(ks.get(p)?.as_str(), "a" | "an" | "the") {
+        p += 1
+    }
+    if matches!(ks.get(p)?.as_str(), "local" | "offline" | "simple") {
+        p += 1
+    }
+    let w = (p + 1..ks.len()).find(|n| ks[*n] == "with")?;
+    if !matches!(
+        ks[w - 1].as_str(),
+        "tracker" | "register" | "directory" | "list"
+    ) {
+        return None;
+    }
+    if ts[..=w].iter().any(|t| t.quoted) {
+        return None;
+    }
+    let title = ts[p..w]
+        .iter()
+        .map(|t| t.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    // A collection name needs an actual subject, not just 'register'.
+    if w - p < 2 || !label_ok(&title, 80) {
+        return None;
+    }
+    Some((title, w + 1))
+}
+pub fn recognizes(ts: &[Token]) -> bool {
+    header(ts).is_some()
+}
+// Split fields by top-level comma/and. Parenthesized choices stay one field.
+fn split_fields(s: &str) -> Option<Vec<String>> {
+    let mut out = vec![];
+    let mut depth = 0;
+    let mut cur = String::new();
+    let mut rest = s.trim();
+    while !rest.is_empty() {
+        let c = rest.chars().next()?;
+        if depth == 0
+            && rest
+                .get(..5)
+                .is_some_and(|v| v.eq_ignore_ascii_case(" and "))
+        {
+            if !cur.trim().is_empty() {
+                out.push(cur.trim().to_string())
+            }
+            cur.clear();
+            rest = &rest[5..];
+            continue;
+        }
+        if depth == 0 && c == ',' {
+            if !cur.trim().is_empty() {
+                out.push(cur.trim().to_string())
+            }
+            cur.clear();
+            rest = &rest[1..];
+            rest = rest.trim_start();
+            if rest
+                .get(..4)
+                .is_some_and(|v| v.eq_ignore_ascii_case("and "))
+            {
+                rest = &rest[4..]
+            }
+            continue;
+        }
+        if c == '(' {
+            depth += 1;
+            if depth > 1 {
+                return None;
+            }
+        } else if c == ')' {
+            if depth == 0 {
+                return None;
+            }
+            depth -= 1
+        }
+        cur.push(c);
+        rest = &rest[c.len_utf8()..];
+    }
+    if depth != 0 {
+        return None;
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string())
+    }
+    Some(out)
+}
+fn parse_field(s: &str) -> Option<Field> {
+    let (name, kind) = if let Some((n, t)) = s.split_once('(') {
+        let t = t.strip_suffix(')')?.trim();
+        let lower = t.to_ascii_lowercase();
+        let kind = match lower.as_str() {
+            "text" => Kind::Text,
+            "email" => Kind::Email,
+            "whole number" | "integer" => Kind::Whole,
+            "money" => Kind::Money,
+            _ if lower.starts_with("choices ") => {
+                let opts = regex::Regex::new(r"(?i)\s+(?:or|and)\s+")
+                    .ok()?
+                    .replace_all(&t[8..], ", ");
+                Kind::Choices(opts.split(',').map(|s| s.trim().to_string()).collect())
+            }
+            _ => return None,
+        };
+        (n.trim(), kind)
+    } else {
+        (s.trim(), Kind::Text)
+    };
+    // Unquoted field declarations are labels, not arbitrary prose instructions.
+    if name.split_whitespace().any(|w| {
+        [
+            "send",
+            "run",
+            "upload",
+            "webhook",
+            "execute",
+            "persist",
+            "external",
+            "cloud",
+            "delete",
+            "automatically",
+            "default",
+            "unique",
+            "exactly",
+            "calculate",
+            "show",
+            "search",
+            "allow",
+            "add",
+            "edit",
+            "remove",
+            "let",
+            "me",
+            "each",
+            "record",
+            "to",
+            "by",
+            "with",
+            "of",
+        ]
+        .contains(&w.to_ascii_lowercase().as_str())
+    }) {
+        return None;
+    }
+    Some(Field {
+        label: name.into(),
+        kind,
+    })
+}
+pub fn parse(c: &Clause) -> Option<Clause> {
+    let (title, start) = header(&c.tokens)?;
+    let mut fields = vec![];
+    let mut quoted_labels = vec![];
+    let mut tail_idx = None;
+    let mut depth = 0;
+    let mut pos = start;
+    if c.tokens.get(pos)?.key() == "fields" {
+        pos += 1;
+    }
+    for n in pos..c.tokens.len() {
+        let t = &c.tokens[n];
+        if t.quoted {
+            if depth != 0 || !label_ok(&t.text, 48) {
+                return None;
+            }
+            fields.push(format!("\0quoted{}", quoted_labels.len()));
+            quoted_labels.push(t.text.clone());
+            continue;
+        }
+        let key = t.key();
+        if depth == 0
+            && [
+                "let",
+                "allow",
+                "add",
+                "edit",
+                "remove",
+                "delete",
+                "search",
+                "show",
+                "display",
+                "calculate",
+            ]
+            .contains(&key.as_str())
+        {
+            tail_idx = Some(n);
+            break;
+        }
+        depth += t.text.matches('(').count() as i32 - t.text.matches(')').count() as i32;
+        if depth < 0 {
+            return None;
+        }
+        fields.push(t.text.clone());
+        if depth == 0 && t.text.ends_with('.') {
+            tail_idx = Some(n + 1);
+            break;
+        }
+    }
+    let tail_idx = tail_idx?;
+    if depth != 0 || tail_idx >= c.tokens.len() {
+        return None;
+    }
+    let raw = fields.join(" ");
+    let raw = raw.trim().trim_end_matches(['.', ',']).trim();
+    let raw = if raw.to_ascii_lowercase().ends_with(" fields") {
+        raw[..raw.len() - 7].trim()
+    } else {
+        raw
+    };
+    let mut fs = split_fields(raw)?
+        .iter()
+        .map(|s| parse_field(s))
+        .collect::<Option<Vec<_>>>()?;
+    for field in &mut fs {
+        if let Some(n) = field
+            .label
+            .strip_prefix('\0')
+            .and_then(|v| v.strip_prefix("quoted"))
+            .and_then(|v| v.parse::<usize>().ok())
+        {
+            field.label = quoted_labels.get(n)?.clone();
+        }
+    }
+    let mut spec = Spec {
+        title,
+        fields: fs,
+        search: None,
+        total: None,
+    };
+    let mut words = c.tokens[tail_idx..]
+        .iter()
+        .map(|t| {
+            if t.quoted {
+                format!("\0{}", t.text.to_ascii_lowercase())
+            } else {
+                t.key()
+            }
+        })
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>();
+    let mut verbs = 0;
+    let subject: Vec<String> = spec
+        .title
+        .split_whitespace()
+        .map(|w| w.to_ascii_lowercase())
+        .collect();
+    let subject = subject.get(subject.len().checked_sub(2)?)?;
+    while !words.is_empty() {
+        if matches!(words[0].as_str(), "and" | "then" | "allow") {
+            words.remove(0);
+            if words.is_empty() {
+                return None;
+            }
+            continue;
+        }
+        if words.starts_with(&["let".to_string(), "me".to_string()]) {
+            words.drain(..2);
+            if words.is_empty() {
+                return None;
+            }
+            continue;
+        }
+        if ["add", "edit", "remove", "delete"].contains(&words[0].as_str()) {
+            verbs += 1;
+            words.remove(0);
+            if words.first().is_some_and(|w| {
+                ["record", "records", "row", "rows", "entry", "entries"].contains(&w.as_str())
+                    || w == subject
+                    || w == &format!("{subject}s")
+                    || (subject.ends_with('y')
+                        && w == &format!("{}ies", &subject[..subject.len() - 1]))
+            }) {
+                words.remove(0);
+            }
+            continue;
+        }
+        let search = words.starts_with(&["search".to_string(), "by".to_string()]);
+        let total = matches!(words[0].as_str(), "show" | "display" | "calculate");
+        if search {
+            words.drain(..2);
+        } else if total {
+            words.remove(0);
+            if words.first().is_some_and(|w| w == "the") {
+                words.remove(0);
+            }
+            if words.first()? != "total" {
+                return None;
+            }
+            words.remove(0);
+            if words.first().is_some_and(|w| w == "of") {
+                words.remove(0);
+            }
+        } else {
+            return None;
+        }
+        let (n, len) = spec
+            .fields
+            .iter()
+            .enumerate()
+            .filter_map(|(n, f)| {
+                let label = f.label.to_ascii_lowercase();
+                let parts = label
+                    .split_whitespace()
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>();
+                if words
+                    .first()
+                    .is_some_and(|w| w.strip_prefix('\0') == Some(label.as_str()))
+                {
+                    Some((n, 1))
+                } else {
+                    words.starts_with(&parts).then_some((n, parts.len()))
+                }
+            })
+            .max_by_key(|(_, len)| *len)?;
+        words.drain(..len);
+        let slot = if search {
+            &mut spec.search
+        } else {
+            &mut spec.total
+        };
+        if slot.replace(n).is_some() {
+            return None;
+        }
+    }
+    if verbs == 0 || !spec.valid() {
+        return None;
+    }
+    Some(Clause {
+        line: c.line,
+        tokens: vec![
+            Token {
+                text: "generic-records".into(),
+                quoted: false,
+            },
+            Token {
+                text: spec.canonical(),
+                quoted: true,
+            },
+        ],
+    })
+}
+fn q(s: &str) -> Result<String, Diagnostic> {
+    emit::quote(s)
+}
+pub fn field(i: usize, s: &str) -> String {
+    format!("generic{i}{s}")
+}
+pub fn key(i: usize, s: &str) -> String {
+    format!("generic-{i}-{s}")
+}
+pub(super) fn draft(n: usize) -> String {
+    format!("draft{n}")
+}
+pub(super) fn default(f: &Field) -> String {
+    match &f.kind {
+        Kind::Choices(opts) => opts[0].clone(),
+        _ => String::new(),
+    }
+}
+pub fn initial(i: usize, s: &Spec) -> Vec<(String, Value)> {
+    let mut v = vec![
+        (field(i, "rows"), json!([])),
+        (field(i, "next"), json!(1)),
+        (field(i, "editing"), json!(0)),
+        (field(i, "query"), json!("")),
+        (field(i, "message"), json!("Enter a record")),
+    ];
+    v.extend(
+        s.fields
+            .iter()
+            .enumerate()
+            .map(|(n, f)| (field(i, &draft(n)), json!(default(f)))),
+    );
+    v
+}
+pub const HELPERS: &str = r#"Function GENERIC_ROWS with rows as List,prefix as Text,remove_action as Text,edit_action as Text,query as Text,search as Integer returns List
+    Let result is []
+    For each item in rows
+        If contains(lowercase(item.values[search]),lowercase(query))
+            Let cells is []
+            For each value in item.values
+                Set cells to append(cells,{"kind":"table_cell","children":[{"kind":"text","text":value}]})
+            Set cells to append(cells,{"kind":"table_cell","children":[{"kind":"button","key":prefix plus "remove-" plus text(item.id),"label":"Remove " plus item.values[0],"action":remove_action,"payload":item.id},{"kind":"button","key":prefix plus "edit-" plus text(item.id),"label":"Edit " plus item.values[0],"action":edit_action,"payload":item.id}]})
+            Set result to append(result,{"kind":"table_row","children":cells})
+    Return result
+
+Function GENERIC_TOTAL with rows as List,position as Integer,money as Boolean returns Text
+    Let total is 0
+    For each item in rows
+        If money
+            Set total to total plus integer(decimal_op("mul",item.values[position],"100",0))
+        Else
+            Set total to total plus integer(item.values[position])
+    Return RECORD_AMOUNT(total,money)
+
+"#;
+pub fn expression(i: usize, s: &Spec) -> Result<String, Diagnostic> {
+    let mut children = vec![format!(
+        "{{\"kind\":\"heading\",\"text\":{}}}",
+        q(&s.title)?
+    )];
+    for (n, f) in s.fields.iter().enumerate() {
+        let d = draft(n);
+        let k = q(&key(i, &d))?;
+        let label = q(&f.label)?;
+        let state = field(i, &d);
+        let node=match &f.kind{Kind::Choices(opts)=>format!("{{\"kind\":\"select\",\"key\":{k},\"label\":{label},\"action\":{k},\"value\":state.{state},\"options\":{}}}",emit::literal(&json!(opts.iter().map(|o|json!({"label":o,"value":o})).collect::<Vec<_>>()))?),_=>format!("{{\"kind\":\"input\",\"key\":{k},\"label\":{label},\"input_type\":{},\"action\":{k},\"value\":state.{state}}}",q(if f.kind==Kind::Email{"email"}else{"text"})?)};
+        children.push(node);
+    }
+    let add = q(&key(i, "add"))?;
+    let cancel = q(&key(i, "cancel"))?;
+    children.push(format!("{{\"kind\":\"button\",\"key\":{add},\"label\":RECORD_SAVE_LABEL(state.{}),\"action\":{add}}}",field(i,"editing")));
+    children.push(format!("{{\"kind\":\"button\",\"key\":{cancel},\"label\":\"Cancel\",\"action\":{cancel},\"disabled\":state.{} is 0}}",field(i,"editing")));
+    if s.search.is_some() {
+        let k = q(&key(i, "query"))?;
+        children.push(format!("{{\"kind\":\"input\",\"key\":{k},\"label\":\"Search\",\"input_type\":\"search\",\"action\":{k},\"value\":state.{}}}",field(i,"query")));
+    }
+    let header = json!({"kind":"table_head","children":[{"kind":"table_row","children":s.fields.iter().map(|f|f.label.as_str()).chain(["Action"]).map(|l|json!({"kind":"table_header","children":[{"kind":"text","text":l}]})).collect::<Vec<_>>()}]});
+    children.push(format!("{{\"kind\":\"table\",\"children\":[{},{{\"kind\":\"table_body\",\"children\":GENERIC_ROWS(state.{},{},{},{},state.{},{})}}]}}",emit::literal(&header)?,field(i,"rows"),q(&format!("generic-{i}-"))?,q(&key(i,"remove"))?,q(&key(i,"edit"))?,field(i,"query"),s.search.unwrap_or(0)));
+    if let Some(n) = s.total {
+        children.push(format!(
+            "{{\"kind\":\"status\",\"text\":{} plus GENERIC_TOTAL(state.{},{n},{})}}",
+            q(&format!("Total {}: ", s.fields[n].label))?,
+            field(i, "rows"),
+            s.fields[n].kind == Kind::Money
+        ));
+    }
+    children.push(format!(
+        "{{\"kind\":\"status\",\"text\":state.{}}}",
+        field(i, "message")
+    ));
+    Ok(format!(
+        "{{\"kind\":\"section\",\"children\":[{}]}}",
+        children.join(",")
+    ))
+}
+const EMAIL: &str = r"^[A-Za-z0-9_+\-]+(\.[A-Za-z0-9_+\-]+)*@[A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?)+$";
+const WHOLE: &str = r"^[0-9]{1,6}$";
+const MONEY: &str = r"^[0-9]{1,6}(\.[0-9]{1,2})?$";
+fn invalid(v: &str, f: &Field) -> Result<String, Diagnostic> {
+    Ok(match &f.kind {
+        Kind::Text => format!("length(trim({v})) is 0 or length(trim({v})) is above 120"),
+        Kind::Choices(opts) => format!("not contains({}, {v})", emit::literal(&json!(opts))?),
+        k => format!(
+            "length(trim({v})) is above 120 or length(regex_find({},trim({v}))) is 0",
+            q(match k {
+                Kind::Email => EMAIL,
+                Kind::Whole => WHOLE,
+                _ => MONEY,
+            })?
+        ),
+    })
+}
+fn normalized(v: &str, f: &Field) -> String {
+    match f.kind {
+        Kind::Whole => format!("text(integer(trim({v})))"),
+        Kind::Money => {
+            format!("RECORD_AMOUNT(integer(decimal_op(\"mul\",trim({v}),\"100\",0)),true)")
+        }
+        Kind::Choices(_) => v.into(),
+        _ => format!("trim({v})"),
+    }
+}
+pub fn actions(i: usize, s: &Spec) -> Result<Vec<(String, String)>, Diagnostic> {
+    let rows = field(i, "rows");
+    let next = field(i, "next");
+    let edit = field(i, "editing");
+    let msg = field(i, "message");
+    let mut out = vec![];
+    let mut clear = vec![format!("Set state.{edit} to 0")];
+    let mut restore = vec![format!("Set state.{edit} to item.id")];
+    let mut conditions = vec![];
+    let mut values = vec![];
+    for (n, f) in s.fields.iter().enumerate() {
+        let d = draft(n);
+        let v = format!("state.{}", field(i, &d));
+        out.push((key(i, &d), format!("Set {v} to event.value")));
+        clear.push(format!("Set {v} to {}", q(&default(f))?));
+        restore.push(format!("Set {v} to item.values[{n}]"));
+        conditions.push(format!("({})", invalid(&v, f)?));
+        values.push(normalized(&v, f));
+    }
+    if s.search.is_some() {
+        out.push((
+            key(i, "query"),
+            format!("Set state.{} to event.value", field(i, "query")),
+        ));
+    }
+    let reset = |indent: &str| clear.join(&format!("\n{indent}"));
+    out.push((key(i,"edit"),format!("For each item in state.{rows}\n                If item.id is event.value\n                    {}\n                    Set state.{msg} to \"Editing\"",restore.join("\n                    "))));
+    out.push((
+        key(i, "cancel"),
+        format!(
+            "{}\n            Set state.{msg} to \"Cancelled\"",
+            reset("            ")
+        ),
+    ));
+    out.push((key(i,"add"),format!("If {}\n                Set state.{msg} to \"Enter valid field values\"\n            Else\n                If state.{edit} is 0 and length(state.{rows}) is at least 40\n                    Set state.{msg} to \"Record limit reached\"\n                Else\n                    Let values is [{}]\n                    If state.{edit} is 0\n                        Set state.{rows} to append(state.{rows},{{\"id\":state.{next},\"values\":values}})\n                        Set state.{next} to state.{next} plus 1\n                        Set state.{msg} to \"Added\"\n                    Else\n                        Let updated is []\n                        For each item in state.{rows}\n                            If item.id is state.{edit}\n                                Set item.values to values\n                            Set updated to append(updated,item)\n                        Set state.{rows} to updated\n                        Set state.{msg} to \"Saved\"\n                    {}",conditions.join(" or "),values.join(","),reset("                    "))));
+    out.push((key(i,"remove"),format!("Let remaining is []\n            For each item in state.{rows}\n                If item.id is not event.value\n                    Set remaining to append(remaining,item)\n            Set state.{rows} to remaining\n            If state.{edit} is event.value\n                {}\n            Set state.{msg} to \"Removed\"",reset("                "))));
+    Ok(out)
+}
+fn value_ok(v: &str, f: &Field) -> bool {
+    match &f.kind {
+        Kind::Text => !v.trim().is_empty() && v.chars().count() <= 120,
+        Kind::Choices(opts) => opts.iter().any(|o| o == v),
+        Kind::Email => v.chars().count() <= 120 && regex::Regex::new(EMAIL).unwrap().is_match(v),
+        Kind::Whole => regex::Regex::new(WHOLE).unwrap().is_match(v),
+        Kind::Money => regex::Regex::new(MONEY).unwrap().is_match(v),
+    }
+}
+fn cents(v: &str, money: bool) -> Option<i64> {
+    if !money {
+        return v.parse().ok();
+    }
+    let (w, f) = v.split_once('.').unwrap_or((v, ""));
+    Some(
+        w.parse::<i64>().ok()? * 100
+            + if f.is_empty() {
+                0
+            } else {
+                f.parse::<i64>().ok()? * if f.len() == 1 { 10 } else { 1 }
+            },
+    )
+}
+fn amount(v: i64, money: bool) -> String {
+    if !money {
+        return v.to_string();
+    }
+    let s = format!("{}.{:02}", v / 100, v % 100);
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+pub fn verify(
+    i: usize,
+    s: &Spec,
+    state: &Value,
+    view: &Value,
+    line: usize,
+) -> Result<(), Diagnostic> {
+    let fail = || {
+        Diagnostic::new(
+            line,
+            "Generic record view or state does not match its typed schema",
+        )
+    };
+    let children = view["children"].as_array().ok_or_else(fail)?;
+    if children.len()
+        != s.fields.len() + 5 + usize::from(s.search.is_some()) + usize::from(s.total.is_some())
+    {
+        return Err(fail());
+    }
+    let rows = state[field(i, "rows")].as_array().ok_or_else(fail)?;
+    let mut ids = BTreeSet::new();
+    let next = state[field(i, "next")].as_i64().ok_or_else(fail)?;
+    if rows.len() > 40
+        || next < 1
+        || view["kind"] != "section"
+        || children.first().ok_or_else(fail)?["text"] != s.title
+    {
+        return Err(fail());
+    }
+    for row in rows {
+        let id = row["id"].as_i64().ok_or_else(fail)?;
+        let vs = row["values"].as_array().ok_or_else(fail)?;
+        if id < 1
+            || id >= next
+            || !ids.insert(id)
+            || vs.len() != s.fields.len()
+            || vs
+                .iter()
+                .zip(&s.fields)
+                .any(|(v, f)| !v.as_str().is_some_and(|v| value_ok(v, f)))
+        {
+            return Err(fail());
+        }
+    }
+    for (n, f) in s.fields.iter().enumerate() {
+        let node = &children[n + 1];
+        let expected = state[field(i, &draft(n))].clone();
+        if node["label"] != f.label || node["value"] != expected || node["key"] != key(i, &draft(n))
+        {
+            return Err(fail());
+        }
+        if let Kind::Choices(opts) = &f.kind {
+            if node["kind"] != "select"
+                || node["options"]
+                    != json!(opts
+                        .iter()
+                        .map(|o| json!({"label":o,"value":o}))
+                        .collect::<Vec<_>>())
+            {
+                return Err(fail());
+            }
+        } else if node["kind"] != "input"
+            || node["input_type"]
+                != if f.kind == Kind::Email {
+                    "email"
+                } else {
+                    "text"
+                }
+        {
+            return Err(fail());
+        }
+    }
+    let editing = state[field(i, "editing")].as_i64().ok_or_else(fail)?;
+    let query = state[field(i, "query")].as_str().ok_or_else(fail)?;
+    let mut p = s.fields.len() + 1;
+    if (editing != 0 && !ids.contains(&editing))
+        || children[p]["label"] != if editing == 0 { "Add" } else { "Save" }
+        || children[p + 1]["disabled"] != json!(editing == 0)
+    {
+        return Err(fail());
+    }
+    p += 2;
+    if s.search.is_some() {
+        if children[p]["label"] != "Search" || children[p]["value"] != query {
+            return Err(fail());
+        }
+        p += 1;
+    } else if !query.is_empty() {
+        return Err(fail());
+    }
+    let table = &children[p];
+    let headers = table["children"][0]["children"][0]["children"]
+        .as_array()
+        .ok_or_else(fail)?;
+    if headers.len() != s.fields.len() + 1
+        || headers
+            .iter()
+            .zip(s.fields.iter().map(|f| f.label.as_str()).chain(["Action"]))
+            .any(|(h, l)| h["children"][0]["text"] != l)
+    {
+        return Err(fail());
+    }
+    let visible = rows
+        .iter()
+        .filter(|r| {
+            r["values"][s.search.unwrap_or(0)]
+                .as_str()
+                .unwrap_or("")
+                .to_lowercase()
+                .contains(&query.to_lowercase())
+        })
+        .collect::<Vec<_>>();
+    let drawn = table["children"][1]["children"]
+        .as_array()
+        .ok_or_else(fail)?;
+    if drawn.len() != visible.len() {
+        return Err(fail());
+    }
+    for (row, node) in visible.into_iter().zip(drawn) {
+        let cells = node["children"].as_array().ok_or_else(fail)?;
+        if cells.len() != s.fields.len() + 1
+            || cells
+                .iter()
+                .zip(row["values"].as_array().ok_or_else(fail)?)
+                .any(|(node, v)| node["children"][0]["text"] != *v)
+        {
+            return Err(fail());
+        }
+        let a = &cells[s.fields.len()]["children"];
+        for (n, action) in ["remove", "edit"].iter().enumerate() {
+            if a[n]["key"] != format!("generic-{i}-{action}-{}", row["id"])
+                || a[n]["label"]
+                    != format!(
+                        "{} {}",
+                        if n == 0 { "Remove" } else { "Edit" },
+                        row["values"][0].as_str().ok_or_else(fail)?
+                    )
+            {
+                return Err(fail());
+            }
+        }
+    }
+    p += 1;
+    if let Some(n) = s.total {
+        let money = s.fields[n].kind == Kind::Money;
+        let total = rows
+            .iter()
+            .map(|r| cents(r["values"][n].as_str()?, money))
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(fail)?
+            .into_iter()
+            .sum();
+        if children[p]["text"] != format!("Total {}: {}", s.fields[n].label, amount(total, money)) {
+            return Err(fail());
+        }
+        p += 1;
+    }
+    if children.len() != p + 1 || children[p]["text"] != state[field(i, "message")] {
+        return Err(fail());
+    }
+    Ok(())
+}
