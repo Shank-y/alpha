@@ -1926,11 +1926,240 @@ fn dashboard_columns(ts: &[Token], line: usize) -> Result<(&[Token], Option<usiz
         Ok((ts, None))
     }
 }
+// Resolve bounded everyday actions to existing checked primitives. Keep
+// user-supplied text literal, and reject anything after the explicit action.
+fn priced_quantity(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
+    let line = c.line;
+    let ts = strip_end(super::intent::natural_prefix(super::intent::skip_prefix(
+        &c.tokens,
+    )));
+    let ts = ts.as_slice();
+    let mut rest = if let Some(r) = explicit_create(ts) {
+        if !starts_at(r, 0, &["calculator", "for"]) {
+            return Ok(None);
+        }
+        &r[2..]
+    } else if k(ts, 0) == "calculate" {
+        &ts[1..]
+    } else if starts_at(ts, 0, &["what", "is"]) {
+        &ts[2..]
+    } else {
+        return Ok(None);
+    };
+    if k(rest, 0) == "the" {
+        rest = &rest[1..];
+    }
+    if k(rest, 0) == "total" {
+        rest = &rest[1..];
+    }
+    if !["price", "cost"].contains(&k(rest, 0).as_str()) || k(rest, 1) != "of" {
+        return Ok(None);
+    }
+    if rest.len() != 7
+        || ![
+            "thing", "things", "item", "items", "unit", "units", "product", "products",
+        ]
+        .contains(&k(rest, 3).as_str())
+        || k(rest, 4) != "at"
+        || k(rest, 6) != "each"
+    {
+        return Err(bad(line, "Specify a whole quantity and one unit price"));
+    }
+    let count = blocks::whole(&k(rest, 2))
+        .filter(|n| (0..=1_000_000).contains(n))
+        .ok_or_else(|| bad(line, "Quantity must be a whole number from 0 to 1,000,000"))?;
+    let price = &rest[5];
+    let v = price.text.as_str();
+    let (whole, fraction) = v.split_once('.').unwrap_or((v, ""));
+    if price.quoted
+        || whole.is_empty()
+        || !whole.bytes().all(|b| b.is_ascii_digit())
+        || !fraction.bytes().all(|b| b.is_ascii_digit())
+        || fraction.len() > 6
+        || (v.contains('.') && fraction.is_empty())
+    {
+        return Err(bad(
+            line,
+            "Provide a nonnegative numeric unit price with up to six decimals",
+        ));
+    }
+    Ok(Some(vec![clause(
+        line,
+        vec![
+            t("calculate"),
+            t("expression"),
+            t(&count.to_string()),
+            t("*"),
+            t(v),
+        ],
+    )]))
+}
+fn ordinary_counter_header(ts: &[Token]) -> bool {
+    explicit_create(ts).is_some_and(|rest| {
+        k(rest, 0) == "counter"
+            && rest.iter().enumerate().any(|(i, _)| {
+                k(rest, i) == "with"
+                    && (k(rest, i + 1) == "button"
+                        || (["a", "the"].contains(&k(rest, i + 1).as_str())
+                            && k(rest, i + 2) == "button"))
+            })
+    })
+}
+fn ordinary_counter(c: &Clause) -> Result<Vec<Clause>, Diagnostic> {
+    let line = c.line;
+    let invalid = || {
+        bad(
+            line,
+            "Specify one counter, a named button and its exact increase or decrease amount",
+        )
+    };
+    let rest = explicit_create(&c.tokens).ok_or_else(invalid)?;
+    let (name, mut i) = if ["named", "called"].contains(&k(rest, 1).as_str()) {
+        let name = rest
+            .get(2)
+            .filter(|t| t.quoted)
+            .ok_or_else(invalid)?
+            .text
+            .clone();
+        (name, 3)
+    } else {
+        ("Counter".into(), 1)
+    };
+    if !["starting", "starts", "start"].contains(&k(rest, i).as_str())
+        || !["at", "from"].contains(&k(rest, i + 1).as_str())
+    {
+        return Err(invalid());
+    }
+    let initial = blocks::whole(&k(rest, i + 2)).ok_or_else(invalid)?;
+    i += 3;
+    if k(rest, i) != "with" {
+        return Err(invalid());
+    }
+    i += 1;
+    if ["a", "the"].contains(&k(rest, i).as_str()) {
+        i += 1;
+    }
+    if k(rest, i) != "button" {
+        return Err(invalid());
+    }
+    i += 1;
+    if ["called", "named", "labelled", "labeled"].contains(&k(rest, i).as_str()) {
+        i += 1;
+    }
+    let label = rest
+        .get(i)
+        .filter(|t| t.quoted)
+        .ok_or_else(invalid)?
+        .text
+        .clone();
+    i += 1;
+    if rest
+        .get(i)
+        .is_some_and(|t| !t.quoted && [".", ","].contains(&t.text.as_str()))
+    {
+        i += 1;
+    }
+    if !starts_at(rest, i, &["each"])
+        || !["press", "click", "tap"].contains(&k(rest, i + 1).as_str())
+    {
+        return Err(invalid());
+    }
+    i += 2;
+    if k(rest, i) == "should" {
+        i += 1;
+    }
+    let action = match k(rest, i).as_str() {
+        "increase" | "increases" | "increment" | "increments" => "increments",
+        "decrease" | "decreases" | "decrement" | "decrements" => "decrements",
+        _ => return Err(invalid()),
+    };
+    i += 1;
+    if k(rest, i) == "it" {
+        i += 1;
+    }
+    if k(rest, i) != "by" || rest.len() != i + 2 {
+        return Err(invalid());
+    }
+    let delta = blocks::whole(&k(rest, i + 1))
+        .filter(|n| (1..=1000).contains(n))
+        .ok_or_else(invalid)?;
+    let mut numeric = counter(line, &name, initial);
+    numeric.tokens[0] = t("counter-value");
+    Ok(vec![
+        clause(line, vec![t("heading"), literal(&name)]),
+        numeric,
+        button(line, &label, action, &name, Some(delta)),
+    ])
+}
+fn task_list_header(ts: &[Token]) -> Option<&[Token]> {
+    let rest = explicit_create(ts)?;
+    if !["local", "offline"].contains(&k(rest, 0).as_str())
+        || !["task", "to-do", "todo"].contains(&k(rest, 1).as_str())
+        || k(rest, 2) != "list"
+    {
+        return None;
+    }
+    Some(&rest[3..])
+}
+fn local_task_actions(ts: &[Token]) -> bool {
+    if ts.iter().any(|t| t.quoted) {
+        return false;
+    }
+    let key = words(ts);
+    [
+        "add tasks and remove them",
+        "add and remove tasks",
+        "let me add and remove tasks",
+        "where i can add and remove tasks",
+        "where users can add and remove tasks",
+        "with add and remove tasks",
+    ]
+    .contains(&key.as_str())
+}
 pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut out = Vec::new();
     let mut pending = clauses.into_iter().peekable();
     while let Some(c) = pending.next() {
         let ts = &c.tokens;
+        if let Some(pieces) = priced_quantity(&c)? {
+            out.extend(pieces);
+            continue;
+        }
+        if ordinary_counter_header(ts) {
+            let mut joined = c.clone();
+            if let Some(next) = pending.peek() {
+                if k(&next.tokens, 0) == "each" {
+                    joined.tokens.extend(next.tokens.clone());
+                    pending.next();
+                }
+            }
+            out.extend(ordinary_counter(&joined)?);
+            continue;
+        }
+        // Typed field declarations remain custom records, not the simple list.
+        let typed_task_fields = ts.iter().any(|t| !t.quoted && t.text.starts_with('('))
+            || pending.peek().is_some_and(|n| k(&n.tokens, 0) == "fields");
+        if let Some(tail) = task_list_header(ts).filter(|_| !typed_task_fields) {
+            if tail.is_empty() {
+                if let Some(next) = pending.peek() {
+                    if local_task_actions(&next.tokens) {
+                        pending.next();
+                    } else {
+                        return Err(bad(
+                            c.line,
+                            "Local task lists support adding and removing tasks only",
+                        ));
+                    }
+                }
+            } else if !local_task_actions(tail) {
+                return Err(bad(
+                    c.line,
+                    "Local task lists support adding and removing tasks only",
+                ));
+            }
+            out.push(clause(c.line, vec![t("task-list")]));
+            continue;
+        }
         if tab_header(ts).is_some() {
             let mut combined = c.clone();
             let mut best = tabs_request(&combined).ok().map(|r| (0, r));

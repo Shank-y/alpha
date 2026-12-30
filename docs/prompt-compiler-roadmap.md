@@ -503,3 +503,36 @@ actual VM checks and eight safe rejections. The unchanged broader X diagnostic
 now succeeds on 19 of 24 authored intended outcomes (15 before AA), with
 five rejected, six designated safety negatives rejected and no incorrect
 accepted result. The inaccessible contrast example remains rejected.
+
+### AB — local price arithmetic, counters and task lists
+
+Everyday requests now use the existing checked exact arithmetic and local
+state contracts without requiring the user to know component syntax:
+
+- `Make a calculator for the price of 3 things at 19.50 each.` displays
+  the exact supplied arithmetic result (58.5), not an invented shopping
+  catalog or an editable general calculator. Nonnegative whole quantities
+  0–1,000,000, numeric unit prices up to six decimals, and the bounded
+  exact-arithmetic result range apply.
+- `Build a counter starting at 0, with a button named "Add one". Each press
+  should increase by 1.` creates a heading, separate live numeric value,
+  and button with an explicit 1–1,000 increment/decrement. The existing
+  named counter presentation and action contracts remain compatible.
+- `I want a local to-do list. Add tasks and remove them.` reuses the
+  bounded list component, starts empty, adds literal text and removes
+  an identified item. No persistence, completion status or remote sync is
+  implied; typed task-record declarations still use the custom record app.
+
+The [frozen AB fixture](../benchmarks/phase-ab-local-actions.json) has 12
+positive and eight negative cases. The [AA baseline](../benchmarks/phase-ab-baseline.json)
+rejected eleven intended outcomes and incorrectly accepted one (missing
+the explicitly named counter button); all eight negatives safely rejected.
+[AB results](../benchmarks/phase-ab-results.json) pass all 12 exact VM
+outcomes and eight safe negative cases. Benchmark event lookup now uses
+a node's actual accessible label where present, matching the browser
+renderer; the frozen fixtures are unchanged and the corrected observer
+was used for both baseline and candidate. The broader X diagnostic now
+succeeds on 22 of 24 authored intended outcomes, with two rejected
+(including the inaccessible contrast case), six designated negatives
+safely rejected and zero incorrect accepted results. This is development
+coverage rather than a representative measurement of arbitrary English.

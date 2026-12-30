@@ -455,9 +455,20 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
             Element::Interactive(widget) => {
                 use super::interactive::Widget;
                 let requirements = match widget {
-                    Widget::Counter { name, initial } => vec![
+                    Widget::Counter {
+                        name,
+                        initial,
+                        separate_value,
+                    } => vec![
                         ("kind", json!("status")),
-                        ("text", json!(format!("{name}: {initial}"))),
+                        (
+                            "text",
+                            json!(if *separate_value {
+                                initial.to_string()
+                            } else {
+                                format!("{name}: {initial}")
+                            }),
+                        ),
                     ],
                     Widget::DisplayInput { .. } => vec![
                         ("kind", json!("status")),
@@ -643,13 +654,14 @@ pub fn verify_behavior(
             };
             let view = &response["view"]["children"][index];
             let expected_text = match widget {
-                Widget::Counter { .. } => {
+                Widget::Counter { separate_value, .. } => {
                     let field = links.field(index);
-                    Some(format!(
-                        "{}: {}",
-                        field.name,
-                        expected[interactive::field_key(index)]
-                    ))
+                    let value = expected[interactive::field_key(index)].to_string();
+                    Some(if *separate_value {
+                        value
+                    } else {
+                        format!("{}: {}", field.name, value)
+                    })
                 }
                 Widget::DisplayInput { .. } => {
                     let field = links.resolved(index);

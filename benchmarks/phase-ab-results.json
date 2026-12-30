@@ -1,0 +1,143 @@
+{
+  "fixture_commit": "a214b55f51cb2edf1550a3a1f44e6f21f90e8082",
+  "fixture_sha256": "01a0ba4c2e3c96c0ab7212dada0afe6ae8133b5d35c5bc2bf9882ea2547fc1f1",
+  "scope": "authored prospective diagnostic; not representative of arbitrary English",
+  "baseline_summary": {
+    "rejected": 11,
+    "incorrect": 1,
+    "correct": 0,
+    "safe_rejection": 8
+  },
+  "broader_x_retest": {
+    "correct": 22,
+    "rejected": 2,
+    "safe_rejection": 6,
+    "newly_correct": [
+      "X15",
+      "X21",
+      "X23"
+    ]
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "unit_price",
+      "id": "AB01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "unit_price",
+      "id": "AB02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "unit_price",
+      "id": "AB03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "unit_price",
+      "id": "AB04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "counter",
+      "id": "AB05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "counter",
+      "id": "AB06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "counter",
+      "id": "AB07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "counter",
+      "id": "AB08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_task_list",
+      "id": "AB09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_task_list",
+      "id": "AB10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_task_list",
+      "id": "AB11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_task_list",
+      "id": "AB12",
+      "result": "correct"
+    },
+    {
+      "detail": "Provide a nonnegative numeric unit price with up to six decimals",
+      "domain": "safety_or_ambiguity",
+      "id": "AB13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify a whole quantity and one unit price",
+      "domain": "safety_or_ambiguity",
+      "id": "AB14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify a whole quantity and one unit price",
+      "domain": "safety_or_ambiguity",
+      "id": "AB15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify one counter, a named button and its exact increase or decrease amount",
+      "domain": "safety_or_ambiguity",
+      "id": "AB16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify one counter, a named button and its exact increase or decrease amount",
+      "domain": "safety_or_ambiguity",
+      "id": "AB17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Local task lists support adding and removing tasks only",
+      "domain": "safety_or_ambiguity",
+      "id": "AB18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Local task lists support adding and removing tasks only",
+      "domain": "safety_or_ambiguity",
+      "id": "AB19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Local task lists support adding and removing tasks only",
+      "domain": "safety_or_ambiguity",
+      "id": "AB20",
+      "result": "safe_rejection"
+    }
+  ]
+}
