@@ -1,0 +1,1206 @@
+[
+  {
+    "id": "Q01",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local appointment register with Name and Status (choices Waiting or Seen). Add records and show count of records where Status is Seen.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Status = Seen: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Seen",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Status = Seen: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Waiting",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Status = Seen: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Seen",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Status = Seen: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Status = Seen: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q02",
+    "domain": "generic_record_counts",
+    "prompt": "Make an offline learner tracker with Name and Passed (checkbox). Let me add records, then display count of records where Passed is Yes.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Passed = Yes: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Passed",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Passed = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Passed",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Passed = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Passed",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Passed = Yes: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Passed = Yes: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q03",
+    "domain": "generic_record_counts",
+    "prompt": "Build a local task list with Name and Done (boolean). Add rows and show count of records where Done is No.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Done = No: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Done",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Done = No: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Done",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Done = No: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Done",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Done = No: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Done = No: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q04",
+    "domain": "generic_record_counts",
+    "prompt": "I want a local event register with Name and RSVP (choices Coming, Declined). Add records and calculate count of records where RSVP is Coming.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count RSVP = Coming: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "RSVP",
+        "value": "Coming",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count RSVP = Coming: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "RSVP",
+        "value": "Declined",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count RSVP = Coming: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "RSVP",
+        "value": "Coming",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count RSVP = Coming: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count RSVP = Coming: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q05",
+    "domain": "generic_record_counts",
+    "prompt": "Create a shipment tracker with Name and Delivery State (choices In Transit or Delivered). Add rows and show the count of records where Delivery State is In Transit.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Delivery State = In Transit: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Delivery State",
+        "value": "In Transit",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Delivery State = In Transit: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Delivery State",
+        "value": "Delivered",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Delivery State = In Transit: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Delivery State",
+        "value": "In Transit",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Delivery State = In Transit: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Delivery State = In Transit: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q06",
+    "domain": "generic_record_counts",
+    "prompt": "Make a local case list with Name and Status (choices Open or Closed). Add entries. Display count of records where Status equals Closed.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Status = Closed: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Closed",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Status = Closed: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Open",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Status = Closed: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Closed",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Status = Closed: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Status = Closed: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q07",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local application register with Name and Review (choices Accepted or Pending). Add records, then show count of records where Review is accepted.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Review = Accepted: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Review",
+        "value": "Accepted",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Review = Accepted: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Review",
+        "value": "Pending",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Review = Accepted: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Review",
+        "value": "Accepted",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Review = Accepted: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Review = Accepted: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q08",
+    "domain": "generic_record_counts",
+    "prompt": "Build a local invoice tracker with Name and Paid (checkbox). Add records and show count of records where Paid is Yes and search by Name.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Paid = Yes: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Paid",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Paid = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Paid",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Paid = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Paid",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Paid = Yes: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Paid = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "nothing",
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Paid = Yes: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q09",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local booking register with Name and State (choices Confirmed or Cancelled). Add records, sort by Name ascending and show count of records where State equals Confirmed.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count State = Confirmed: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "State",
+        "value": "Confirmed",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count State = Confirmed: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "State",
+        "value": "Cancelled",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count State = Confirmed: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "State",
+        "value": "Confirmed",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count State = Confirmed: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count State = Confirmed: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q10",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local candidate list with Name and Selected (boolean). Add records, export CSV and show count of records where Selected is Yes.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Selected = Yes: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Selected",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Selected = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Selected",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Selected = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Selected",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Selected = Yes: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Selected = Yes: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q11",
+    "domain": "generic_record_counts",
+    "prompt": "Build a local training tracker with Name and Completed (checkbox). Add records and show count of records where Completed is Yes and search by Name.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Completed = Yes: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Completed",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Completed = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Completed",
+        "value": false,
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Completed = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Completed",
+        "value": true,
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Completed = Yes: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Completed = Yes: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "nothing",
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Completed = Yes: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q12",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local support register with Name and Priority (choices High Priority or Normal). Add records and display the count of records where Priority equals High Priority.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Count Priority = High Priority: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Priority",
+        "value": "High Priority",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Priority = High Priority: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Priority",
+        "value": "Normal",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Priority = High Priority: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Priority",
+        "value": "High Priority",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Priority = High Priority: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Count Priority = High Priority: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Q13",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local task tracker with Name and Status (choices Open or Closed). Add records and show count of records where Status is Missing.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Q14",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local task tracker with Name and Amount (money). Add records and show count of records where Amount is 3.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Q15",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local task tracker with Name and Done (checkbox). Add records and show count of records where Done is Maybe.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Q16",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local task tracker with Name and Done (checkbox). Add records and show count of records where Missing is Yes.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Q17",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local task tracker with Name and Done (checkbox). Add records and show count of records where Done is Yes and send data to cloud.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Q18",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local task tracker with Name and Done (checkbox). Add records and show count of records where Done is Yes and show count of records where Done is No.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Q19",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local task tracker with Name and Done (checkbox). Add records and show count of records where Done is Yes or Name is Ada.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Q20",
+    "domain": "generic_record_counts",
+    "prompt": "Create a local task tracker with Name and Done (checkbox). Add records and show count of records where Done is not Yes.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]
