@@ -532,6 +532,23 @@ async function test(browser,origin,viewport,mobile,name){
     assert.deepEqual(titled.cards,[["Stock","80"],["Pending","12"],["Status","On track"]]);
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
     assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    // Natural page sections are actual ordered semantic sections, not a text blob.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create a page called "Home" with sections About: "Read and then begin.", Contact: "<em>Literal</em>"');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Home",exact:true}).waitFor({timeout:25000});
+    const sectionPage=await frame.locator("#alpha-root > :first-child").evaluate(el=>({
+        title:[el.children[0].tagName,el.children[0].textContent],
+        sections:Array.from(el.children).slice(1).map(n=>({tag:n.tagName,children:Array.from(n.children).map(c=>[c.tagName,c.textContent])}))
+    }));
+    assert.deepEqual(sectionPage,{title:["H1","Home"],sections:[
+        {tag:"SECTION",children:[["H2","About"],["P","Read and then begin."]]},
+        {tag:"SECTION",children:[["H2","Contact"],["P","<em>Literal</em>"]]}
+    ]});
+    assert.equal(await frame.locator("#alpha-root em").count(),0);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     // Compound everyday page instructions preserve ordered, literal text and reject unsupported tails.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

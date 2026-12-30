@@ -217,6 +217,51 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                             )?;
                         }
                     }
+                    Block::ContentSection { title, body } => {
+                        check(
+                            wanted.line,
+                            format!("Section {id}: kind"),
+                            json!("section"),
+                            &actual["kind"],
+                        )?;
+                        let children = &actual["children"];
+                        check(
+                            wanted.line,
+                            format!("Section {id}: children"),
+                            json!(2),
+                            &json!(children.as_array().map_or(0, Vec::len)),
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Section {id}: heading kind"),
+                            json!("heading"),
+                            &children[0]["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Section {id}: heading level"),
+                            json!(2),
+                            &children[0]["level"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Section {id}: title"),
+                            json!(title),
+                            &children[0]["text"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Section {id}: body kind"),
+                            json!("text"),
+                            &children[1]["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Section {id}: body"),
+                            json!(body),
+                            &children[1]["text"],
+                        )?;
+                    }
                     Block::MetricCard { title, value } => {
                         check(
                             wanted.line,

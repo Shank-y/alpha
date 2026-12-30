@@ -347,3 +347,31 @@ six rejected and six incorrect; seven negative requests unexpectedly compiled
 (as content, not evidence of external execution). The
 [V results](../benchmarks/phase-v-results.json) record 12 correct and eight safe
 rejections. These authored cases measure only this bounded language contract.
+
+### W — semantic page sections from named content
+
+Build a complete, ordered static page with short instructions:
+
+```text
+Create a website called "Carisma" with sections About: "From farm to plate",
+Products: "Potato and rice", Delivery: "Across India"
+```
+
+A page title is optional. Page, website, web page, landing page and site
+targets support with/containing/showing sections, in a single line or a
+section list on subsequent lines. Each of 1–12 distinct section names is
+paired with a quoted paragraph (up to 1024 UTF-8 bytes). The title, when
+provided, is a separate H1; every section is a real semantic section node
+with an H2 and text body. The compiler verifies the exact structure, labels,
+body text and order. Content is inert text, not markup or executable code,
+and can be retained while refining page style. Missing/blank bodies,
+duplicate names, excess sections, malformed requests and unsupported tails
+are rejected. There is no invented text, live data, permission or network
+access. This is a structured static page, not automatic multi-page routing.
+
+The frozen [W fixture](../benchmarks/phase-w-static-page-sections.json)
+contains 12 valid and eight negative prompts. V [baseline](../benchmarks/phase-w-baseline.json)
+rejected all 12 and safely rejected all eight negatives. The
+[W results](../benchmarks/phase-w-results.json) show all 12 correct and all
+eight negatives rejected, including a 12-section page; separate runtime
+tests cover the 1024-byte bound and preservation during style revision.

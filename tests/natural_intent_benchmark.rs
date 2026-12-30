@@ -1223,3 +1223,39 @@ fn prospective_w_static_page_sections() {
         }
     }
 }
+
+#[test]
+fn section_content_is_bounded_and_preserved_by_page_revision() {
+    use prompt::revision::{resolve, Resolution};
+    let body = "x".repeat(1024);
+    let source = format!("Create a page called \"Guide\" with sections Intro: \"{body}\", Details: \"Read then act.\"");
+    let before = prompt::intent::plan(&source).unwrap();
+    let Resolution::Ready { prompt } = resolve(&source, "Background blue").unwrap() else {
+        panic!("section page revision should resolve");
+    };
+    let after = prompt::intent::plan(&prompt).unwrap();
+    assert_eq!(
+        before
+            .elements
+            .iter()
+            .map(|e| &e.element)
+            .collect::<Vec<_>>(),
+        after
+            .elements
+            .iter()
+            .map(|e| &e.element)
+            .collect::<Vec<_>>()
+    );
+    let built = prompt::emit::build(&prompt).unwrap();
+    let app = App::new(built.program).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":body})
+    ));
+    assert!(prompt::emit::build(&format!(
+        "Create a page with sections Intro: \"{}\"",
+        "x".repeat(1025)
+    ))
+    .is_err());
+    assert!(prompt::emit::build("content-section \"Empty\" text \"  \"").is_err());
+}

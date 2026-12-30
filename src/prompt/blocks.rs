@@ -33,6 +33,10 @@ pub enum Block {
         title: String,
         value: String,
     },
+    ContentSection {
+        title: String,
+        body: String,
+    },
     MetricDashboard {
         title: String,
         columns: usize,
@@ -131,6 +135,7 @@ pub fn starts(tokens: &[Token]) -> bool {
         "sorted-list",
         "product-card",
         "metric-card",
+        "content-section",
         "metric-dashboard",
         "bar",
         "calculate",
@@ -477,6 +482,24 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Vec<Block>>, Diagno
             metrics,
         }]));
     }
+    if key(ts, 0) == "content-section" {
+        let valid = |t: &Token, max: usize| {
+            t.quoted
+                && !t.text.trim().is_empty()
+                && t.text.len() <= max
+                && !t.text.chars().any(char::is_control)
+        };
+        if ts.len() != 4 || key(ts, 2) != "text" || !valid(&ts[1], 128) || !valid(&ts[3], 1024) {
+            return Err(bad(
+                line,
+                "Supply a quoted section title and quoted paragraph text",
+            ));
+        }
+        return Ok(Some(vec![Block::ContentSection {
+            title: ts[1].text.clone(),
+            body: ts[3].text.clone(),
+        }]));
+    }
     if key(ts, 0) == "metric-card" {
         if ts.len() != 4
             || key(ts, 2) != "value"
@@ -686,6 +709,9 @@ impl Block {
             ),
             Self::Calculation(calc) => calc.canonical(),
             Self::DecimalCalculation(expr) => expr.canonical(),
+            Self::ContentSection { title, body } => {
+                format!("content-section {} text {}", quote(title), quote(body))
+            }
             Self::MetricCard { title, value } => {
                 format!("metric-card {} value {}", quote(title), quote(value))
             }
@@ -773,6 +799,9 @@ impl Block {
                     json!({"kind":"section","style":{"display":"flex","direction":"column","gap":12},"children":[{"kind":"heading","level":1,"text":title},{"kind":"column","style":{"display":"grid","columns":columns,"gap":12,"compact":{"columns":1}},"children":cards}]}),
                 )
             }
+            Self::ContentSection { title, body } => Ok(
+                json!({"kind":"section","style":{"display":"flex","direction":"column","gap":6,"padding":12},"children":[{"kind":"heading","level":2,"text":title},{"kind":"text","text":body}]}),
+            ),
             Self::MetricCard { title, value } => Ok(
                 json!({"kind":"section","style":{"border_color":"#CBD5E1","border_width":1,"border_style":"solid","radius":10,"padding":12},"children":[{"kind":"heading","level":2,"text":title},{"kind":"text","text":value}]}),
             ),

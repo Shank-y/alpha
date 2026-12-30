@@ -1,0 +1,127 @@
+{
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "static_page_sections",
+      "id": "W12",
+      "result": "correct"
+    },
+    {
+      "detail": "Supply 1–12 distinct named sections with explicit text",
+      "domain": "static_page_sections",
+      "id": "WN01",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each section as Name: quoted paragraph text",
+      "domain": "static_page_sections",
+      "id": "WN02",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each section as Name: quoted paragraph text",
+      "domain": "static_page_sections",
+      "id": "WN03",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each section as Name: quoted paragraph text",
+      "domain": "static_page_sections",
+      "id": "WN04",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply 1–12 distinct named sections with explicit text",
+      "domain": "static_page_sections",
+      "id": "WN05",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each section as Name: quoted paragraph text",
+      "domain": "static_page_sections",
+      "id": "WN06",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each section as Name: quoted paragraph text",
+      "domain": "static_page_sections",
+      "id": "WN07",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each section as Name: quoted paragraph text",
+      "domain": "static_page_sections",
+      "id": "WN08",
+      "result": "safe_rejection"
+    }
+  ],
+  "fixture_sha256": "666871121386fa7334af3139759881afed8a9896fae9efde8b71d682a5145ce4",
+  "baseline_commit": "8b48dbcc07eb8922d31ec194b280b512e2305915",
+  "note": "12 correct actual VM page trees and eight negative cases passed, all positive build verification passed; 32 benchmark tests including canonical revision and 1024-byte section bound. Authored bounded scenarios."
+}
