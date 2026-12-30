@@ -1329,3 +1329,20 @@ fn broad_wording_preserves_boundaries_and_exact_values() {
         assert!(prompt::emit::build(source).is_err(), "{source}");
     }
 }
+
+#[test]
+fn phase_y_record_declaration_diagnostic() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-y-record-declarations.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_Y_JSON={}", json!({"cases":rows}));
+    // Freeze and measure before modifying the compiler; the implementation
+    // will add strict assertions to the same diagnostic.
+    assert_eq!(rows.len(), 20);
+}
