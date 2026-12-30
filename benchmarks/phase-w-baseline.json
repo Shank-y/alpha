@@ -1,0 +1,126 @@
+{
+  "cases": [
+    {
+      "detail": "Unknown or ambiguous module 'page called Home with sections About: We make things. Contact: Reach us today.'. Did you mean: landing-page, pricing-comparison, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "W01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'website titled Carisma with sections Our story: From farm to plate Products: Potato and rice Delivery: Across India'. Did you mean: audit-history, basic-website, error-handling, feedback-states? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "W02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'landing page named Welcome with sections Intro: Welcome! Features: Simple, quick and reliable'. Did you mean: landing-page, error-handling, feedback-states, monitoring? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "W03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'web page with sections Hours: 9 AM to 5 PM Location: Pali'. Did you mean: basic-website, landing-page, palindrome, pricing-comparison? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "W04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Math: Chapter one. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "static_page_sections",
+      "id": "W05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'webpage containing sections News: First story Events: Next week'. Did you mean: audit-history, newsletter? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "W06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page titled Help centre showing sections How it works : Start here FAQ & support : Read and then ask'. Did you mean: landing-page, accessibility, breadcrumbs, crud? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "W07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page named Market report with sections Summary: 84 stores Detail: 71 in stock and 13 out Note: Quantities are unknown.'. Did you mean: landing-page, record-detail, responsive-layout, checkout? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "W08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page called नमस्ते with sections परिचय: स्वागत Contact: Hello again'. Did you mean: hello-world, landing-page, pricing-comparison, responsive-header? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "W09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page called Literal with sections Code: <script>not executable</script> Caption: Then and; a literal.'. Did you mean: landing-page, newsletter, error-handling, feedback-states? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "W10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Describe one application per prompt",
+      "domain": "static_page_sections",
+      "id": "W11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Specify one exact module name or ID",
+      "domain": "static_page_sections",
+      "id": "W12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page called Home with sections About: First about: Second'. Did you mean: landing-page, pricing-comparison, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "WN01",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page with sections Intro:  '. Did you mean: landing-page, pricing-comparison, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "WN02",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'website called Home with sections About: Read here and upload to a server'. Did you mean: basic-website, breadcrumbs, crud, error-handling? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "WN03",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page with sections Summary: 123'. Did you mean: landing-page, pricing-comparison, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "WN04",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page with sections'. Did you mean: landing-page, pricing-comparison, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "WN05",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page called Home with sections Contact: Call us and'. Did you mean: landing-page, error-handling, feedback-states, monitoring? Choose an exact module name.",
+      "domain": "static_page_sections",
+      "id": "WN06",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify one exact module name or ID",
+      "domain": "static_page_sections",
+      "id": "WN07",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: execute a shell command. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "static_page_sections",
+      "id": "WN08",
+      "result": "safe_rejection"
+    }
+  ],
+  "baseline_commit": "8b48dbcc07eb8922d31ec194b280b512e2305915",
+  "fixture_sha256": "666871121386fa7334af3139759881afed8a9896fae9efde8b71d682a5145ce4"
+}
