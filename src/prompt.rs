@@ -265,3 +265,8 @@ pub mod selection;
 
 /// Checked Core-source emission and hostless app compilation.
 pub mod emit;
+
+/// Context-bound editing and explicit ambiguity resolution.
+pub mod revision;
+/// Independent typed output checks.
+pub mod verification;

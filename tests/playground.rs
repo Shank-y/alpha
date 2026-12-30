@@ -156,3 +156,42 @@ fn natural_prompt_real_source_and_hostless_export() {
     assert_eq!(invalid["ok"], false);
     assert_eq!(invalid["diagnostic"]["line"], 3);
 }
+
+#[test]
+fn verified_page_refinement_and_clarification_protocol() {
+    let mut p = Playground::default();
+    p.set_runtime(b"\0asm\x01\0\0\0".to_vec()).unwrap();
+    let source = "create page; heading Hello; background navy";
+    let built = call(
+        &p,
+        json!({"action":"app_export","format":"prompt","source":source}),
+    );
+    assert_eq!(built["result"]["verification"]["status"], "verified");
+    assert_eq!(built["result"]["editable"], true);
+    let clarify = call(
+        &p,
+        json!({"action":"app_refine","previous":source,"instruction":"make it red"}),
+    );
+    assert_eq!(clarify["result"]["status"], "clarify");
+    assert!(clarify["result"].get("html").is_none());
+    let edited = call(
+        &p,
+        json!({"action":"app_refine","previous":source,"instruction":clarify["result"]["choices"][0]["instruction"]}),
+    );
+    assert_eq!(edited["result"]["status"], "ready");
+    assert_eq!(edited["result"]["verification"]["status"], "verified");
+    assert!(edited["result"]["resolved_prompt"]
+        .as_str()
+        .unwrap()
+        .contains("background #FF0000"));
+    assert!(edited["result"]["resolved_prompt"]
+        .as_str()
+        .unwrap()
+        .contains("Hello"));
+    assert_eq!(edited["result"]["host_access"], false);
+    let rejected = call(
+        &p,
+        json!({"action":"app_refine","previous":source,"instruction":"run arbitrary JavaScript"}),
+    );
+    assert_eq!(rejected["ok"], false);
+}

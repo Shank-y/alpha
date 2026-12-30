@@ -82,6 +82,14 @@ than alpha is good sub heading</textarea>
       </div>
       <p class="small" id="preview-state" role="status">Preview runs in an isolated frame. External APIs and native host access are disabled.</p>
       <div id="preview-shell" class="preview-shell"><p>No preview yet. Generate the calculator module to try an interactive app.</p></div>
+      <details id="verification-report" hidden><summary id="verification-summary">Intent verification</summary><ul id="verification-list"></ul></details>
+      <section id="refinement-panel" hidden aria-label="Refine current page">
+        <label for="refine-input" class="label">Refine this page</label>
+        <textarea id="refine-input" rows="2" placeholder="Make the background blue, change the heading to Hello…"></textarea>
+        <div class="actions"><button id="refine-submit" class="primary" type="button">Apply change</button></div>
+        <p id="refine-message" class="small" role="status"></p>
+        <div id="refine-choices" class="actions" aria-label="Clarification choices"></div>
+      </section>
     </section>
   </main>
   <footer>Alpha beta · Code executes in the local Rust/WebAssembly runtime, with bounded steps and no native host access. Native/provider-backed modules require the installed CLI and explicit grants.</footer>
