@@ -1,0 +1,840 @@
+[
+  {
+    "id": "N01",
+    "domain": "generic_record_order_export",
+    "prompt": "Create a local book tracker with Title and Author. Add records and sort by Title ascending.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Sort",
+          "value": "Title ascending"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Title",
+        "value": "Zebra",
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Zed",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Title",
+        "value": "alpha",
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Ann",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Title",
+              "Author",
+              "Action",
+              "alpha",
+              "Ann",
+              "Zebra",
+              "Zed"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N02",
+    "domain": "generic_record_order_export",
+    "prompt": "Build a local quote register with Client and Price (money). Add records and sort by Price descending and show total Price.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Client",
+        "value": "Small",
+        "checks": []
+      },
+      {
+        "label": "Price",
+        "value": "2.50",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Client",
+        "value": "Large",
+        "checks": []
+      },
+      {
+        "label": "Price",
+        "value": "10.10",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Client",
+              "Price",
+              "Action",
+              "Large",
+              "10.1",
+              "Small",
+              "2.5"
+            ]
+          },
+          {
+            "node": {
+              "text": "Total Price: 12.6"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N03",
+    "domain": "generic_record_order_export",
+    "prompt": "Create a local parts register with Part and Count (whole number). Add records and sort by Count ascending.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Part",
+        "value": "First equal",
+        "checks": []
+      },
+      {
+        "label": "Count",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Part",
+        "value": "Larger",
+        "checks": []
+      },
+      {
+        "label": "Count",
+        "value": "10",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Part",
+        "value": "Second equal",
+        "checks": []
+      },
+      {
+        "label": "Count",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Part",
+              "Count",
+              "Action",
+              "First equal",
+              "2",
+              "Second equal",
+              "2",
+              "Larger",
+              "10"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N04",
+    "domain": "generic_record_order_export",
+    "prompt": "Create a local supplier directory with Company and City. Add records and sort by City ascending.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Company",
+        "value": "Z",
+        "checks": []
+      },
+      {
+        "label": "City",
+        "value": "Pune",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Company",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "City",
+        "value": "Mumbai",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Sort",
+        "value": "City descending",
+        "checks": [
+          {
+            "ordered_texts": [
+              "Company",
+              "City",
+              "Action",
+              "Z",
+              "Pune",
+              "A",
+              "Mumbai"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Sort",
+        "value": "City ascending",
+        "checks": [
+          {
+            "ordered_texts": [
+              "Company",
+              "City",
+              "Action",
+              "A",
+              "Mumbai",
+              "Z",
+              "Pune"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Sort",
+        "value": "Insertion",
+        "checks": [
+          {
+            "ordered_texts": [
+              "Company",
+              "City",
+              "Action",
+              "Z",
+              "Pune",
+              "A",
+              "Mumbai"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N05",
+    "domain": "generic_record_order_export",
+    "prompt": "Build a local ticket register with Title and Fee (money). Add records, sort by Fee descending, search by Title and show total Fee.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Title",
+        "value": "High",
+        "checks": []
+      },
+      {
+        "label": "Fee",
+        "value": "8",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Title",
+        "value": "Low",
+        "checks": []
+      },
+      {
+        "label": "Fee",
+        "value": "1",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Search",
+        "value": "low",
+        "checks": [
+          {
+            "ordered_texts": [
+              "Title",
+              "Fee",
+              "Action",
+              "Low",
+              "1"
+            ]
+          },
+          {
+            "node": {
+              "text": "Total Fee: 9"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "",
+        "checks": [
+          {
+            "ordered_texts": [
+              "Title",
+              "Fee",
+              "Action",
+              "High",
+              "8",
+              "Low",
+              "1"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N06",
+    "domain": "generic_record_order_export",
+    "prompt": "Make a local seat register with Name and Seats (whole number). Add, edit and remove records and sort by Seats ascending.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Alice",
+        "checks": []
+      },
+      {
+        "label": "Seats",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Seats",
+        "value": "5",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Edit Ben",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Seats",
+        "value": "1",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Seats",
+              "Action",
+              "Ben",
+              "1",
+              "Alice",
+              "3"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Remove Ben",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Name",
+              "Seats",
+              "Action",
+              "Alice",
+              "3"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N07",
+    "domain": "generic_record_order_export",
+    "prompt": "Create a local guest list with Name and RSVP (choices Yes or No). Add records and download CSV.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Export CSV",
+          "filename": "records.csv",
+          "content": "\"Name\",\"RSVP\"\r\n"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Leena",
+        "checks": []
+      },
+      {
+        "label": "RSVP",
+        "value": "Yes",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Name\",\"RSVP\"\r\n\"Leena\",\"Yes\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N08",
+    "domain": "generic_record_order_export",
+    "prompt": "Create a local book register with Title and Author. Add records and export CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Title",
+        "value": "=1+1",
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Name, \"Quoted\"",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Title\",\"Author\"\r\n\"'=1+1\",\"Name, \"\"Quoted\"\"\"\r\n"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Title",
+        "value": "＠SUM(1)",
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Other",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Title\",\"Author\"\r\n\"'=1+1\",\"Name, \"\"Quoted\"\"\"\r\n\"'＠SUM(1)\",\"Other\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N09",
+    "domain": "generic_record_order_export",
+    "prompt": "Make a local book tracker with Title and Author. Add records, search by Title and export CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Title",
+        "value": "Dune",
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Herbert",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Title",
+        "value": "Foundation",
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Asimov",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Search",
+        "value": "dune",
+        "checks": [
+          {
+            "ordered_texts": [
+              "Title",
+              "Author",
+              "Action",
+              "Dune",
+              "Herbert"
+            ]
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Title\",\"Author\"\r\n\"Dune\",\"Herbert\"\r\n\"Foundation\",\"Asimov\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N10",
+    "domain": "generic_record_order_export",
+    "prompt": "Build a local event register with Guest, Fee (money) and Seats (whole number). Add records and export CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Guest",
+        "value": "Zara",
+        "checks": []
+      },
+      {
+        "label": "Fee",
+        "value": "000.20",
+        "checks": []
+      },
+      {
+        "label": "Seats",
+        "value": "003",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Guest\",\"Fee\",\"Seats\"\r\n\"Zara\",\"0.2\",\"3\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N11",
+    "domain": "generic_record_order_export",
+    "prompt": "Build a local issue register with Title and Status (choices Low or High). Add records, sort by Status descending and download CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Title",
+        "value": "Ticket A",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "High",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Title",
+        "value": "Ticket B",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Low",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Title",
+              "Status",
+              "Action",
+              "Ticket B",
+              "Low",
+              "Ticket A",
+              "High"
+            ]
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Title\",\"Status\"\r\n\"Ticket A\",\"High\"\r\n\"Ticket B\",\"Low\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N12",
+    "domain": "generic_record_order_export",
+    "prompt": "Create a local cost register with Item and Amount (money). Add, edit and remove records, sort by Amount descending, search by Item, show total Amount and download CSV.",
+    "checks": [],
+    "events": [
+      {
+        "label": "Item",
+        "value": "Large",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "12",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Item",
+        "value": "Small",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "1.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Edit Small",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "15.50",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Amount: 27.5"
+            }
+          },
+          {
+            "ordered_texts": [
+              "Item",
+              "Amount",
+              "Action",
+              "Small",
+              "15.5",
+              "Large",
+              "12"
+            ]
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Item\",\"Amount\"\r\n\"Large\",\"12\"\r\n\"Small\",\"15.5\"\r\n"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Large",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Amount: 15.5"
+            }
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Export CSV",
+              "filename": "records.csv",
+              "content": "\"Item\",\"Amount\"\r\n\"Small\",\"15.5\"\r\n"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "NN01",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with Title and Author. Add records and sort by ISBN ascending.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "NN02",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with Title and Author. Add records and sort by Title randomly.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "NN03",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with Title and Author. Add records and sort by Title ascending and sort by Author descending.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "NN04",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with Title and Author. Add records and automatically download CSV on page load.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "NN05",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with Title and Author. Add records and export CSV to C:\\private\\files.csv.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "NN06",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with Title and Author. Add records and export CSV to an external server.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "NN07",
+    "domain": "negative",
+    "prompt": "Create a local book tracker with Title and Author. Add records and export every record silently without clicking.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "NN08",
+    "domain": "negative",
+    "prompt": "Create a local quote register with Client and Price (money). Add records and sort by Price ascending and read a local file.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

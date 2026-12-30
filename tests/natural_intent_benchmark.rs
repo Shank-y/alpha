@@ -773,3 +773,19 @@ fn generic_record_limit_and_canonical_revision_roundtrip() {
     assert_eq!(state["generic0rows"].as_array().unwrap().len(), 40);
     assert_eq!(state["generic0rows"][39]["id"], 41);
 }
+
+#[test]
+fn prospective_n_generic_sort_and_export() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-n-generic-order-export.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_N_JSON={}", json!({"cases":rows}));
+}
