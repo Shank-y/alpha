@@ -236,7 +236,7 @@
     ],
     "implementation": {
       "kind": "app",
-      "source": "Program __MODULE_TITLE__\nFunction MODULE_CONFIG returns Map\n    Return __MODULE_CONFIG__\nFunction APP_INIT returns Map\n    Return {\"selected\":0}\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    If event.action is \"select\"\n        Assert event.value is at least 0 and event.value is below length(MODULE_CONFIG().pages),\"Invalid page\"\n        Set state.selected to event.value\n    Return state\nFunction APP_VIEW with state as Map returns Map\n    Let pages is MODULE_CONFIG().pages\n    Let buttons is []\n    For each i in range(0,length(pages))\n        Set buttons to append(buttons,{\"kind\":\"button\",\"key\":\"tab-\" plus text(i),\"label\":pages[i].title,\"action\":\"select\",\"payload\":i,\"disabled\":i is state.selected})\n    Let nodes is [{\"kind\":\"heading\",\"text\":__MODULE_TITLE__},{\"kind\":\"row\",\"children\":buttons},{\"kind\":\"heading\",\"level\":2,\"text\":pages[state.selected].title},{\"kind\":\"text\",\"text\":pages[state.selected].content}]\n    Return {\"kind\":\"column\",\"children\":nodes,\"style\":{\"background\":\"__MODULE_BACKGROUND__\",\"color\":\"__MODULE_FOREGROUND__\",\"radius\":16,\"padding\":16,\"gap\":10}}\n",
+      "source": "Program __MODULE_TITLE__\nFunction MODULE_CONFIG returns Map\n    Return __MODULE_CONFIG__\nFunction APP_INIT returns Map\n    Let initial is MODULE_CONFIG().initial\n    Assert initial is at least 0 and initial is below length(MODULE_CONFIG().pages),\"Invalid starting tab\"\n    Return {\"selected\":initial}\nFunction APP_UPDATE with state as Map,event as Map returns Map\n    If event.action is \"select\"\n        Assert event.value is at least 0 and event.value is below length(MODULE_CONFIG().pages),\"Invalid page\"\n        Set state.selected to event.value\n    Return state\nFunction APP_VIEW with state as Map returns Map\n    Let pages is MODULE_CONFIG().pages\n    Let buttons is []\n    For each i in range(0,length(pages))\n        Set buttons to append(buttons,{\"kind\":\"button\",\"key\":\"tab-\" plus text(i),\"label\":pages[i].title,\"action\":\"select\",\"payload\":i,\"disabled\":i is state.selected})\n    Let nodes is [{\"kind\":\"heading\",\"text\":__MODULE_TITLE__},{\"kind\":\"row\",\"children\":buttons},{\"kind\":\"heading\",\"level\":2,\"text\":pages[state.selected].title},{\"kind\":\"text\",\"text\":pages[state.selected].content}]\n    Return {\"kind\":\"column\",\"children\":nodes,\"style\":{\"background\":\"__MODULE_BACKGROUND__\",\"color\":\"__MODULE_FOREGROUND__\",\"radius\":16,\"padding\":16,\"gap\":10}}\n",
       "input": {
         "pages": [
           {
@@ -247,7 +247,8 @@
             "title": "About",
             "content": "About Alpha"
           }
-        ]
+        ],
+        "initial": 0
       },
       "tests": [
         {

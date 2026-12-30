@@ -823,3 +823,97 @@ pub fn verify_behavior(
     }
     Ok(evidence)
 }
+
+/// Verify the actual configured tab module, not the generic module catalog.
+/// A fresh local VM checks the chosen initial panel and every declared
+/// selection transition; other standalone modules retain their narrower report.
+#[cfg(feature = "browser")]
+pub fn verify_configured_tabs(plan: &Plan, app: &mut crate::app::App) -> Result<Value, Diagnostic> {
+    let fail = || {
+        Diagnostic::new(
+            plan.target_line,
+            "Configured tab intent verification failed",
+        )
+    };
+    let pages = plan
+        .config
+        .get("pages")
+        .and_then(Value::as_array)
+        .ok_or_else(fail)?;
+    let start = plan
+        .config
+        .get("initial")
+        .and_then(Value::as_u64)
+        .and_then(|n| usize::try_from(n).ok())
+        .filter(|n| *n < pages.len())
+        .ok_or_else(fail)?;
+    if !(2..=12).contains(&pages.len()) {
+        return Err(fail());
+    }
+    let mut unique = std::collections::BTreeSet::new();
+    for page in pages {
+        let label = page["title"].as_str().ok_or_else(fail)?;
+        let body = page["content"].as_str().ok_or_else(fail)?;
+        if label.trim().is_empty()
+            || label.len() > 128
+            || label.contains("://")
+            || label.chars().any(char::is_control)
+            || body.trim().is_empty()
+            || body.len() > 1024
+            || body.chars().any(char::is_control)
+            || !unique.insert(label.to_lowercase())
+        {
+            return Err(fail());
+        }
+    }
+    let mut evidence = Vec::new();
+    let mut check = |app: &crate::app::App, selected: usize| -> Result<(), Diagnostic> {
+        let response = app.response();
+        let root = &response["view"];
+        let nodes = root["children"].as_array().ok_or_else(fail)?;
+        if root["kind"] != "column"
+            || nodes.len() != 4
+            || nodes[1]["kind"] != "row"
+            || nodes[2]["kind"] != "heading"
+            || nodes[2]["level"] != 2
+            || nodes[2]["text"] != pages[selected]["title"]
+            || nodes[3]["kind"] != "text"
+            || nodes[3]["text"] != pages[selected]["content"]
+        {
+            return Err(fail());
+        }
+        let buttons = nodes[1]["children"].as_array().ok_or_else(fail)?;
+        if buttons.len() != pages.len() {
+            return Err(fail());
+        }
+        for (i, button) in buttons.iter().enumerate() {
+            if button["kind"] != "button"
+                || button["key"] != format!("tab-{i}")
+                || button["label"] != pages[i]["title"]
+                || button["disabled"] != (i == selected)
+            {
+                return Err(fail());
+            }
+        }
+        let state: Value = serde_json::from_str(&app.snapshot()).map_err(|_| fail())?;
+        if state["selected"] != selected {
+            return Err(fail());
+        }
+        evidence.push(json!({"requirement": format!("Select tab {}", selected + 1),
+            "expected": {"title":pages[selected]["title"],"content":pages[selected]["content"]}, "observed": {"title":nodes[2]["text"],"content":nodes[3]["text"]},
+            "status":"verified"}));
+        Ok(())
+    };
+    check(app, start)?;
+    for i in (0..pages.len()).filter(|i| *i != start) {
+        app.dispatch(&format!("tab-{i}"), Value::Null)?;
+        check(app, i)?;
+    }
+    app.dispatch(&format!("tab-{start}"), Value::Null)?;
+    check(app, start)?;
+    // The compiled program is not modified by this isolated verification.
+    Ok(
+        json!({"status":"verified","scope":"configured local tab initial view and isolated selection transitions",
+        "count":evidence.len(),"behavior_count":evidence.len()-1,"checks":evidence}),
+    )
+}

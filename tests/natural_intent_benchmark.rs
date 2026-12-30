@@ -1283,7 +1283,7 @@ fn phase_x_broad_holdout() {
     for row in &rows {
         if [
             "X02", "X05", "X06", "X09", "X10", "X11", "X12", "X13", "X14", "X16", "X17", "X18",
-            "X19", "X20",
+            "X19", "X20", "X22",
         ]
         .contains(&row["id"].as_str().unwrap())
         {
@@ -1391,6 +1391,57 @@ fn ordinary_record_number_and_symbolic_formula_boundaries() {
         "Create a local invoice register with Item, Qty (number), Price (money), calculated Total = Qty*Price. Add records and transmit data.",
         "Create a local invoice register with Item, Qty (number), Price (money), calculated Total = Qty*Price. Add records and calculate Other = Qty*Price.",
         "Create a local invoice register with Item, Qty (number), Price (money), calculated \"Total\" = \"Qty*Price\". Add records."
+    ] {
+        assert!(prompt::emit::build(source).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn phase_z_local_tabs_diagnostic() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-z-local-tabs.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_Z_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 20);
+    for (c, row) in cases.iter().zip(&rows) {
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        if c["expect_reject"] != true {
+            let built = prompt::emit::build(c["prompt"].as_str().unwrap()).unwrap();
+            assert!(built.interactive && !built.editable);
+            assert_eq!(built.verification["status"], "verified");
+            assert!(built.verification["behavior_count"].as_u64().unwrap() >= 2);
+        }
+    }
+}
+
+#[test]
+fn existing_tab_module_remains_compatible_and_invalid_initial_rejected() {
+    let default = prompt::emit::build("Create tabs").unwrap();
+    assert_eq!(default.verification["status"], "validated");
+    let app = App::new(default.program).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"button","label":"Home","disabled":true})
+    ));
+    for source in [
+        "Create tabs; configure initial to 99",
+        "Create tabs with A: \"x\", B: \"y\". Start on C.",
+        "Create tabs with Home: \"x\", home: \"y\".",
+        "Create tabs with A: \"x\", B: \"y\" and send to an API.",
     ] {
         assert!(prompt::emit::build(source).is_err(), "{source}");
     }

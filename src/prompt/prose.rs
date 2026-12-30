@@ -1490,6 +1490,148 @@ fn named_pairs(
     }
     Ok(result)
 }
+/// A local tab selector uses the existing, pre-authored MODULE.TABS app.
+/// Recognize only explicit, fully supplied literal labels and content.
+fn tab_header(ts: &[Token]) -> Option<(&[Token], bool)> {
+    let r = explicit_create(ts)?;
+    if starts_at(r, 0, &["tabbed", "page", "with", "tabs"]) {
+        return Some((&r[4..], false));
+    }
+    if starts_at(r, 0, &["tabs", "with"]) {
+        let rest = &r[2..];
+        return Some((
+            if k(rest, 0) == "sections" {
+                &rest[1..]
+            } else {
+                rest
+            },
+            false,
+        ));
+    }
+    if k(r, 0) == "tabs" && ["named", "called"].contains(&k(r, 1).as_str()) {
+        return Some((&r[2..], true));
+    }
+    None
+}
+
+fn tabs_request(c: &Clause) -> Result<Vec<Clause>, Diagnostic> {
+    let invalid = || {
+        bad(c.line, "Supply 2–12 distinct tab labels with quoted content and an optional existing starting tab")
+    };
+    let (rest, named) = tab_header(&c.tokens).ok_or_else(invalid)?;
+    let start = (0..rest.len()).find(|i| starts_at(rest, *i, &["start", "on"]));
+    let (data, initial) = if let Some(i) = start {
+        let label = label_one(&rest[i + 2..], c.line)?;
+        (&rest[..i], Some(label))
+    } else {
+        (rest, None)
+    };
+    let pages = if named {
+        // The declared label list ends at sentence punctuation. Each
+        // subsequent "Name shows <quoted text>" refers to exactly one
+        // declared label, independent of declaration order.
+        let end = data
+            .iter()
+            .position(|v| !v.quoted && v.text.ends_with(['.', '!', '?']))
+            .ok_or_else(invalid)?;
+        let labels = literal_list(&data[..=end], c.line)?;
+        if !(2..=12).contains(&labels.len()) {
+            return Err(invalid());
+        }
+        let mut bodies = vec![None; labels.len()];
+        let mut rest = &data[end + 1..];
+        while !rest.is_empty() {
+            // A quoted paragraph can be followed by literal sentence
+            // punctuation; semicolon-separated clauses are joined here.
+            while rest
+                .first()
+                .is_some_and(|v| !v.quoted && [".", "!", "?", ","].contains(&v.text.as_str()))
+            {
+                rest = &rest[1..];
+            }
+            if rest.is_empty() {
+                break;
+            }
+            let marker = (1..rest.len())
+                .find(|i| k(rest, *i) == "shows")
+                .ok_or_else(invalid)?;
+            let label = label_one(&rest[..marker], c.line)?;
+            let n = labels
+                .iter()
+                .position(|l| l.eq_ignore_ascii_case(&label))
+                .ok_or_else(invalid)?;
+            let body = rest
+                .get(marker + 1)
+                .filter(|v| v.quoted)
+                .ok_or_else(invalid)?;
+            if bodies[n].replace(body.text.clone()).is_some() {
+                return Err(invalid());
+            }
+            rest = &rest[marker + 2..];
+        }
+        labels
+            .into_iter()
+            .zip(bodies)
+            .map(|(label, body)| body.map(|body| (label, body)).ok_or_else(invalid))
+            .collect::<Result<Vec<_>, _>>()?
+    } else {
+        named_pairs(data, c.line, true)?
+    };
+    let unique = pages
+        .iter()
+        .map(|(label, _)| label.to_lowercase())
+        .collect::<std::collections::BTreeSet<_>>();
+    if !(2..=12).contains(&pages.len())
+        || unique.len() != pages.len()
+        || pages.iter().any(|(label, body)| {
+            label.trim().is_empty()
+                || label.len() > 128
+                || label.contains("://")
+                || label.chars().any(char::is_control)
+                || body.trim().is_empty()
+                || body.len() > 1024
+                || body.chars().any(char::is_control)
+        })
+    {
+        return Err(invalid());
+    }
+    let selected = if let Some(initial) = initial {
+        pages
+            .iter()
+            .position(|(label, _)| label.eq_ignore_ascii_case(&initial))
+            .ok_or_else(invalid)?
+    } else {
+        0
+    };
+    let values = pages
+        .into_iter()
+        .map(|(title, content)| serde_json::json!({"title":title,"content":content}))
+        .collect::<Vec<_>>();
+    // A structured JSON value remains one parser token here, preserving
+    // every supplied label/body, including whitespace and punctuation.
+    Ok(vec![
+        clause(c.line, vec![t("create"), t("tabs")]),
+        clause(
+            c.line,
+            vec![
+                t("configure"),
+                t("pages"),
+                t("to"),
+                t(&serde_json::json!(values).to_string()),
+            ],
+        ),
+        clause(
+            c.line,
+            vec![
+                t("configure"),
+                t("initial"),
+                t("to"),
+                t(&selected.to_string()),
+            ],
+        ),
+    ])
+}
+
 struct SectionPageHeader<'a> {
     title: Option<String>,
     tail: &'a [Token],
@@ -1615,6 +1757,27 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut pending = clauses.into_iter().peekable();
     while let Some(c) = pending.next() {
         let ts = &c.tokens;
+        if tab_header(ts).is_some() {
+            let mut combined = c.clone();
+            let mut best = tabs_request(&combined).ok().map(|r| (0, r));
+            for (n, next) in pending.clone().take(13).enumerate() {
+                combined.tokens.extend(next.tokens);
+                if let Ok(result) = tabs_request(&combined) {
+                    best = Some((n + 1, result));
+                }
+            }
+            if let Some((count, result)) = best {
+                for _ in 0..count {
+                    pending.next();
+                }
+                out.extend(result);
+                continue;
+            }
+            return Err(bad(
+                c.line,
+                "Provide every tab's literal content and choose an existing starting tab",
+            ));
+        }
         if explicit_create(ts).is_some_and(|r| {
             r.len() == 2
                 && ["contact", "feedback", "registration"].contains(&k(r, 0).as_str())

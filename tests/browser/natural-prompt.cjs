@@ -600,6 +600,19 @@ async function test(browser,origin,viewport,mobile,name){
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
     assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    // Named local tabs reuse the pre-authored tab module and verify selection.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create tabs named "About" and "Contact". About shows "<em>Our tea</em>"; Contact shows "Call our shop". Start on Contact.');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByText("Call our shop",{exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.getByRole("button",{name:"Contact",exact:true}).isDisabled(),true);
+    await frame.getByRole("button",{name:"About",exact:true}).click();
+    await frame.getByText("<em>Our tea</em>",{exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.getByText("Call our shop",{exact:true}).count(),0);
+    assert.equal(await frame.locator("#alpha-root em").count(),0);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

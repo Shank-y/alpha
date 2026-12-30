@@ -20,7 +20,12 @@ def event(state,action,value=None,key="x",expected=None):
 def screen(nodes):
     return 'Return {"kind":"column","children":'+nodes+',"style":{"background":"__MODULE_BACKGROUND__","color":"__MODULE_FOREGROUND__","radius":16,"padding":16,"gap":10}}'
 for name in ["navigation-bar","tabs"]:
-    app(name,{"pages":[{"title":"Home","content":"Welcome"},{"title":"About","content":"About Alpha"}]},'Return {"selected":0}', '''
+    config={"pages":[{"title":"Home","content":"Welcome"},{"title":"About","content":"About Alpha"}]}
+    init='Return {"selected":0}'
+    if name == "tabs":
+        config["initial"]=0
+        init='Let initial is MODULE_CONFIG().initial\nAssert initial is at least 0 and initial is below length(MODULE_CONFIG().pages),"Invalid starting tab"\nReturn {"selected":initial}'
+    app(name,config,init, '''
 If event.action is "select"
     Assert event.value is at least 0 and event.value is below length(MODULE_CONFIG().pages),"Invalid page"
     Set state.selected to event.value

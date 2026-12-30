@@ -1,0 +1,128 @@
+{
+  "source_candidate": "349bb5294693246face9ca1f53a8667042f4ae4a",
+  "fixture_commit": "701f0342f8ffa0bc2da539f23ccf5cd92281544f",
+  "fixture_sha256": "505d056153e6d334c97f36639f39d4eaaa8bcbeb9711b23ec68c05ea24d1a8c9",
+  "scope": "authored prospective targeted diagnostic; not representative of all English prompts",
+  "cases": [
+    {
+      "detail": "Unknown or ambiguous module 'tabs with Home: Hello home About: Our story Start on Home.'. Did you mean: audit-history, hello-world, tabs? Choose an exact module name.",
+      "domain": "local_tabs",
+      "id": "Z01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with sections Overview : Read the summary Details : See the numbers Start on Details.'. Did you mean: theme, two-factor, weather-app, breadcrumbs? Choose an exact module name.",
+      "domain": "local_tabs",
+      "id": "Z02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with News: Latest notices Events: Upcoming events Contact: Phone directory Start on Contact.'. Did you mean: newsletter, tabs? Choose an exact module name.",
+      "domain": "local_tabs",
+      "id": "Z03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabbed page with tabs Products : Potato and rice Delivery : Across India Start on Products.'. Did you mean: landing-page, error-handling, feedback-states, monitoring? Choose an exact module name.",
+      "domain": "local_tabs",
+      "id": "Z04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with A: <em>Literal</em> B: Text with  two spaces. Start on A.'. Did you mean: reverse-text, rich-text, sum-two, tabs? Choose an exact module name.",
+      "domain": "local_tabs",
+      "id": "Z05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with Work log : Monday: review Next steps : Prepare, then send the draft Start on Next steps'. Did you mean: two-factor, blog, login, modal? Choose an exact module name.",
+      "domain": "local_tabs",
+      "id": "Z06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Contact shows Call our shop Start on About.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "local_tabs",
+      "id": "Z07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Results shows 22 completed. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "local_tabs",
+      "id": "Z08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Second page shows Second text Start on Second page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "local_tabs",
+      "id": "Z09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Rice shows Rice facts Start on Rice.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "local_tabs",
+      "id": "Z10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with Day one : Plan Day two : Build Day three : Test'. Did you mean: charts, form-builder, largest-three, sum-two? Choose an exact module name.",
+      "domain": "local_tabs",
+      "id": "Z11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with sections Basics : Start here FAQ : Question & answer Support : Help available Start on FAQ.'. Did you mean: faq-accordion, accessibility, support-tickets, tabs? Choose an exact module name.",
+      "domain": "local_tabs",
+      "id": "Z12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with Home: Hello Home: Other Start on Home.'. Did you mean: hello-world, tabs? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "Z13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with Home: Hello About: Other Start on Missing.'. Did you mean: hello-world, tabs? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "Z14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with Home: Hello About: . Start on Home.'. Did you mean: hello-world, tabs? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "Z15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Other shows Text Start on Home.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "Z16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Home shows Again. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "Z17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: send data to an API.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "Z18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: B shows Two Start on A and upload all data.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "Z19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'tabs with A: 1 B: 2 C: 3 D: 4 E: 5 F: 6 G: 7 H: 8 I: 9 J: 10 K: 11 L: 12 M: 13'. Did you mean: tabs? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "Z20",
+      "result": "safe_rejection"
+    }
+  ]
+}
