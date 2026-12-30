@@ -212,6 +212,14 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
                 })
                 .ok_or_else(|| bad(line, "Name the form's text inputs or fields"))?;
             let mut label_tokens = &rest[..marker];
+            // A stated field count is a constraint, not part of the form title.
+            // Never silently interpret "two fields both named Email" as one field.
+            let expected = label_tokens
+                .last()
+                .and_then(|t| (!t.quoted).then(|| blocks::whole(&t.key())).flatten());
+            if expected.is_some() {
+                label_tokens = &label_tokens[..label_tokens.len() - 1];
+            }
             if label_tokens
                 .last()
                 .is_some_and(|t| !t.quoted && t.key() == "with")
@@ -248,8 +256,20 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
             }) {
                 return Err(bad(line,"Use named required local fields; external submission and optional-field rules are unsupported"));
             }
+            if fields
+                .iter()
+                .any(|t| !t.quoted && ["both", "all"].contains(&t.key().as_str()))
+            {
+                return Err(bad(line, "Provide a distinct name for every form field"));
+            }
             let fields = blocks::entries(strip(fields), line)?;
             distinct(&fields, 8, line)?;
+            if expected.is_some_and(|count| count != fields.len() as i64) {
+                return Err(bad(
+                    line,
+                    "Requested form field count does not match the distinct names supplied",
+                ));
+            }
             if fields.iter().any(|x| x.contains("://")) {
                 return Err(bad(
                     line,

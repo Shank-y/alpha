@@ -131,3 +131,25 @@ fn fresh_g2_scenarios() {
         6
     );
 }
+
+#[test]
+fn stated_field_count_cannot_be_silently_ignored() {
+    for input in [
+        "Create a form with two fields both named Email",
+        "Create a form with three fields Name and Email",
+        "Create a form with two fields Email and email",
+    ] {
+        assert!(prompt::emit::source(input).is_err(), "{input}");
+    }
+    let input = "Create a form with two fields Name and Email";
+    let code = prompt::emit::source(input).unwrap();
+    let app = core::compile(&code).and_then(App::new).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"form","label":"Form"})
+    ));
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"input","label":"Email"})
+    ));
+}
