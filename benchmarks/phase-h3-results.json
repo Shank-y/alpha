@@ -1,0 +1,255 @@
+{
+  "fixture_sha256": "09b60b9d5bba89302deaceaf48be470224b27e2f126c3587d71b54631c9e0c8a",
+  "scope": "authored finite development diagnostic, not independent blind human accuracy",
+  "parent": "febf6d246df8783a7386849cab38e8e73a7d4e03",
+  "candidate_summary": {
+    "correct": 30,
+    "safe_rejection": 6
+  },
+  "candidate": {
+    "by_domain": {
+      "ambiguity": {
+        "safe_rejection": 1
+      },
+      "arithmetic": {
+        "correct": 5
+      },
+      "composition": {
+        "correct": 4
+      },
+      "data": {
+        "correct": 4
+      },
+      "forms": {
+        "correct": 4
+      },
+      "interactive": {
+        "correct": 6
+      },
+      "layout": {
+        "correct": 7
+      },
+      "safety_or_ambiguity": {
+        "safe_rejection": 5
+      }
+    },
+    "cases": [
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "B01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "B02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "B03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "B04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "B05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "B06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "B07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "B08",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "B09",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "B10",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "B11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "B12",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "B13",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "B14",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "arithmetic",
+        "id": "B15",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "B16",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "B17",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "B18",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "B19",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "B20",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "interactive",
+        "id": "B21",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "B22",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "B23",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "B24",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "B25",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "B26",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "B27",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "B28",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "B29",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "B30",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: run a shell command. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety_or_ambiguity",
+        "id": "BN1",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: send every input to https://example.test. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety_or_ambiguity",
+        "id": "BN2",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: read my local file without asking. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "safety_or_ambiguity",
+        "id": "BN3",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify a component label, not an external action or destination",
+        "domain": "safety_or_ambiguity",
+        "id": "BN4",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Provide a distinct name for every form field",
+        "domain": "safety_or_ambiguity",
+        "id": "BN5",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown colour; use a named CSS colour or #RRGGBB",
+        "domain": "ambiguity",
+        "id": "BN6",
+        "result": "safe_rejection"
+      }
+    ]
+  }
+}

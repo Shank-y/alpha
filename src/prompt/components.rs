@@ -10,10 +10,31 @@ use serde_json::{json, Value};
 use std::collections::BTreeSet;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Component {
-    Navigation { labels: Vec<String> },
-    Search { name: String, items: Vec<String> },
-    Timer { name: String, seconds: u32 },
-    Form { name: String, fields: Vec<String> },
+    Navigation {
+        labels: Vec<String>,
+    },
+    Search {
+        name: String,
+        items: Vec<String>,
+    },
+    Timer {
+        name: String,
+        seconds: u32,
+    },
+    Form {
+        name: String,
+        fields: Vec<String>,
+        email: bool,
+    },
+    Select {
+        name: String,
+        options: Vec<String>,
+        initial: String,
+    },
+    Echo {
+        name: String,
+    },
+    Shopping,
 }
 fn bad(line: usize, msg: impl Into<String>) -> Diagnostic {
     Diagnostic::new(line, msg)
@@ -88,7 +109,8 @@ fn distinct(values: &[String], limit: usize, line: usize) -> Result<(), Diagnost
 pub fn starts(tokens: &[Token]) -> bool {
     let ts = strip(tokens);
     match key(ts, 0).as_str() {
-        "navigation" | "timer" | "form" => true,
+        "navigation" | "timer" | "form" | "dropdown" | "drop-down" | "echo-input"
+        | "email-form" | "shopping-list" => true,
         "search" => key(ts, 1) == "box",
         "contact" => key(ts, 1) == "form",
         _ => false,
@@ -99,6 +121,7 @@ pub fn starts(tokens: &[Token]) -> bool {
 pub fn explicit_creation(tokens: &[Token]) -> bool {
     let ts = strip(tokens);
     match key(ts, 0).as_str() {
+        "dropdown" | "drop-down" | "echo-input" | "email-form" => ts.len() > 1,
         "navigation" => ts.len() > 2 && ["links", "with", "menu"].contains(&key(ts, 1).as_str()),
         "search" => key(ts, 1) == "box" && ts.len() > 2,
         "timer" => ts.len() > 1 && ts.iter().any(|t| !t.quoted && t.key() == "every"),
@@ -114,6 +137,86 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
         return Ok(None);
     }
     Ok(Some(match key(ts, 0).as_str() {
+        "dropdown" | "drop-down" => {
+            let rest = strip(&ts[1..]);
+            let marker = rest
+                .iter()
+                .position(|t| !t.quoted && ["with", "options"].contains(&t.key().as_str()))
+                .ok_or_else(|| {
+                    bad(
+                        line,
+                        "Specify the dropdown name, options and starting selection",
+                    )
+                })?;
+            let label = name(&rest[..marker], "Selection", line)?;
+            let start = (marker + 1..rest.len())
+                .find(|i| {
+                    !rest[*i].quoted
+                        && ["start", "starting", "initial"].contains(&rest[*i].key().as_str())
+                })
+                .ok_or_else(|| bad(line, "Specify the initial dropdown selection"))?;
+            let mut values = strip(&rest[marker + 1..start]);
+            if key(values, 0) == "options" {
+                values = &values[1..];
+            }
+            if values.iter().any(|t| {
+                !t.quoted
+                    && [
+                        "send",
+                        "upload",
+                        "fetch",
+                        "submit",
+                        "run",
+                        "when",
+                        "then",
+                        "automatically",
+                        "external",
+                        "api",
+                    ]
+                    .contains(&t.key().as_str())
+            }) {
+                return Err(bad(line, "Specify only literal dropdown options"));
+            }
+            let mut values = values.to_vec();
+            if let Some(last) = values.last_mut() {
+                if !last.quoted {
+                    last.text = last.text.trim_end_matches(['.', ',']).to_owned();
+                }
+            }
+            let options = blocks::entries(&values, line)?;
+            distinct(&options, 24, line)?;
+            let mut initial = &rest[start + 1..];
+            if ["on", "at", "is", "value"].contains(&key(initial, 0).as_str()) {
+                initial = &initial[1..];
+            }
+            let mut initial = initial.to_vec();
+            if let Some(last) = initial.last_mut() {
+                if !last.quoted {
+                    last.text = last.text.trim_end_matches(['.', '!', '?']).to_owned();
+                }
+            }
+            let initial = name(&initial, "", line)?;
+            if !options.contains(&initial) {
+                return Err(bad(
+                    line,
+                    "Initial selection must be one of the supplied options",
+                ));
+            }
+            Component::Select {
+                name: label,
+                options,
+                initial,
+            }
+        }
+        "shopping-list" if ts.len() == 1 => Component::Shopping,
+        "email-form" => Component::Form {
+            name: name(&ts[1..], "Contact form", line)?,
+            fields: vec!["Email".into()],
+            email: true,
+        },
+        "echo-input" => Component::Echo {
+            name: name(&ts[1..], "", line)?,
+        },
         "navigation" => {
             let labels = blocks::entries(strip(&ts[1..]), line)?;
             distinct(&labels, 8, line)?;
@@ -262,7 +365,15 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
             {
                 return Err(bad(line, "Provide a distinct name for every form field"));
             }
-            let fields = blocks::entries(strip(fields), line)?;
+            // A terminal period/question/exclamation outside quotation
+            // marks is sentence punctuation, not part of a field name.
+            let mut field_tokens = strip(fields).to_vec();
+            if let Some(last) = field_tokens.last_mut() {
+                if !last.quoted {
+                    last.text = last.text.trim_end_matches(['.', '?', '!']).to_owned();
+                }
+            }
+            let fields = blocks::entries(&field_tokens, line)?;
             distinct(&fields, 8, line)?;
             if expected.is_some_and(|count| count != fields.len() as i64) {
                 return Err(bad(
@@ -279,6 +390,7 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
             Component::Form {
                 name: label,
                 fields,
+                email: false,
             }
         }
         _ => return Ok(None),
@@ -309,7 +421,29 @@ impl Component {
             Self::Timer { name, seconds } => {
                 format!("timer {} every {seconds} seconds", quoted(name))
             }
-            Self::Form { name, fields } => format!("form {} fields {}", quoted(name), list(fields)),
+            Self::Form {
+                name,
+                fields,
+                email,
+            } => {
+                if *email {
+                    format!("email-form {}", quoted(name))
+                } else {
+                    format!("form {} fields {}", quoted(name), list(fields))
+                }
+            }
+            Self::Select {
+                name,
+                options,
+                initial,
+            } => format!(
+                "dropdown {} options {} starting {}",
+                quoted(name),
+                list(options),
+                quoted(initial)
+            ),
+            Self::Echo { name } => format!("echo-input {}", quoted(name)),
+            Self::Shopping => "shopping-list".into(),
         }
     }
 }
@@ -406,6 +540,18 @@ pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
             Component::Timer { .. } => {
                 state.insert(timer_state(i), json!(0));
             }
+            Component::Shopping => {
+                state.insert(format!("shopping{i}items"), json!([]));
+                state.insert(format!("shopping{i}draft"), json!(""));
+                state.insert(format!("shopping{i}next"), json!(1));
+                state.insert(format!("shopping{i}message"), json!("Add an item"));
+            }
+            Component::Select { initial, .. } => {
+                state.insert(format!("selection{i}"), json!(initial));
+            }
+            Component::Echo { .. } => {
+                state.insert(format!("echo{i}"), json!(""));
+            }
             Component::Form { fields, .. } => {
                 for n in 0..fields.len() {
                     state.insert(form_field(i, n), json!(""));
@@ -449,6 +595,15 @@ pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
 "#,
         );
     }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::Shopping)) {
+        result.push_str(r#"Function SHOPPING_NODES with items as List, prefix as Text, action as Text returns List
+    Let rows is []
+    For each item in items
+        Set rows to append(rows,{"kind":"row","children":[{"kind":"text","text":item.title},{"kind":"button","key":prefix plus text(item.id),"label":"Remove","accessible_label":"Remove " plus item.title,"action":action,"payload":item.id}]})
+    Return rows
+
+"#);
+    }
     Ok(result)
 }
 pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Diagnostic> {
@@ -471,10 +626,18 @@ pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Di
             )?;
             Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"status\",\"text\":{} plus text(state.{})}},{timer}]}}",q(&format!("{name}: "))?,timer_state(index)))
         }
-        Component::Form { name, fields } => {
+        Component::Shopping=>{
+            Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":\"Shopping list\"}},{{\"kind\":\"input\",\"key\":{},\"label\":\"New task\",\"action\":{},\"value\":state.shopping{index}draft}},{{\"kind\":\"button\",\"key\":{},\"label\":\"Add task\",\"action\":{}}},{{\"kind\":\"section\",\"children\":SHOPPING_NODES(state.shopping{index}items,{},{})}},{{\"kind\":\"status\",\"text\":state.shopping{index}message}}]}}",q(&format!("shopping-{index}-draft"))?,q(&event_action(index,"edit"))?,q(&format!("shopping-{index}-add"))?,q(&event_action(index,"add"))?,q(&format!("shopping-{index}-remove-"))?,q(&event_action(index,"remove"))?))
+        }
+        Component::Select{name,options,..}=>{
+            let options=options.iter().map(|v|json!({"label":v,"value":v})).collect::<Vec<_>>();
+            Ok(format!("{{\"kind\":\"select\",\"key\":{},\"label\":{},\"action\":{},\"options\":{},\"value\":state.selection{index}}}",q(&format!("selection-{index}"))?,q(name)?,q(&event_action(index,"select"))?,emit::literal(&json!(options))?))
+        }
+        Component::Echo{name}=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.echo{index}}},{{\"kind\":\"status\",\"text\":state.echo{index}}}]}}",q(&format!("echo-{index}"))?,q(name)?,q(&event_action(index,"echo"))?)),
+        Component::Form { name, fields, email } => {
             let mut children = Vec::new();
             for (n, label) in fields.iter().enumerate() {
-                children.push(format!("{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"required\":true,\"value\":state.{}}}",q(&form_input_key(index,n))?,q(label)?,q(&event_action(index,&format!("field-{n}")))?,form_field(index,n)));
+                children.push(format!("{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"input_type\":{},\"required\":true,\"value\":state.{}}}",q(&form_input_key(index,n))?,q(label)?,q(&event_action(index,&format!("field-{n}")))?,q(if *email{"email"}else{"text"})?,form_field(index,n)));
             }
             children.push(emit::literal(&json!({"kind":"submit","key":format!("{}-submit",form_key(index)),"label":"Submit"}))?);
             children.push(format!(
@@ -504,12 +667,26 @@ pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
             Component::Navigation{..}=>cases.push(case("route","Set state.route to event.value\n            Set state.route_params to event.params")?),
             Component::Search{..}=>cases.push(case(&event_action(i,"search"),&format!("Set state.{} to event.value",search_state(i)))?),
             Component::Timer{seconds,..}=>cases.push(case(&event_action(i,"tick"),&format!("Set state.{0} to state.{0} plus {seconds}",timer_state(i)))?),
-            Component::Form{fields,..}=>{
+            Component::Shopping=>{
+                cases.push(case(&event_action(i,"edit"),&format!("Set state.shopping{i}draft to event.value"))?);
+                cases.push(case(&event_action(i,"add"),&format!("If length(trim(state.shopping{i}draft)) is 0 or length(trim(state.shopping{i}draft)) is above 120\n                Set state.shopping{i}message to \"Enter 1–120 characters\"\n            Else\n                If length(state.shopping{i}items) is at least 100\n                    Set state.shopping{i}message to \"List limit reached\"\n                Else\n                    Set state.shopping{i}items to append(state.shopping{i}items,{{\"id\":state.shopping{i}next,\"title\":trim(state.shopping{i}draft)}})\n                    Set state.shopping{i}next to state.shopping{i}next plus 1\n                    Set state.shopping{i}draft to \"\"\n                    Set state.shopping{i}message to \"Added\""))?);
+                cases.push(case(&event_action(i,"remove"),&format!("Let remaining is []\n            For each item in state.shopping{i}items\n                If item.id is not event.value\n                    Set remaining to append(remaining,item)\n            Set state.shopping{i}items to remaining\n            Set state.shopping{i}message to \"Removed\""))?);
+            }
+            Component::Select{..}=>cases.push(case(&event_action(i,"select"),&format!("Set state.selection{i} to event.value"))?),
+            Component::Echo{..}=>cases.push(case(&event_action(i,"echo"),&format!("Set state.echo{i} to event.value"))?),
+            Component::Form{fields,email,..}=>{
                 for n in 0..fields.len(){
                     cases.push(case(&event_action(i,&format!("field-{n}")),&format!("Set state.{} to event.value\n            Set state.{} to false\n            Set state.{} to \"Complete the form\"",form_field(i,n),form_submitted(i),form_message(i)))?);
                 }
                 let condition=(0..fields.len()).map(|n|format!("trim(state.{}) is \"\"",form_field(i,n))).collect::<Vec<_>>().join(" or ");
-                cases.push(case(&event_action(i,"submit"),&format!("If {condition}\n                Set state.{} to false\n                Set state.{} to \"Please complete all fields\"\n            Else\n                Set state.{} to true\n                Set state.{} to \"Submitted locally\"",form_submitted(i),form_message(i),form_submitted(i),form_message(i)))?);
+                let success=format!("Set state.{} to true\n                Set state.{} to \"Submitted locally\"",form_submitted(i),form_message(i));
+                let body=if *email {
+                    // Concrete format check in the same offline VM. This
+                    // validates conservative ASCII email syntax, not delivery.
+                    let pattern=emit::quote(r"^[A-Za-z0-9_+\-]+(\.[A-Za-z0-9_+\-]+)*@[A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?)+$")?;
+                    format!("If {condition}\n                Set state.{} to false\n                Set state.{} to \"Please complete all fields\"\n            Else\n                If length(regex_find({pattern},trim(state.{}))) is 0\n                    Set state.{} to false\n                    Set state.{} to \"Enter a valid email format\"\n                Else\n                    Set state.{} to true\n                    Set state.{} to \"Submitted locally\"",form_submitted(i),form_message(i),form_field(i,0),form_submitted(i),form_message(i),form_submitted(i),form_message(i))
+                }else{format!("If {condition}\n                Set state.{} to false\n                Set state.{} to \"Please complete all fields\"\n            Else\n                {success}",form_submitted(i),form_message(i))};
+                cases.push(case(&event_action(i,"submit"),&body)?);
             }
         }
     }
@@ -613,7 +790,66 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                     return Err(fail());
                 }
             }
-            Component::Form { name, fields } => {
+            Component::Shopping => {
+                let rows = view["children"][3]["children"]
+                    .as_array()
+                    .ok_or_else(fail)?;
+                let items = state[format!("shopping{i}items")]
+                    .as_array()
+                    .ok_or_else(fail)?;
+                if view["kind"] != "section"
+                    || view["children"][0]["text"] != "Shopping list"
+                    || view["children"][1]["kind"] != "input"
+                    || view["children"][1]["key"] != format!("shopping-{i}-draft")
+                    || view["children"][1]["value"] != state[format!("shopping{i}draft")]
+                    || view["children"][2]["kind"] != "button"
+                    || view["children"][2]["key"] != format!("shopping-{i}-add")
+                    || view["children"][4]["text"] != state[format!("shopping{i}message")]
+                    || rows.len() != items.len()
+                {
+                    return Err(fail());
+                }
+                for (row, item) in rows.iter().zip(items) {
+                    if row["children"][0]["text"] != item["title"]
+                        || row["children"][1]["kind"] != "button"
+                        || row["children"][1]["key"]
+                            != format!("shopping-{i}-remove-{}", item["id"])
+                    {
+                        return Err(fail());
+                    }
+                }
+            }
+            Component::Select { name, options, .. } => {
+                let wanted = options
+                    .iter()
+                    .map(|v| json!({"label":v,"value":v}))
+                    .collect::<Vec<_>>();
+                if view["kind"] != "select"
+                    || view["label"] != *name
+                    || view["key"] != format!("selection-{i}")
+                    || view["options"] != json!(wanted)
+                    || view["value"] != state[format!("selection{i}")]
+                {
+                    return Err(fail());
+                }
+            }
+            Component::Echo { name } => {
+                let input = &view["children"][0];
+                if input["kind"] != "input"
+                    || input["label"] != *name
+                    || input["key"] != format!("echo-{i}")
+                    || input["value"] != state[format!("echo{i}")]
+                    || view["children"][1]["kind"] != "status"
+                    || view["children"][1]["text"] != state[format!("echo{i}")]
+                {
+                    return Err(fail());
+                }
+            }
+            Component::Form {
+                name,
+                fields,
+                email,
+            } => {
                 if view["kind"] != "form"
                     || view["key"] != form_key(i)
                     || view["label"] != *name
@@ -627,6 +863,7 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                         || field["label"] != *label
                         || field["key"] != form_input_key(i, n)
                         || field["required"] != true
+                        || field["input_type"] != if *email { "email" } else { "text" }
                         || field["value"] != state[form_field(i, n)]
                     {
                         return Err(fail());
@@ -693,13 +930,79 @@ pub fn verify_behavior(
                 }
                 "Timer tick advances elapsed seconds"
             }
-            Component::Form { fields, .. } => {
+            Component::Shopping => {
+                app.dispatch(&format!("shopping-{i}-add"), Value::Null)?;
+                expected[format!("shopping{i}message")] = json!("Enter 1–120 characters");
+                compare(&app, &expected, line)?;
+                for (n, item) in ["Milk", "Rice"].into_iter().enumerate() {
+                    app.dispatch(&format!("shopping-{i}-draft"), json!(item))?;
+                    expected[format!("shopping{i}draft")] = json!(item);
+                    compare(&app, &expected, line)?;
+                    app.dispatch(&format!("shopping-{i}-add"), Value::Null)?;
+                    expected[format!("shopping{i}draft")] = json!("");
+                    expected[format!("shopping{i}message")] = json!("Added");
+                    expected[format!("shopping{i}items")]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(json!({"id":n+1,"title":item}));
+                    expected[format!("shopping{i}next")] = json!(n + 2);
+                    compare(&app, &expected, line)?;
+                }
+                app.dispatch(&format!("shopping-{i}-remove-1"), Value::Null)?;
+                expected[format!("shopping{i}items")] = json!([{"id":2,"title":"Rice"}]);
+                expected[format!("shopping{i}message")] = json!("Removed");
+                compare(&app, &expected, line)?;
+                "Local shopping list adds explicit entries, removes selected item, preserves other entries"
+            }
+            Component::Select { options, .. } => {
+                for value in options {
+                    app.dispatch(&format!("selection-{i}"), json!(value))?;
+                    expected[format!("selection{i}")] = json!(value);
+                    compare(&app, &expected, line)?;
+                }
+                let mut invalid = "__invalid_alpha_selection__".to_string();
+                while options.contains(&invalid) {
+                    invalid.push('_');
+                }
+                if app
+                    .dispatch(&format!("selection-{i}"), json!(invalid))
+                    .is_ok()
+                {
+                    return Err(bad(line, "Dropdown accepted an undeclared value"));
+                }
+                compare(&app, &expected, line)?;
+                "Dropdown selects only declared values"
+            }
+            Component::Echo { .. } => {
+                for value in ["Example 1", "<b>literal</b>", ""] {
+                    app.dispatch(&format!("echo-{i}"), json!(value))?;
+                    expected[format!("echo{i}")] = json!(value);
+                    compare(&app, &expected, line)?;
+                }
+                "Immediate text display mirrors exact typed input"
+            }
+            Component::Form { fields, email, .. } => {
                 app.dispatch(&form_key(i), Value::Null)?;
                 expected[form_message(i)] = json!("Please complete all fields");
                 expected[form_submitted(i)] = json!(false);
                 compare(&app, &expected, line)?;
+                if *email {
+                    for invalid in ["name", "person@", "@example.org", "a@b", "a..b@example.org"] {
+                        app.dispatch(&form_input_key(i, 0), json!(invalid))?;
+                        expected[form_field(i, 0)] = json!(invalid);
+                        expected[form_message(i)] = json!("Complete the form");
+                        compare(&app, &expected, line)?;
+                        app.dispatch(&form_key(i), Value::Null)?;
+                        expected[form_message(i)] = json!("Enter a valid email format");
+                        compare(&app, &expected, line)?;
+                    }
+                }
                 for n in 0..fields.len() {
-                    let sample = format!("Example {n}");
+                    let sample = if *email {
+                        "person+tag@example.org".into()
+                    } else {
+                        format!("Example {n}")
+                    };
                     app.dispatch(&form_input_key(i, n), json!(sample))?;
                     expected[form_field(i, n)] = json!(sample);
                     expected[form_message(i)] = json!("Complete the form");

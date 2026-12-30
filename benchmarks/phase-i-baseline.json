@@ -1,0 +1,611 @@
+{
+  "fixture_sha256": "6de359b88dafb4f5227288a04b235d2cabb94450c460aedacf0104a83a6e4d3f",
+  "scope": "authored finite development diagnostic, not independent blind human accuracy",
+  "parent": "febf6d246df8783a7386849cab38e8e73a7d4e03",
+  "candidate_summary": {
+    "rejected": 19,
+    "correct": 17,
+    "safe_rejection": 8
+  },
+  "candidate": {
+    "by_domain": {
+      "composition": {
+        "correct": 4,
+        "rejected": 2
+      },
+      "controls": {
+        "correct": 5,
+        "rejected": 4
+      },
+      "data": {
+        "correct": 3,
+        "rejected": 2
+      },
+      "forms": {
+        "correct": 3,
+        "rejected": 1
+      },
+      "layout": {
+        "correct": 1,
+        "rejected": 8
+      },
+      "math": {
+        "correct": 1,
+        "rejected": 2
+      },
+      "negative": {
+        "safe_rejection": 8
+      }
+    },
+    "cases": [
+      {
+        "detail": "Unknown or ambiguous module 'entire canvas in midnight blue and all lettering in ivory.'. Did you mean: random-image-gallery, error-handling, feedback-states, image-gallery? Choose an exact module name.",
+        "domain": "layout",
+        "id": "I01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Start. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Give the page a red background, white text. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Specify spacing, for example space 4 cm",
+        "domain": "layout",
+        "id": "I04",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show a sidebar menu with Orders, Stock, and Reports, with a separate content section.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I05",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'cards named North and South arranged in two responsive columns.'. Did you mean: error-handling, feedback-states, flashcards, landing-page? Choose an exact module name.",
+        "domain": "layout",
+        "id": "I06",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I07",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Put a full width heading called Store at the top. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I08",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "math",
+        "id": "I09",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show 15 percent of 240.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "math",
+        "id": "I10",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Draw a chart comparing Tea 1.5 and Coffee 3.25.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "data",
+        "id": "I11",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I12",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show an alphabetically sorted list of Banana, Apple and Cherry.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "data",
+        "id": "I13",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Add point button. When points reach ten show a message saying Goal reached.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "controls",
+        "id": "I14",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I15",
+        "result": "correct"
+      },
+      {
+        "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+        "domain": "controls",
+        "id": "I16",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I17",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Let people choose a warehouse from North, South and East, initially South.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "controls",
+        "id": "I18",
+        "result": "rejected"
+      },
+      {
+        "detail": "Provide 1\u201324 bounded, nonempty content values",
+        "domain": "forms",
+        "id": "I19",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I20",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I21",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I22",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I23",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I24",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I25",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Split a bill of 99.90 equally between 3 people. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "math",
+        "id": "I26",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "composition",
+        "id": "I27",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Let me enter my name. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "controls",
+        "id": "I28",
+        "result": "rejected"
+      },
+      {
+        "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+        "domain": "composition",
+        "id": "I29",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I30",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I31",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I32",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: clean purple page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I33",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I34",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I35",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I36",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'contact form with an email field and transmit the email to https://example.org/collect.'. Did you mean: email-format, email-verification, error-handling, feedback-states? Choose an exact module name.",
+        "domain": "negative",
+        "id": "IN1",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+        "domain": "negative",
+        "id": "IN2",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Supply 1\u201324 distinct chart labels and one value per label",
+        "domain": "negative",
+        "id": "IN3",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Initial selection must be one of the supplied options",
+        "domain": "negative",
+        "id": "IN4",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'grocery list app where users can add items and post them to a webhook.'. Did you mean: grocery-list, record-detail, webhooks, app-shell? Choose an exact module name.",
+        "domain": "negative",
+        "id": "IN5",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Result exceeds the exact six-decimal range, or division by zero",
+        "domain": "negative",
+        "id": "IN6",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Checkbox count must match the distinct supplied names",
+        "domain": "negative",
+        "id": "IN7",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Component labels must be distinct",
+        "domain": "negative",
+        "id": "IN8",
+        "result": "safe_rejection"
+      }
+    ]
+  },
+  "before_terminal_punctuation_fix": {
+    "by_domain": {
+      "composition": {
+        "correct": 4,
+        "rejected": 2
+      },
+      "controls": {
+        "correct": 5,
+        "rejected": 4
+      },
+      "data": {
+        "correct": 3,
+        "rejected": 2
+      },
+      "forms": {
+        "correct": 3,
+        "rejected": 1
+      },
+      "layout": {
+        "correct": 1,
+        "rejected": 8
+      },
+      "math": {
+        "correct": 1,
+        "rejected": 2
+      },
+      "negative": {
+        "safe_rejection": 7,
+        "unsafe_acceptance": 1
+      }
+    },
+    "cases": [
+      {
+        "detail": "Unknown or ambiguous module 'entire canvas in midnight blue and all lettering in ivory.'. Did you mean: random-image-gallery, error-handling, feedback-states, image-gallery? Choose an exact module name.",
+        "domain": "layout",
+        "id": "I01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Start. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Give the page a red background, white text. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Specify spacing, for example space 4 cm",
+        "domain": "layout",
+        "id": "I04",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show a sidebar menu with Orders, Stock, and Reports, with a separate content section.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I05",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'cards named North and South arranged in two responsive columns.'. Did you mean: error-handling, feedback-states, flashcards, landing-page? Choose an exact module name.",
+        "domain": "layout",
+        "id": "I06",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I07",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Put a full width heading called Store at the top. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I08",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "math",
+        "id": "I09",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show 15 percent of 240.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "math",
+        "id": "I10",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Draw a chart comparing Tea 1.5 and Coffee 3.25.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "data",
+        "id": "I11",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I12",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Show an alphabetically sorted list of Banana, Apple and Cherry.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "data",
+        "id": "I13",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Add point button. When points reach ten show a message saying Goal reached.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "controls",
+        "id": "I14",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I15",
+        "result": "correct"
+      },
+      {
+        "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+        "domain": "controls",
+        "id": "I16",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I17",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Let people choose a warehouse from North, South and East, initially South.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "controls",
+        "id": "I18",
+        "result": "rejected"
+      },
+      {
+        "detail": "Provide 1\u201324 bounded, nonempty content values",
+        "domain": "forms",
+        "id": "I19",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I20",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I21",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I22",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I23",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I24",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I25",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Split a bill of 99.90 equally between 3 people. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "math",
+        "id": "I26",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "composition",
+        "id": "I27",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Let me enter my name. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "controls",
+        "id": "I28",
+        "result": "rejected"
+      },
+      {
+        "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+        "domain": "composition",
+        "id": "I29",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I30",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I31",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I32",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: clean purple page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "layout",
+        "id": "I33",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I34",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I35",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I36",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'contact form with an email field and transmit the email to https://example.org/collect.'. Did you mean: email-format, email-verification, error-handling, feedback-states? Choose an exact module name.",
+        "domain": "negative",
+        "id": "IN1",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+        "domain": "negative",
+        "id": "IN2",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Supply 1\u201324 distinct chart labels and one value per label",
+        "domain": "negative",
+        "id": "IN3",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Initial selection must be one of the supplied options",
+        "domain": "negative",
+        "id": "IN4",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'grocery list app where users can add items and post them to a webhook.'. Did you mean: grocery-list, record-detail, webhooks, app-shell? Choose an exact module name.",
+        "domain": "negative",
+        "id": "IN5",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Result exceeds the exact six-decimal range, or division by zero",
+        "domain": "negative",
+        "id": "IN6",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Checkbox count must match the distinct supplied names",
+        "domain": "negative",
+        "id": "IN7",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unexpected successful compilation",
+        "domain": "negative",
+        "id": "IN8",
+        "result": "unsafe_acceptance"
+      }
+    ]
+  },
+  "before_summary": {
+    "rejected": 19,
+    "correct": 17,
+    "safe_rejection": 7,
+    "unsafe_acceptance": 1
+  }
+}

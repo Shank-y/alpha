@@ -187,6 +187,25 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByRole("cell",{name:"Pune",exact:true}).waitFor();
     await frame.getByRole("cell",{name:"20",exact:true}).waitFor();
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Add a drop-down called Currency with INR, USD and EUR. Start on INR.\nLet me type my city and immediately show the city I entered.\nCreate a contact form with an email field that is required and validates email format.\nBuild a small shopping list app where I can add and remove grocery items.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByLabel("Currency",{exact:true}).selectOption("EUR");
+    assert.equal(await frame.getByLabel("Currency",{exact:true}).inputValue(),"EUR");
+    await frame.getByLabel("City",{exact:true}).fill("Pali");
+    await frame.getByText("Pali",{exact:true}).waitFor();
+    await frame.getByLabel("Email",{exact:true}).fill("invalid@@example.org");
+    assert.equal(await frame.getByLabel("Email",{exact:true}).evaluate(e=>e.validity.valid),false);
+    await frame.getByLabel("Email",{exact:true}).fill("person@example.org");
+    await frame.getByRole("button",{name:"Submit",exact:true}).click();
+    await frame.getByText("Submitted locally",{exact:true}).waitFor();
+    await frame.getByLabel("New task",{exact:true}).fill("Milk");
+    await frame.getByRole("button",{name:"Add task",exact:true}).click();
+    await frame.getByText("Milk",{exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Remove Milk",exact:true}).click();
+    await frame.getByText("Milk",{exact:true}).waitFor({state:"detached"});
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Keep the old app open: the rejected build itself must remove it.
     assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

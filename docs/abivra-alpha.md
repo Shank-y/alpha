@@ -263,3 +263,35 @@ H2 completes 19/30, rejects the other eleven and all six negative scenarios.
 No incorrect accepted output was observed on this corpus. Additional
 targeted regression variations and the earlier 86 scoped ordinary cases were also
 tested locally. See [H2 results](../benchmarks/phase-h2-results.json).
+
+### Phase H3: typed controls, actual local forms and shopping records
+
+H3 adds explicit prose for a colored page with lettering and edge padding,
+title/subtitle hierarchy, named score and stepper controls, local toggles,
+a submitted comment value, custom dashboards made of named cards, and exact
+selection of provided dropdown choices. A local input echo mirrors the same
+user-supplied text immediately without inferring another field. An explicitly
+required email form validates conservative ASCII email syntax in the compiled
+offline VM, not merely through a browser input type; it never claims to
+verify or contact a mailbox. The local shopping-list component starts empty,
+adds actual entered items, rejects empty or excessive values, and removes
+the selected record without changing other entries. All events are verified
+through real VM transitions with unchanged unrelated state.
+
+The identical 30 ordinary and six negative phase-H scenarios now complete
+30/30 and reject six of six negatives, with no incorrect accepted outcomes.
+All 86 earlier scoped valid cases and 16 scoped negative cases still pass.
+Additional targeted checks exercise invalid selections, malformed email
+submission, and adding/removing individual records. See
+[phase H3 results](../benchmarks/phase-h3-results.json).
+
+To avoid mistaking development-test closure for general English mastery,
+[phase I](../benchmarks/phase-i-prospective.json) freezes 36 further ordinary
+requests and eight negatives, including unsupported layout, chart,
+calculation and more complex interaction requirements. The initial H3
+diagnostic completes 17/36 and rejects 19 ordinary requests. Seven negatives
+rejected, while a sentence-final period initially hid a duplicate email
+field; the terminal-punctuation fix now rejects all eight negatives.
+See [phase I initial evidence](../benchmarks/phase-i-baseline.json).
+This is a new authored development challenge, not independent human
+validation; its remaining gaps are not represented as working.

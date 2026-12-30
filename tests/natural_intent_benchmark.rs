@@ -68,6 +68,28 @@ fn checks(app: &App, checks: &Value) -> Result<(), String> {
             if !find(&response["view"], node) {
                 return Err(format!("Missing requested view node {node}"));
             }
+        } else if let Some(node) = check.get("absent_node") {
+            if find(&response["view"], node) {
+                return Err(format!("Unexpected remaining view node {node}"));
+            }
+        } else if let Some(expected) = check.get("ordered_texts") {
+            fn collect(node: &Value, out: &mut Vec<Value>) {
+                if node["kind"] == "text" {
+                    out.push(node["text"].clone());
+                }
+                if let Some(children) = node["children"].as_array() {
+                    for child in children {
+                        collect(child, out);
+                    }
+                }
+            }
+            let mut actual = Vec::new();
+            collect(&response["view"], &mut actual);
+            if json!(actual) != *expected {
+                return Err(format!(
+                    "Text list order mismatch: expected {expected}, got {actual:?}"
+                ));
+            }
         } else if let Some(chart) = check.get("chart") {
             if !find_chart(&response["view"], chart) {
                 return Err(format!("Missing requested chart data {chart}"));
@@ -247,4 +269,91 @@ fn composed_prose_never_discards_constraints() {
     ] {
         assert!(prompt::emit::source(input).is_err(), "{input}");
     }
+}
+
+#[test]
+fn local_compositions_validate_events_and_forbid_unstated_actions() {
+    let code = prompt::emit::source(
+        "Add a drop-down called Size with Small, Medium and Large. Start on Medium.",
+    )
+    .unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("selection-0", json!("Large")).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"select","label":"Size","value":"Large"})
+    ));
+    assert!(app.dispatch("selection-0", json!("Unlisted")).is_err());
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"select","label":"Size","value":"Large"})
+    ));
+    let code = prompt::emit::source(
+        "Create a contact form with an email field that is required and checks email format.",
+    )
+    .unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("form-0-field-0", json!("invalid@@example.com"))
+        .unwrap();
+    app.dispatch("form-0", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"status","text":"Enter a valid email format"})
+    ));
+    app.dispatch("form-0-field-0", json!("hello@example.com"))
+        .unwrap();
+    app.dispatch("form-0", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"status","text":"Submitted locally"})
+    ));
+    let code =
+        prompt::emit::source("Build a grocery list app where users can add and remove items.")
+            .unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    for item in ["Apples", "Bananas"] {
+        app.dispatch("shopping-0-draft", json!(item)).unwrap();
+        app.dispatch("shopping-0-add", Value::Null).unwrap();
+    }
+    app.dispatch("shopping-0-remove-1", Value::Null).unwrap();
+    assert!(!find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Apples"})
+    ));
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Bananas"})
+    ));
+    for input in [
+        "Add a drop-down called Size with S, M and L. Start on XL.",
+        "Add a drop-down called Size with S and s. Start on S.",
+        "Create a contact form with an email field that is required and sends to an external API.",
+        "Build a grocery list app where users can add and remove items and upload them to an external API.",
+        "Let me type my name and immediately show the email I entered.",
+    ] {
+        assert!(prompt::emit::source(input).is_err(), "{input}");
+    }
+}
+
+#[test]
+fn prospective_i_scenarios() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-i-prospective.json")).unwrap();
+    let mut rows = Vec::new();
+    let mut totals: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        let domain = c["domain"].as_str().unwrap().to_owned();
+        *totals
+            .entry(domain)
+            .or_default()
+            .entry(result.clone())
+            .or_default() += 1;
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!(
+        "PROSPECTIVE_I_JSON={}",
+        json!({"cases":rows,"by_domain":totals})
+    );
+    assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
 }
