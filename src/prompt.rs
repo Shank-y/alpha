@@ -272,5 +272,7 @@ pub mod interactive;
 pub mod properties;
 /// Context-bound editing and explicit ambiguity resolution.
 pub mod revision;
+/// User-approved project terms; no inferred or cross-session behavior data.
+pub mod terminology;
 /// Independent typed output checks.
 pub mod verification;

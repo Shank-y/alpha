@@ -27,7 +27,12 @@ fn quoted(text: &str) -> String {
 /// Serialize the resolved typed page rather than appending conflicting
 /// instructions to the old prose. Text is always quoted and escaped.
 fn canonical(plan: &Plan) -> String {
-    let mut lines = vec!["create page".to_owned()];
+    let mut lines = plan
+        .glossary
+        .iter()
+        .map(|(alias, target)| format!("alias {} means {target}", quoted(alias)))
+        .collect::<Vec<_>>();
+    lines.push("create page".into());
     for item in &plan.elements {
         lines.push(match &item.element {
             Element::Heading { level: 1, text } => format!("heading {}", quoted(text)),
@@ -84,6 +89,11 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
     }
     super::interactive::pin_targets(&mut prior)?;
     let clauses = super::lex(instruction)?;
+    if clauses.iter().any(super::terminology::declaration) {
+        return Err(bad(
+            "Add or edit project terminology in the main instructions editor.",
+        ));
+    }
     // A color without an object is genuinely ambiguous. Offer the two
     // typed, supported alternatives only if the supplied color is valid.
     if clauses.len() == 1 {
@@ -212,7 +222,8 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
             "Build a new application in the main instructions editor.",
         ));
     }
-    let edit = intent::plan(normalized.as_deref().unwrap_or(trimmed))?;
+    let edit =
+        intent::plan_with_glossary(normalized.as_deref().unwrap_or(trimmed), &prior.glossary)?;
     if !matches!(edit.target, Target::Page) || !edit.config.is_empty() {
         return Err(bad(
             "Refinement cannot replace this page with another application.",
@@ -285,7 +296,8 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
     let prompt = canonical(&prior);
     // A round-trip proves literal serialization and resulting constraints.
     let rebuilt = intent::plan(&prompt)?;
-    if rebuilt.style != prior.style
+    if rebuilt.glossary != prior.glossary
+        || rebuilt.style != prior.style
         || rebuilt
             .elements
             .iter()

@@ -121,3 +121,40 @@ existing counters or inputs, present up to five real target choices plus
 free-text entry instead of guessing. Rebuilding a running interactive page
 resets live values; Studio explicitly discloses that distinction from
 preservation of the page instructions.
+
+### Phase E: explicit, portable project terminology
+
+The first adaptive context mechanism is a user-controlled glossary, not a
+behavioral profile. A person can state their preferred terminology in the
+Studio project panel or as an explicit declaration:
+
+```text
+When I say "canvas tone", I mean background
+canvas tone red
+heading Welcome
+```
+
+A distinct term maps to a known, typed command. Definitions are visible in
+the prompt, removable/editable, limited to 16, and cannot hide a program,
+shadow a known command/color, change host permissions, or rewrite quoted
+content. Terms apply at the start of their own instruction (including a
+supported edit prefix). They are inherited only by an explicit refinement
+of the same page, not by unrelated projects. The project can be downloaded
+as a versioned JSON file and reopened locally; opening a file does not run
+the instructions. This is opt-in context and portability without telemetry,
+automatic cross-session memory, or an external model.
+
+### Phase F: measurable regression coverage
+
+The broad 56-scenario development benchmark checks real app initial views and
+events. See [results](../benchmarks/natural-intent-results.md). On the identical
+corpus, the pre-fix public beta completes 8 of 50 ordinary requests (16%);
+the E/F candidate completes 40 of 50 (80%), rejects ten unsupported requests
+and produces no incorrect accepted case in this corpus. Both versions reject
+the six unsafe/ambiguous negative requests. This is not an independent blind
+evaluation: the assistant authored and used the scenarios to fix gaps.
+
+Prompt applications now prefer a unique compatible standalone app variant for
+canonical unconfigured module requests (e.g. the actual task manager rather
+than a generic logic form) and initially render configured view modules rather
+than requiring a Run click. Explicit named variants/configuration stay intact.

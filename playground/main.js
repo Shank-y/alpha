@@ -66,7 +66,8 @@ async function request(payload){
 function setBusy(delta){
   busy+=delta;const locked=busy>0;
   $("stop").disabled=!locked;$("mobile-stop").disabled=!locked;
-  for(const id of ["run","validate","convert","preview","mobile-preview","format","example","theme","module-search"])$(id).disabled=locked;
+  for(const id of ["run","validate","convert","preview","mobile-preview","format","example","theme","module-search","add-term","save-project","open-project","term-target"])$(id).disabled=locked;
+  $("term-name").readOnly=locked;
   for(const id of ["source","inputs","module-config","module-name"])$(id).readOnly=locked;
   $("module-app").disabled=locked||module?.kind==="host"||module?.kind==="bundle";
   for(const b of $("module-results").children)b.disabled=locked;
@@ -84,6 +85,7 @@ function formatChanged(){
   $("run").textContent=prompt?"Build app":"Run program";
   $("convert").textContent=prompt?"Generate Alpha source":"Convert format";
   $("inputs").disabled=prompt;
+  $("terminology-form").hidden=!prompt;
   $("editor-help").textContent=prompt?"Describe a page, heading, spacing, theme or known module. This deterministic compiler handles supported wording offline; quote exact text.":"Choose Natural instructions for prompt-like pages and modules, or write structured Alpha. Nothing is sent to an AI service.";
 }
 $("format").addEventListener("change",()=>{formatChanged();invalidateRefinement()});formatChanged();
@@ -113,6 +115,35 @@ $("example").addEventListener("change",()=>{const s=examples[$("example").value]
 for(const [id,action] of [["run","run"],["validate","validate"],["convert","convert"]])$(id).addEventListener("click",()=>execute(action));
 for(const id of ["stop","mobile-stop"])$(id).addEventListener("click",()=>clearWorker("Stopped. Run again to restart."));
 $("save-source").addEventListener("click",()=>download($("format").value==="core"?"program.alpha":$("format").value==="prompt"?"program.alpha-prompt.txt":"program.alm",$("source").value,"text/plain;charset=utf-8"));
+$("add-term").addEventListener("click",()=>{
+  const term=$("term-name").value.trim().replace(/ +/g," "),target=$("term-target").value;
+  if(!/^[a-zA-Z-]+(?: [a-zA-Z-]+){0,3}$/.test(term)||term.length>48||!target){
+    $("project-message").textContent="Use a distinct term of one to four words and choose a meaning.";return;
+  }
+  // This is visible, editable source, not hidden behavior learning.
+  setSource("alias "+JSON.stringify(term)+" means "+target+"\n"+$("source").value,"prompt");
+  $("project-message").textContent="Term added to the project instructions. Build or validate to check it.";
+  $("term-name").value="";
+});
+$("save-project").addEventListener("click",()=>{
+  const data={version:1,format:$("format").value,source:$("source").value};
+  download("alpha-project.json",JSON.stringify(data,null,2),"application/json");
+  $("project-message").textContent="Project instructions and explicit terms saved as a local file.";
+});
+$("open-project").addEventListener("click",()=>$("project-file").click());
+$("project-file").addEventListener("change",async()=>{
+  const file=$("project-file").files[0];$("project-file").value="";
+  if(!file||busy)return;
+  try{
+    if(file.size>1_048_576)throw Error("Project file exceeds 1 MiB");
+    const data=JSON.parse(await file.text());
+    if(busy)throw Error("Wait until the current operation finishes");
+    if(!data||typeof data!=="object"||Array.isArray(data)||data.version!==1||!["prompt","core","model"].includes(data.format)||typeof data.source!=="string"||new TextEncoder().encode(data.source).length>262144||Object.keys(data).some(k=>!["version","format","source"].includes(k)))throw Error("Invalid Alpha project file");
+    setSource(data.source,data.format);
+    $("project-message").textContent="Project opened locally. Build or validate when ready.";
+  }catch(e){$("project-message").textContent=String(e.message||e)}
+});
+
 function invalidateRefinement(){
   editBase=null;$("refinement-panel").hidden=true;$("refine-submit").disabled=true;
   $("refine-choices").replaceChildren();$("refine-message").textContent="";
@@ -224,4 +255,6 @@ $("generate").addEventListener("click",async()=>{
     $("editor-message").textContent=$("module-message").textContent;mobilePanel("work-panel",true);
   }catch(e){$("module-message").textContent=String(e.message||e)}finally{setBusy(-1);if(module?.kind==="bundle")$("generate").disabled=true}
 });
-(async()=>{try{const info=result(await request({action:"info"}));$("version").textContent=info.version;await searchModules()}catch(e){showError(e)}})();
+(async()=>{try{const info=result(await request({action:"info"}));$("version").textContent=info.version;
+for(const target of info.terminology_targets||[]){const option=document.createElement("option");option.value=target;option.textContent=target;$("term-target").append(option)}
+await searchModules()}catch(e){showError(e)}})();

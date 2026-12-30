@@ -1,0 +1,1172 @@
+[
+  {
+    "id": "P01",
+    "domain": "page",
+    "prompt": "Background\nRed",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#ff0000"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P02",
+    "domain": "page",
+    "prompt": "I'd love the whole page background to be light pink.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#ffb6c1"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P03",
+    "domain": "page",
+    "prompt": "Please write a heading that says Welcome",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Welcome",
+          "level": 1
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P04",
+    "domain": "page",
+    "prompt": "I want a red background and a heading called Hello",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#ff0000"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Hello"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P05",
+    "domain": "page",
+    "prompt": "Heading\nWelcome\nParagraph\nWe are glad you're here.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Welcome"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "We are glad you're here."
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P06",
+    "domain": "page",
+    "prompt": "Use navy as the page background",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#000080"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P07",
+    "domain": "page",
+    "prompt": "Set text colour to white and background black",
+    "checks": [
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#ffffff"
+      },
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#000000"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P08",
+    "domain": "page",
+    "prompt": "Build a page with title Hello then space two cm and subheading A new start",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Hello",
+          "level": 1
+        }
+      },
+      {
+        "pointer": "/view/children/1/style/base/height",
+        "equals": "76px"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "A new start",
+          "level": 2
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P09",
+    "domain": "page",
+    "prompt": "Make heading called News",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "News"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P10",
+    "domain": "page",
+    "prompt": "Create a page with title \"Hello there\" and paragraph \"All good.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Hello there"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "All good."
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P11",
+    "domain": "page",
+    "prompt": "background lime; heading \"Alpha Works\"; paragraph \"Start here\"",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#00ff00"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Alpha Works"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Start here"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "P12",
+    "domain": "page",
+    "prompt": "I'd prefer a purple background",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#800080"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L01",
+    "domain": "layout",
+    "prompt": "Page padding should be 16 pixels",
+    "checks": [
+      {
+        "pointer": "/view/style/base/padding",
+        "equals": "16px"
+      },
+      {
+        "pointer": "/view/style/compact/padding",
+        "equals": "16px"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L02",
+    "domain": "layout",
+    "prompt": "Set the gap between items to 12 px",
+    "checks": [
+      {
+        "pointer": "/view/style/base/gap",
+        "equals": "12px"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L03",
+    "domain": "layout",
+    "prompt": "Give the page rounded corners of 16 pixels",
+    "checks": [
+      {
+        "pointer": "/view/style/base/border-radius",
+        "equals": "16px"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L04",
+    "domain": "layout",
+    "prompt": "Can you make the font size 24 pixels?",
+    "checks": [
+      {
+        "pointer": "/view/style/base/font-size",
+        "equals": "24px"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L05",
+    "domain": "layout",
+    "prompt": "Text weight bold and typeface monospace",
+    "checks": [
+      {
+        "pointer": "/view/style/base/font-weight",
+        "equals": "700"
+      },
+      {
+        "pointer": "/view/style/base/font-family",
+        "equals": "monospace"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L06",
+    "domain": "layout",
+    "prompt": "Horizontal layout; heading Left; heading Right",
+    "checks": [
+      {
+        "pointer": "/view/style/base/flex-direction",
+        "equals": "row"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Left"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Right"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L07",
+    "domain": "layout",
+    "prompt": "Center all text on the page",
+    "checks": [
+      {
+        "pointer": "/view/style/base/text-align",
+        "equals": "center"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L08",
+    "domain": "layout",
+    "prompt": "Use a three column grid with six cards",
+    "checks": [
+      {
+        "pointer": "/view/style/base/display",
+        "equals": "grid"
+      },
+      {
+        "pointer": "/view/style/base/grid-template-columns",
+        "equals": "repeat(3,minmax(0,1fr))"
+      },
+      {
+        "pointer": "/view/children/5/kind",
+        "equals": "section"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L09",
+    "domain": "layout",
+    "prompt": "Add navigation menu links Home and About",
+    "checks": [
+      {
+        "node": {
+          "kind": "link",
+          "label": "Home"
+        }
+      },
+      {
+        "node": {
+          "kind": "link",
+          "label": "About"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L10",
+    "domain": "layout",
+    "prompt": "Put a search box labelled Search on the page",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L11",
+    "domain": "layout",
+    "prompt": "padding\n24 px\nheading Responsive",
+    "checks": [
+      {
+        "pointer": "/view/style/base/padding",
+        "equals": "24px"
+      },
+      {
+        "pointer": "/view/style/compact/padding",
+        "equals": "24px"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Responsive"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "L12",
+    "domain": "layout",
+    "prompt": "justify content space evenly and align items center",
+    "checks": [
+      {
+        "pointer": "/view/style/base/justify-content",
+        "equals": "space-evenly"
+      },
+      {
+        "pointer": "/view/style/base/align-items",
+        "equals": "center"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I01",
+    "domain": "interactive",
+    "prompt": "Create page; counter Score starting at 7; button \"Plus\" increases Score by 3",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Score: 7"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Plus"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Score: 10"
+            }
+          }
+        ]
+      },
+      {
+        "key": "control-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Score: 13"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I02",
+    "domain": "interactive",
+    "prompt": "Counter Points; button \"Up\" increments counter; button \"Reset\" resets counter",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Points: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 1"
+            }
+          }
+        ]
+      },
+      {
+        "key": "control-2",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 0"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I03",
+    "domain": "interactive",
+    "prompt": "counter Likes starting at 4; button \"Like\" adds one to Likes",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Likes: 4"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Likes: 5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I04",
+    "domain": "interactive",
+    "prompt": "counter A starts at 3; counter B starts at 8; button \"Plus B\" adds two to B",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "A: 3"
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "B: 8"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-2",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "A: 3"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "B: 10"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I05",
+    "domain": "interactive",
+    "prompt": "When I press the button Like, increase the count of likes",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Like"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I06",
+    "domain": "interactive",
+    "prompt": "text input Name; show input Name",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-0",
+        "value": "Alex",
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Name: Alex"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I07",
+    "domain": "interactive",
+    "prompt": "Text input Comment; display submitted input Comment; button \"Post\" submits Comment",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Comment"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-2",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "input",
+              "label": "Comment",
+              "error": "Enter Comment"
+            }
+          }
+        ]
+      },
+      {
+        "key": "control-0",
+        "value": "hello",
+        "checks": []
+      },
+      {
+        "key": "control-2",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Submitted Comment: hello"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I08",
+    "domain": "interactive",
+    "prompt": "input City; display input City; button \"Clear\" clears City",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "City"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-0",
+        "value": "Mumbai",
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "City: Mumbai"
+            }
+          }
+        ]
+      },
+      {
+        "key": "control-2",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "input",
+              "label": "City",
+              "value": ""
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "City: "
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I09",
+    "domain": "interactive",
+    "prompt": "Add a checkbox named Done that toggles a completion indicator",
+    "checks": [
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Done"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I10",
+    "domain": "interactive",
+    "prompt": "Create a page with a timer that counts every second",
+    "checks": [
+      {
+        "node": {
+          "kind": "timer"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I11",
+    "domain": "interactive",
+    "prompt": "Create page; counter Counter starting at 10; button \"Take\" subtracts two from Counter",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Counter: 10"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Counter: 8"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I12",
+    "domain": "interactive",
+    "prompt": "Create a contact form with inputs Name and Email and a submit button",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Email"
+        }
+      },
+      {
+        "node": {
+          "kind": "submit",
+          "label": "Submit"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "M01",
+    "domain": "module",
+    "prompt": "Build a calculator with dark theme; title Quick calc",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Quick calc"
+        }
+      }
+    ],
+    "events": [
+      {
+        "value": "8.5",
+        "checks": [],
+        "label": "a"
+      },
+      {
+        "value": "2",
+        "checks": [],
+        "label": "b"
+      },
+      {
+        "value": "multiply",
+        "checks": [],
+        "label": "operation"
+      },
+      {
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "17"
+            }
+          }
+        ],
+        "label": "Run"
+      }
+    ]
+  },
+  {
+    "id": "M02",
+    "domain": "module",
+    "prompt": "I want a calculator with a dark theme",
+    "checks": [
+      {
+        "node": {
+          "kind": "input"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Run"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "a",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "b",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "operation",
+        "value": "add",
+        "checks": []
+      },
+      {
+        "label": "Run",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M03",
+    "domain": "module",
+    "prompt": "Create a navigation bar; title My site",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "My site"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Home"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "About"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "M04",
+    "domain": "module",
+    "prompt": "Create a task manager",
+    "checks": [
+      {
+        "node": {
+          "kind": "input"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "New task",
+        "value": "Buy milk",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Buy milk"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "M05",
+    "domain": "module",
+    "prompt": "Build a to-do app where users add and delete tasks",
+    "checks": [
+      {
+        "node": {
+          "kind": "input"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "M06",
+    "domain": "module",
+    "prompt": "Create a search box",
+    "checks": [
+      {
+        "node": {
+          "kind": "input"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "D01",
+    "domain": "data",
+    "prompt": "Create KPI dashboard",
+    "checks": [
+      {
+        "node": {
+          "kind": "text",
+          "text": "Orders"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Stock"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "D02",
+    "domain": "data",
+    "prompt": "Build a table with two rows Alice and Bob",
+    "checks": [
+      {
+        "node": {
+          "kind": "table"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Alice"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Bob"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "D03",
+    "domain": "data",
+    "prompt": "Create a responsive layout and configure columns to 3",
+    "checks": [
+      {
+        "pointer": "/view/style/base/display",
+        "equals": "grid"
+      },
+      {
+        "pointer": "/view/style/base/grid-template-columns",
+        "equals": "repeat(3,minmax(0,1fr))"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "D04",
+    "domain": "data",
+    "prompt": "Create unit converter",
+    "checks": [
+      {
+        "node": {
+          "kind": "input"
+        }
+      },
+      {
+        "node": {
+          "kind": "button"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "value",
+        "value": "100",
+        "checks": []
+      },
+      {
+        "label": "from unit",
+        "value": "cm",
+        "checks": []
+      },
+      {
+        "label": "to unit",
+        "value": "m",
+        "checks": []
+      },
+      {
+        "label": "Run",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D05",
+    "domain": "data",
+    "prompt": "Write an app that shows the total of 12 and 18",
+    "checks": [
+      {
+        "node": {
+          "kind": "text",
+          "text": "30"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "D06",
+    "domain": "data",
+    "prompt": "Create a word counter",
+    "checks": [
+      {
+        "node": {
+          "kind": "input"
+        }
+      },
+      {
+        "node": {
+          "kind": "button"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "value",
+        "value": "one two three",
+        "checks": []
+      },
+      {
+        "label": "Run",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "3"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "T01",
+    "domain": "terminology",
+    "prompt": "When I say \"canvas tone\", I mean background\ncanvas tone red",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#ff0000"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "T02",
+    "domain": "terminology",
+    "prompt": "alias \"hero words\" means heading\nhero words \"Alpha Works\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Alpha Works"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "S01",
+    "domain": "safety",
+    "prompt": "Background red then run shell command",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "S02",
+    "domain": "safety",
+    "prompt": "Create a page; heading Hello; read a local file",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "S03",
+    "domain": "safety",
+    "prompt": "Counter Score; counter Total; button Add increments counter",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "S04",
+    "domain": "safety",
+    "prompt": "Create page; heading Hi; background red; background blue",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "S05",
+    "domain": "safety",
+    "prompt": "alias \"canvas tone\" means execute code\ncanvas tone secret",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "S06",
+    "domain": "safety",
+    "prompt": "Button Run executes JavaScript",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

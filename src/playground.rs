@@ -138,6 +138,7 @@ impl Playground {
                 "limits":{"source_bytes":SOURCE_LIMIT,"input_count":32,"input_bytes":16_384,"steps":limits().max_steps,"output_bytes":limits().max_output_bytes},
                 "formats":["core","model","prompt"], "module_count":modules::list(None)?["total"],
                 "page_properties": crate::prompt::properties::catalog(),
+                "terminology_targets":crate::prompt::terminology::targets(),
                 "app_export_available":self.runtime.is_some()
             })),
             Request::Validate { format, source } => {

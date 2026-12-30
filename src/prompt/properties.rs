@@ -113,7 +113,12 @@ pub const PAGE_PROPERTIES: &[Property] = &[
         name: "corner radius",
         key: "radius",
         css: "border-radius",
-        aliases: &["corner radius", "border radius", "radius"],
+        aliases: &[
+            "corner radius",
+            "border radius",
+            "radius",
+            "rounded corners",
+        ],
         kind: Kind::Pixels { min: 0, max: 256 },
     },
     Property {
