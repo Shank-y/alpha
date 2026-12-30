@@ -41,6 +41,7 @@ fn canonical(plan: &Plan) -> String {
             Element::Spacer(px) => format!("space {px} px"),
             Element::Interactive(widget) => widget.canonical(),
             Element::Block(block) => block.canonical(),
+            Element::Component(component) => component.canonical(),
         });
     }
     let style = &plan.style;
@@ -77,6 +78,7 @@ fn kind_label(element: &Element) -> &'static str {
         Element::Spacer(_) => "spacer",
         Element::Interactive(_) => "interactive component",
         Element::Block(_) => "content block",
+        Element::Component(_) => "composite component",
     }
 }
 /// Refine exactly one existing page. The page source is supplied explicitly
@@ -277,7 +279,11 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
                 });
             }
         }
-        if matches!(element, Element::Interactive(_) | Element::Block(_)) && !append {
+        if matches!(
+            element,
+            Element::Interactive(_) | Element::Block(_) | Element::Component(_)
+        ) && !append
+        {
             return Err(bad("Say add to append an interactive component, or edit its exact instruction in the main editor."));
         }
         let matches = prior

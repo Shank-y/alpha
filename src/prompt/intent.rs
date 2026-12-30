@@ -17,6 +17,7 @@ pub enum Element {
     Spacer(u32),
     Interactive(super::interactive::Widget),
     Block(super::blocks::Block),
+    Component(super::components::Component),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,9 +141,11 @@ fn content_prefix(tokens: &[Token]) -> Option<Vec<Token>> {
     // custom page component, not a guessed module title.
     if ["create", "build"].contains(&first.as_str()) {
         return (rest.len() > 1
-            && rest
+            && (rest
                 .first()
-                .is_some_and(|t| ["table", "card", "cards"].contains(&key(t).as_str())))
+                .is_some_and(|t| ["table", "card", "cards", "chart"].contains(&key(t).as_str()))
+                || (rest.len() > 2 && key(&rest[0]) == "bar" && key(&rest[1]) == "chart")
+                || super::components::explicit_creation(rest)))
         .then(|| rest.to_vec());
     }
     if !["make", "write", "put", "place", "insert", "include"].contains(&first.as_str()) {
@@ -160,7 +163,9 @@ fn content_prefix(tokens: &[Token]) -> Option<Vec<Token>> {
         ]
         .contains(&key(t).as_str())
     }) || super::interactive::starts(rest)
-        || super::blocks::starts(rest);
+        || super::blocks::starts(rest)
+        || (super::components::starts(rest)
+            && (first != "make" || super::components::explicit_creation(rest)));
     recognized.then(|| rest.to_vec())
 }
 fn desire_target(tokens: &[Token]) -> Option<Vec<Token>> {
@@ -194,6 +199,7 @@ fn command_start(ts: &[Token]) -> bool {
         || desire_target(ts).is_some()
         || super::interactive::starts(ts)
         || super::blocks::starts(ts)
+        || super::components::starts(ts)
         || property_phrase(ts).is_some()
     {
         return true;
@@ -236,7 +242,10 @@ fn sub_prefix(ts: &[Token]) -> Option<(u8, usize)> {
         Some((1, 1))
     } else if ts.first().is_some_and(|t| is(t, "subheading")) {
         Some((2, 1))
-    } else if ts.len() >= 2 && is(&ts[0], "sub") && is(&ts[1], "heading") {
+    } else if ts.len() >= 2
+        && ["sub", "smaller"].contains(&key(&ts[0]).as_str())
+        && is(&ts[1], "heading")
+    {
         Some((2, 2))
     } else {
         None
@@ -316,6 +325,20 @@ fn split_inline(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
             let connector = key(&tokens[i]);
             let tail = &tokens[i + 1..];
             if connector == "with"
+                && key(&tokens[i - 1]) == "chart"
+                && tail.first().is_some_and(|t| key(t) == "labels")
+            {
+                continue;
+            }
+            if connector == "with"
+                && key(&tokens[i - 1]) == "table"
+                && tail.first().is_some_and(|t| {
+                    ["columns", "rows", "headers", "headings"].contains(&key(t).as_str())
+                })
+            {
+                continue;
+            }
+            if connector == "with"
                 && key(&tokens[i - 1]) == "grid"
                 && (tail
                     .first()
@@ -332,6 +355,25 @@ fn split_inline(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
             // "than" alone can remain literal; it is a typo only in command context.
             let explicit_then = !tokens[i].quoted && tokens[i].key() == "then";
             let previous = &tokens[i - 1];
+            // Commas can separate distinct style requirements, but not data
+            // rows, quoted text or ordinary lists. Only a valid typed property
+            // expression in the next segment qualifies as a new clause.
+            if !previous.quoted && previous.text.ends_with(',') && i > start {
+                let end = tokens[i..]
+                    .iter()
+                    .position(|t| !t.quoted && (t.text.ends_with(',') || key(t) == "and"))
+                    .map_or(tokens.len(), |n| {
+                        i + n + usize::from(tokens[i + n].text.ends_with(','))
+                    });
+                if end > i && property_phrase(&tokens[i..end]).is_some() {
+                    let mut part = tokens[start..i].to_vec();
+                    if let Some(last) = part.last_mut() {
+                        last.text = last.text.trim_end_matches(',').to_owned();
+                    }
+                    out.push(Clause { line, tokens: part });
+                    start = i;
+                }
+            }
             if !previous.quoted
                 && previous.text.ends_with(['.', '!', '?'])
                 && command_start(&tokens[i..])
@@ -424,6 +466,7 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         &["make"][..],
         &["use"][..],
         &["add"][..],
+        &["put"][..],
         &["turn"][..],
         &["give", "me"][..],
         &["give", "the", "page"][..],
@@ -525,12 +568,34 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
             "text" | "font" if matches!(second.as_deref(), Some("color" | "colour")) => {
                 Some(("color", 2))
             }
-            "color" | "colour" => Some(("color", 1)),
+            "color" | "colour" | "lettering" => Some(("color", 1)),
+            "font" => Some(("font family", 1)),
             "theme" => Some(("theme", 1)),
             "align" | "alignment" => Some(("align", 1)),
             _ => None,
         }
     };
+    if ts
+        .first()
+        .is_some_and(|t| !t.quoted && ["spacing", "gap"].contains(&t.key().as_str()))
+    {
+        let mut values = &ts[1..];
+        if values.first().is_some_and(|t| is(t, "of")) {
+            values = &values[1..];
+        }
+        if let Some(pos) = values
+            .iter()
+            .position(|t| !t.quoted && t.key() == "between")
+        {
+            if values.len() == pos + 2
+                && ["items", "elements", "cards"].contains(&key(&values[pos + 1]).as_str())
+                && properties::by_name("content gap")
+                    .is_some_and(|spec| spec.parse(&values[..pos], 1).is_ok())
+            {
+                return Some(canonical("content gap", &values[..pos]));
+            }
+        }
+    }
     if let Some((name, n)) = property(ts) {
         let mut values = &ts[n..];
         for prefix in [
@@ -558,7 +623,10 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
         return Some(canonical(name, article(values)));
     }
     // Natural value-first assignment: "use navy as the page background".
-    if let Some(sep) = ts.iter().position(|t| !t.quoted && t.key() == "as") {
+    if let Some(sep) = ts
+        .iter()
+        .position(|t| !t.quoted && ["as", "for"].contains(&t.key().as_str()))
+    {
         let mut property_tokens = article(&ts[sep + 1..]);
         if property_tokens
             .first()
@@ -932,7 +1000,7 @@ pub(super) fn plan_with_glossary(
     let mut target_line = 1;
     let mut style_line = 1;
     let mut config_lines = std::collections::BTreeMap::new();
-    for clause in normalize_clauses(split_inline(clauses)?) {
+    for clause in normalize_clauses(split_inline(super::prose::normalize(clauses)?)?) {
         let line = clause.line;
         let mut ts = natural_prefix(skip_prefix(&clause.tokens));
         if ts
@@ -1059,11 +1127,22 @@ pub(super) fn plan_with_glossary(
                 pending = Some((level, line));
                 continue;
             }
+            // Shorthand "heading Store." ends an instruction; quoted
+            // labels and explicit prose ("heading that says Welcome.")
+            // preserve supplied punctuation exactly.
+            let mut heading_tokens = v.to_vec();
+            if v.len() == ts[n..].len() {
+                if let Some(last) = heading_tokens.last_mut() {
+                    if !last.quoted && last.text.ends_with('.') && !last.text.ends_with("..") {
+                        last.text.pop();
+                    }
+                }
+            }
             elements.push(LocatedElement {
                 line,
                 element: Element::Heading {
                     level,
-                    text: heading_text(v, level),
+                    text: heading_text(&heading_tokens, level),
                 },
             });
             continue;
@@ -1078,6 +1157,36 @@ pub(super) fn plan_with_glossary(
                 line,
                 element: Element::Interactive(button),
             });
+            continue;
+        }
+        if let Some(component) = super::components::parse(ts, line)? {
+            elements.push(LocatedElement {
+                line,
+                element: Element::Component(component),
+            });
+            continue;
+        }
+        // A following explicit display request referring to the immediately
+        // preceding calculation is already satisfied by that output element.
+        let normalized = ts.iter().map(key).collect::<Vec<_>>().join(" ");
+        if [
+            "display the answer",
+            "display the result",
+            "show the result",
+            "display the result on the page",
+            "show the answer",
+        ]
+        .contains(&normalized.as_str())
+            && elements.last().is_some_and(|e| {
+                matches!(
+                    e.element,
+                    Element::Block(
+                        super::blocks::Block::Calculation(_)
+                            | super::blocks::Block::DecimalCalculation(_)
+                    )
+                )
+            })
+        {
             continue;
         }
         if let Some(blocks) = super::blocks::parse(ts, line)? {

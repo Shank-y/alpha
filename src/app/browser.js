@@ -334,6 +334,10 @@
       }
     }
   }
+  // Studio intentionally embeds generated apps in an opaque-origin srcdoc
+  // sandbox. Routes still live in the checked VM; URL/history navigation is
+  // only available in standalone apps, not in that isolated preview.
+  const urlRouting=location.href.split("#")[0]!=="about:srcdoc";
   function hashFor(app){
     const query=new URLSearchParams(Object.entries(app.params||{})).toString();
     return app.route+(query?"?"+query:"");
@@ -379,7 +383,7 @@
   }
   function commit(app, push, frame=false){
     if(!frame||!current||!patchFrame(current.view,app.view))render(app.view);current=app;root.dataset.alphaReady="true";error.textContent="";
-    if(app.route!==null && location.hash.slice(1)!==hashFor(app)){
+    if(urlRouting && app.route!==null && location.hash.slice(1)!==hashFor(app)){
       const hash="#"+hashFor(app);
       if(push)history.pushState(null,"",hash);else history.replaceState(null,"",hash);
     }
@@ -390,10 +394,10 @@
     const saved=localStorage.getItem(config.storage);
     if(saved!==null) app=call(2,encoder.encode(saved));
   }catch(_){try{localStorage.removeItem(config.storage);}catch(_){}}
-  if(app.route!==null && location.hash.slice(1) && location.hash.slice(1)!==hashFor(app))try{app=call(3,routeRequest());}catch(_){}
+  if(urlRouting && app.route!==null && location.hash.slice(1) && location.hash.slice(1)!==hashFor(app))try{app=call(3,routeRequest());}catch(_){}
   commit(app,false);
   addEventListener("popstate",()=>{
-    if(!current || current.route===null || location.hash.slice(1)===hashFor(current))return;
+    if(!urlRouting || !current || current.route===null || location.hash.slice(1)===hashFor(current))return;
     try{commit(call(3,routeRequest()),false);}
     catch(e){history.replaceState(null,"","#"+hashFor(current));showError(e);}
   });

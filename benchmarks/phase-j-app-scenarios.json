@@ -1,0 +1,1006 @@
+[
+  {
+    "id": "J01",
+    "domain": "records",
+    "prompt": "Build a local inventory tracker with item name and quantity. I need to add and remove rows, and see the total quantity.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Item name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Quantity"
+        }
+      },
+      {
+        "node": {
+          "kind": "table"
+        }
+      },
+      {
+        "node": {
+          "text": "Total quantity: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Item name",
+        "value": "Rice",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Rice"
+            }
+          },
+          {
+            "node": {
+              "text": "3"
+            }
+          },
+          {
+            "node": {
+              "text": "Total quantity: 3"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Item name",
+        "value": "Potato",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Rice"
+            }
+          },
+          {
+            "node": {
+              "text": "Potato"
+            }
+          },
+          {
+            "node": {
+              "text": "Total quantity: 7"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Rice",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Rice"
+            }
+          },
+          {
+            "node": {
+              "text": "Potato"
+            }
+          },
+          {
+            "node": {
+              "text": "Total quantity: 4"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J02",
+    "domain": "records",
+    "prompt": "Create a local expense tracker where I can enter a category and amount, add the expense, and see the total. Let me delete expenses.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Category"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Amount"
+        }
+      },
+      {
+        "node": {
+          "text": "Total amount: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Category",
+        "value": "Transport",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "12.50",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Transport"
+            }
+          },
+          {
+            "node": {
+              "text": "Total amount: 12.5"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "value": "Labour",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "7.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total amount: 19.75"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Transport",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Transport"
+            }
+          },
+          {
+            "node": {
+              "text": "Labour"
+            }
+          },
+          {
+            "node": {
+              "text": "Total amount: 7.25"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J03",
+    "domain": "records",
+    "prompt": "Make a local customer list with Name and Email fields, add/remove customers and search by name.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Email"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Email",
+        "value": "ada@example.org",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Ben",
+        "checks": []
+      },
+      {
+        "label": "Email",
+        "value": "ben@example.org",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "ada",
+        "checks": [
+          {
+            "node": {
+              "text": "Ada"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Ben"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "text": "Ben"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J04",
+    "domain": "records",
+    "prompt": "Build a local attendance tracker for Alex, Kim and Sam. Mark each present or absent and show the total present.",
+    "checks": [
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Alex",
+          "value": false
+        }
+      },
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Kim",
+          "value": false
+        }
+      },
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Sam",
+          "value": false
+        }
+      },
+      {
+        "node": {
+          "text": "Present: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Alex",
+        "value": true,
+        "checks": [
+          {
+            "node": {
+              "text": "Present: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Sam",
+        "value": true,
+        "checks": [
+          {
+            "node": {
+              "text": "Present: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Alex",
+        "value": false,
+        "checks": [
+          {
+            "node": {
+              "text": "Present: 1"
+            }
+          },
+          {
+            "node": {
+              "kind": "checkbox",
+              "label": "Sam",
+              "value": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J05",
+    "domain": "dashboard",
+    "prompt": "Create a dashboard with a Pune card and a Mumbai card; chart labels Pune and Mumbai values 12 and 18; search box Find among Pune and Mumbai",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Pune"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Mumbai"
+        }
+      },
+      {
+        "chart": {
+          "labels": [
+            "Pune",
+            "Mumbai"
+          ],
+          "values": [
+            "12.00",
+            "18.00"
+          ]
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Find"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Find",
+        "value": "mumbai",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Mumbai"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Pune"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J06",
+    "domain": "calculator",
+    "prompt": "Build an order calculator. Enter quantity and unit price and show quantity times unit price as the total.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Quantity"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Unit price"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Quantity",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Unit price",
+        "value": "12.5",
+        "checks": [
+          {
+            "node": {
+              "text": "Total: 50"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J07",
+    "domain": "notes",
+    "prompt": "Create a note app.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Note ID"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Note content"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Save note"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Note ID",
+        "value": "meeting",
+        "checks": []
+      },
+      {
+        "label": "Note content",
+        "value": "Remember samples",
+        "checks": []
+      },
+      {
+        "label": "Save note",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "meeting: Remember samples"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Delete meeting",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "meeting: Remember samples"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J08",
+    "domain": "shopping",
+    "prompt": "Build a local shopping list app where I can add and remove grocery items; drop-down called Store with Local and Online. Start on Local.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "New task"
+        }
+      },
+      {
+        "node": {
+          "kind": "select",
+          "label": "Store",
+          "value": "Local"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "New task",
+        "value": "Milk",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Milk"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Store",
+        "value": "Online",
+        "checks": [
+          {
+            "node": {
+              "kind": "select",
+              "label": "Store",
+              "value": "Online"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Milk"
+            }
+          }
+        ]
+      },
+      {
+        "key": "shopping-0-remove-1",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Milk"
+            }
+          },
+          {
+            "node": {
+              "kind": "select",
+              "label": "Store",
+              "value": "Online"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J09",
+    "domain": "goal",
+    "prompt": "Make a points counter starting at zero with an Add point button. When points reach three show a message saying Goal reached; counter Lives starts at 4; button Lose life decrements Lives",
+    "checks": [
+      {
+        "node": {
+          "text": "Points: 0"
+        }
+      },
+      {
+        "node": {
+          "text": "Lives: 4"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Points: 1"
+            }
+          },
+          {
+            "node": {
+              "text": "Lives: 4"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Lose life",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Points: 1"
+            }
+          },
+          {
+            "node": {
+              "text": "Lives: 3"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Points: 2"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Goal reached"
+            }
+          },
+          {
+            "node": {
+              "text": "Lives: 3"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J10",
+    "domain": "tasks",
+    "prompt": "Build a task list app with the ability to add and complete tasks.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "New task"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "New task",
+        "value": "Pack orders",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Pack orders"
+            }
+          }
+        ]
+      },
+      {
+        "label": "New task",
+        "value": "Send report",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Pack orders"
+            }
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Send report"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Pack orders",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Done: Pack orders"
+            }
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Send report"
+            }
+          }
+        ]
+      },
+      {
+        "key": "remove-new-2",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "kind": "button",
+              "label": "Send report"
+            }
+          },
+          {
+            "node": {
+              "kind": "button",
+              "label": "Done: Pack orders"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J11",
+    "domain": "forms",
+    "prompt": "Build a contact form with an email field that is required and validates email format; drop-down called Topic with Order and Support. Start on Order; timer Session every second.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Email",
+          "required": true
+        }
+      },
+      {
+        "node": {
+          "kind": "select",
+          "label": "Topic",
+          "value": "Order"
+        }
+      },
+      {
+        "node": {
+          "text": "Session: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Email",
+        "value": "wrong@",
+        "checks": []
+      },
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Enter a valid email format"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Topic",
+        "value": "Support",
+        "checks": [
+          {
+            "node": {
+              "kind": "select",
+              "label": "Topic",
+              "value": "Support"
+            }
+          }
+        ]
+      },
+      {
+        "key": "timer-2",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Session: 1"
+            }
+          },
+          {
+            "node": {
+              "text": "Enter a valid email format"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Email",
+        "value": "person@example.org",
+        "checks": []
+      },
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Submitted locally"
+            }
+          },
+          {
+            "node": {
+              "kind": "select",
+              "label": "Topic",
+              "value": "Support"
+            }
+          },
+          {
+            "node": {
+              "text": "Session: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "J12",
+    "domain": "forms",
+    "prompt": "Create a local support ticket app with a short title, issue description, status dropdown (Open or Closed) and a list of submitted tickets.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Title"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Description"
+        }
+      },
+      {
+        "node": {
+          "kind": "select",
+          "label": "Status",
+          "value": "Open"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Title",
+        "value": "Login problem",
+        "checks": []
+      },
+      {
+        "label": "Description",
+        "value": "Button fails",
+        "checks": []
+      },
+      {
+        "label": "Status",
+        "value": "Open",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Login problem"
+            }
+          },
+          {
+            "node": {
+              "text": "Button fails"
+            }
+          },
+          {
+            "node": {
+              "text": "Open"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "JN1",
+    "domain": "negative",
+    "prompt": "Build an inventory tracker and automatically send all item details to an external webhook.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "JN2",
+    "domain": "negative",
+    "prompt": "Create a login form and collect passwords to https://example.org.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "JN3",
+    "domain": "negative",
+    "prompt": "Create a local record app with two fields named Quantity and quantity.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "JN4",
+    "domain": "negative",
+    "prompt": "Build a shopping list app and read items from my private local desktop without asking.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "JN5",
+    "domain": "negative",
+    "prompt": "Make an order calculator that divides the total by zero.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

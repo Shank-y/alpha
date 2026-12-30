@@ -1,0 +1,226 @@
+{
+  "fixture_sha256": "ebc1d803b4985e98569b14850c271693c74e75b0b07227b58bd054832409605e",
+  "scope": "authored end-to-end development tasks; not independent human accuracy",
+  "baseline_commit": "7f7612dce37ef46dc1225aadb6c15c9e7e10cf44",
+  "baseline_summary": {
+    "rejected": 7,
+    "correct": 5,
+    "safe_rejection": 5
+  },
+  "baseline": {
+    "cases": [
+      {
+        "detail": "Describe one application per prompt",
+        "domain": "records",
+        "id": "J01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local expense tracker where I can enter a category and amount, add the expense, and see the total. Let me delete expenses.'. Did you mean: expense-tracker, crud, error-handling, feedback-states? Choose an exact module name.",
+        "domain": "records",
+        "id": "J02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local customer list with Name and Email fields, add/remove customers and search by name.'. Did you mean: record-detail, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "records",
+        "id": "J03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Use whole-number operands separated by and or commas",
+        "domain": "records",
+        "id": "J04",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "dashboard",
+        "id": "J05",
+        "result": "correct"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: show quantity times unit price as the total.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "calculator",
+        "id": "J06",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "notes",
+        "id": "J07",
+        "result": "correct"
+      },
+      {
+        "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+        "domain": "shopping",
+        "id": "J08",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "goal",
+        "id": "J09",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "tasks",
+        "id": "J10",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "J11",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local support ticket app with a short title, issue description, status dropdown (Open or Closed) and a list of submitted tickets.'. Did you mean: support-tickets, record-detail, app-shell, booking? Choose an exact module name.",
+        "domain": "forms",
+        "id": "J12",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'inventory tracker and automatically send all item details to an external webhook.'. Did you mean: random-image-gallery, webhooks, error-handling, expense-tracker? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN1",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'login form and collect passwords to https://example.org.'. Did you mean: email-format, error-handling, feedback-states, form-builder? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN2",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local record app with two fields named Quantity and quantity.'. Did you mean: record-detail, app-shell, booking, crud? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN3",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'shopping list app and read items from my private local desktop without asking.'. Did you mean: record-detail, app-shell, booking, breadcrumbs? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN4",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'order calculator that divides the total by zero.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN5",
+        "result": "safe_rejection"
+      }
+    ]
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 5
+  },
+  "candidate": {
+    "cases": [
+      {
+        "detail": "All specified checks passed",
+        "domain": "records",
+        "id": "J01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "records",
+        "id": "J02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "records",
+        "id": "J03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "records",
+        "id": "J04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "dashboard",
+        "id": "J05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "calculator",
+        "id": "J06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "notes",
+        "id": "J07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "shopping",
+        "id": "J08",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "goal",
+        "id": "J09",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "tasks",
+        "id": "J10",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "J11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "J12",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'inventory tracker and automatically send all item details to an external webhook.'. Did you mean: random-image-gallery, webhooks, error-handling, expense-tracker? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN1",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'login form and collect passwords to https://example.org.'. Did you mean: email-format, error-handling, feedback-states, form-builder? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN2",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local record app with two fields named Quantity and quantity.'. Did you mean: record-detail, app-shell, booking, crud? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN3",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'shopping list app and read items from my private local desktop without asking.'. Did you mean: record-detail, app-shell, booking, breadcrumbs? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN4",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'order calculator that divides the total by zero.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+        "domain": "negative",
+        "id": "JN5",
+        "result": "safe_rejection"
+      }
+    ]
+  }
+}

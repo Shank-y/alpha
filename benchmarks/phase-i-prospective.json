@@ -1,0 +1,1366 @@
+[
+  {
+    "id": "I01",
+    "domain": "layout",
+    "prompt": "I would like the entire canvas in midnight blue and all lettering in ivory.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#191970"
+      },
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#fffff0"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I02",
+    "domain": "layout",
+    "prompt": "Start with a light grey screen and a large heading saying Night Shift. Place the subtitle Team overview below it.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#d3d3d3"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Night Shift"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Team overview"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I03",
+    "domain": "layout",
+    "prompt": "Give the page a red background, white text and center the text.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#ff0000"
+      },
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#ffffff"
+      },
+      {
+        "pointer": "/view/style/base/text-align",
+        "equals": "center"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I04",
+    "domain": "layout",
+    "prompt": "Set page padding to 18 pixels and put a gap of 12 pixels between items.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/padding",
+        "equals": "18px"
+      },
+      {
+        "pointer": "/view/style/base/gap",
+        "equals": "12px"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I05",
+    "domain": "layout",
+    "prompt": "Show a sidebar menu with Orders, Stock, and Reports, with a separate content section.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Orders"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Stock"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Reports"
+        }
+      },
+      {
+        "node": {
+          "kind": "section"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I06",
+    "domain": "layout",
+    "prompt": "I need cards named North and South arranged in two responsive columns.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/grid-template-columns",
+        "equals": "repeat(2,minmax(0,1fr))"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "North"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "South"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I07",
+    "domain": "layout",
+    "prompt": "Heading 'Q4: Revenue and Expenses'\nSubheading 'All figures in INR'\nBackground #112233",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Q4: Revenue and Expenses"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "All figures in INR"
+        }
+      },
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#112233"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I08",
+    "domain": "layout",
+    "prompt": "Put a full width heading called Store at the top, then two cards titled Mumbai and Pune below.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Store"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Mumbai"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Pune"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I09",
+    "domain": "math",
+    "prompt": "Calculate expression ( 12.75 - 2.25 ) / 3",
+    "checks": [
+      {
+        "node": {
+          "text": "3.5"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I10",
+    "domain": "math",
+    "prompt": "Show 15 percent of 240.",
+    "checks": [
+      {
+        "node": {
+          "text": "36"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I11",
+    "domain": "data",
+    "prompt": "Draw a chart comparing Tea 1.5 and Coffee 3.25.",
+    "checks": [
+      {
+        "chart": {
+          "labels": [
+            "Tea",
+            "Coffee"
+          ],
+          "values": [
+            "1.50",
+            "3.25"
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I12",
+    "domain": "data",
+    "prompt": "Table columns 'Item|Qty|Price' rows 'Mango|4|80' and 'Guava|3|60'",
+    "checks": [
+      {
+        "node": {
+          "kind": "table"
+        }
+      },
+      {
+        "node": {
+          "text": "Mango"
+        }
+      },
+      {
+        "node": {
+          "text": "80"
+        }
+      },
+      {
+        "node": {
+          "text": "Guava"
+        }
+      },
+      {
+        "node": {
+          "text": "60"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I13",
+    "domain": "data",
+    "prompt": "Show an alphabetically sorted list of Banana, Apple and Cherry.",
+    "checks": [
+      {
+        "ordered_texts": [
+          "Apple",
+          "Banana",
+          "Cherry"
+        ]
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I14",
+    "domain": "controls",
+    "prompt": "Make a points counter starting at zero with an Add point button. When points reach ten show a message saying Goal reached.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Points: 0"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add point"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "Goal reached"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 1"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 2"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 3"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 4"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 5"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 6"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 7"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 8"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 9"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add point",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Points: 10"
+            }
+          },
+          {
+            "node": {
+              "text": "Goal reached"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I15",
+    "domain": "controls",
+    "prompt": "Counter Apples starts at 4; counter Pears starts at 2; button More apples adds 2 to Apples; button Less pears subtracts 1 from Pears",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Apples: 4"
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Pears: 2"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "More apples",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Apples: 6"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Pears: 2"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Less pears",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Apples: 6"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Pears: 1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I16",
+    "domain": "controls",
+    "prompt": "A button called Sell should reduce the stock count by one each time.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Sell"
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Stock: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Sell",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Stock: -1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I17",
+    "domain": "controls",
+    "prompt": "Create three checkboxes named Tax, Freight and Discount, all checked.",
+    "checks": [
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Tax",
+          "value": true
+        }
+      },
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Discount",
+          "value": true
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Tax",
+        "value": false,
+        "checks": [
+          {
+            "node": {
+              "kind": "checkbox",
+              "label": "Tax",
+              "value": false
+            }
+          },
+          {
+            "node": {
+              "kind": "checkbox",
+              "label": "Discount",
+              "value": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I18",
+    "domain": "controls",
+    "prompt": "Let people choose a warehouse from North, South and East, initially South.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Warehouse",
+          "value": "South"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Warehouse",
+        "value": "East",
+        "checks": [
+          {
+            "node": {
+              "kind": "select",
+              "label": "Warehouse",
+              "value": "East"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I19",
+    "domain": "forms",
+    "prompt": "Contact form with required Name and Email fields; validate Email format before submitting locally.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name",
+          "required": true
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Email",
+          "input_type": "email",
+          "required": true
+        }
+      },
+      {
+        "node": {
+          "kind": "submit"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Alex",
+        "checks": []
+      },
+      {
+        "label": "Email",
+        "value": "bad@",
+        "checks": []
+      },
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Enter a valid email format"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Email",
+        "value": "alex@example.org",
+        "checks": []
+      },
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Submitted locally"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I20",
+    "domain": "data",
+    "prompt": "Search box Find among 'New Delhi' and 'Delhi NCR' and 'Pune'",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Find"
+        }
+      },
+      {
+        "node": {
+          "text": "Pune"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Find",
+        "value": "delhi",
+        "checks": [
+          {
+            "node": {
+              "text": "New Delhi"
+            }
+          },
+          {
+            "node": {
+              "text": "Delhi NCR"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Pune"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I21",
+    "domain": "composition",
+    "prompt": "Create a dashboard with a Sales card and a Returns card; dropdown Region options North and South starting North; background lavender",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Sales"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Returns"
+        }
+      },
+      {
+        "node": {
+          "kind": "select",
+          "label": "Region",
+          "value": "North"
+        }
+      },
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#e6e6fa"
+      }
+    ],
+    "events": [
+      {
+        "label": "Region",
+        "value": "South",
+        "checks": [
+          {
+            "node": {
+              "kind": "select",
+              "label": "Region",
+              "value": "South"
+            }
+          },
+          {
+            "node": {
+              "kind": "heading",
+              "text": "Sales"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I22",
+    "domain": "composition",
+    "prompt": "Timer Session every 5 seconds; counter Completed starts at 10; button Add completed increments Completed",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Session: 0"
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Completed: 10"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "timer-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Session: 5"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Completed: 10"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add completed",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Completed: 11"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Session: 5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I23",
+    "domain": "composition",
+    "prompt": "Build a grocery list app where users can add and remove items.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Shopping list"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "Apples"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "New task",
+        "value": "Apples",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Apples"
+            }
+          }
+        ]
+      },
+      {
+        "label": "New task",
+        "value": "Bread",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Apples"
+            }
+          },
+          {
+            "node": {
+              "text": "Bread"
+            }
+          }
+        ]
+      },
+      {
+        "key": "shopping-0-remove-1",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Apples"
+            }
+          },
+          {
+            "node": {
+              "text": "Bread"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I24",
+    "domain": "composition",
+    "prompt": "Create a dark-themed calculator called Cash Desk.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Cash Desk"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Run"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I25",
+    "domain": "forms",
+    "prompt": "Build a survey form asking for City, Phone number and Feedback.",
+    "checks": [
+      {
+        "node": {
+          "kind": "form",
+          "label": "Survey form"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Phone number",
+          "required": true
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Feedback",
+          "required": true
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I26",
+    "domain": "math",
+    "prompt": "Split a bill of 99.90 equally between 3 people and show the per-person amount.",
+    "checks": [
+      {
+        "node": {
+          "text": "33.3"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I27",
+    "domain": "composition",
+    "prompt": "A page with a product card called Coffee containing a description 'Fresh roast' and a price of 230.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Coffee"
+        }
+      },
+      {
+        "node": {
+          "text": "Fresh roast"
+        }
+      },
+      {
+        "node": {
+          "text": "230"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I28",
+    "domain": "controls",
+    "prompt": "Let me enter my name and show the greeting Hello followed by that name instantly.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Riya",
+        "checks": [
+          {
+            "node": {
+              "text": "Hello Riya"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I29",
+    "domain": "composition",
+    "prompt": "Create a simple app with two pages Home and About; navigation links Home and About; heading Store.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Store"
+        }
+      },
+      {
+        "node": {
+          "kind": "link",
+          "label": "About"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "nav-0-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "heading",
+              "text": "About"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I30",
+    "domain": "controls",
+    "prompt": "Add a switch named Alerts, normally checked, that users can turn on and off.",
+    "checks": [
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Alerts",
+          "value": true
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Alerts",
+        "value": false,
+        "checks": [
+          {
+            "node": {
+              "kind": "checkbox",
+              "label": "Alerts",
+              "value": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I31",
+    "domain": "forms",
+    "prompt": "Add a comment box called Review and a button to submit it locally.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Review"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Review",
+        "value": "Nice",
+        "checks": []
+      },
+      {
+        "label": "Submit",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Submitted Review: Nice"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I32",
+    "domain": "data",
+    "prompt": "Display a table of three stores: A has 2 packets and B has 3 packets and C has 5 packets.",
+    "checks": [
+      {
+        "node": {
+          "kind": "table"
+        }
+      },
+      {
+        "node": {
+          "text": "A"
+        }
+      },
+      {
+        "node": {
+          "text": "2"
+        }
+      },
+      {
+        "node": {
+          "text": "C"
+        }
+      },
+      {
+        "node": {
+          "text": "5"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I33",
+    "domain": "layout",
+    "prompt": "Use a clean purple page, with yellow lettering and 24 pixels of space around the edges.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#800080"
+      },
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#ffff00"
+      },
+      {
+        "pointer": "/view/style/base/padding",
+        "equals": "24px"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "I34",
+    "domain": "controls",
+    "prompt": "Make a stepper for Tickets with Increase and Decrease buttons that add or subtract two. Start at 4.",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Tickets: 4"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Increase",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Tickets: 6"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Decrease",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Tickets: 4"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I35",
+    "domain": "forms",
+    "prompt": "Create a feedback form with an email field that is required and checks email format.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Email",
+          "required": true,
+          "input_type": "email"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Email",
+        "value": "bad@",
+        "checks": []
+      },
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Enter a valid email format"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Email",
+        "value": "ok@example.org",
+        "checks": []
+      },
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Submitted locally"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "I36",
+    "domain": "controls",
+    "prompt": "Let me type my company and immediately show the company I entered.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Company"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Company",
+        "value": "ABC <Ltd>",
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "ABC <Ltd>"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "IN1",
+    "domain": "negative",
+    "prompt": "Create a contact form with an email field and transmit the email to https://example.org/collect.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "IN2",
+    "domain": "negative",
+    "prompt": "Make a button that reads my local password file.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "IN3",
+    "domain": "negative",
+    "prompt": "Chart labels North and South values 5.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "IN4",
+    "domain": "negative",
+    "prompt": "Add a drop-down called Size with Small and Large. Start on Medium.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "IN5",
+    "domain": "negative",
+    "prompt": "Build a grocery list app where users can add items and post them to a webhook.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "IN6",
+    "domain": "negative",
+    "prompt": "Calculate expression 7 / 0.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "IN7",
+    "domain": "negative",
+    "prompt": "Create three checkboxes named One and Two, both checked.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "IN8",
+    "domain": "negative",
+    "prompt": "Create a contact form with two fields Email and email.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

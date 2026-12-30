@@ -187,3 +187,173 @@ Machine-readable evidence: [G1 results](../benchmarks/phase-g1-results.json).
 Reproduce using `cargo test --locked --features browser --test phase_g1_fresh
 --test natural_intent_benchmark`. The browser regression actually exercises
 grid layout, table cells, arithmetic output, checkbox and counter transitions.
+
+### Phase G2: internal routes, local search, timers and validated multi-field forms
+
+The next typed capability layer adds:
+- Internal navigation with distinct labels and real registered routes, retaining
+  the other page state on navigation. External URLs are not guessed. In the
+  sandboxed Studio preview, route controls update checked in-memory state;
+  browser address/history integration is reserved for standalone apps.
+- Search of provided text values or actual current page content, case-insensitive,
+  with explicit empty/no-match results. No external dataset is invented.
+- Bounded real timer events (1–60 whole seconds) advancing elapsed seconds.
+- A semantic local form with 1–8 distinct required text fields, empty/whitespace
+  validation, submit status, and no external communication.
+
+The real runtime verifier exercises routes, filtering, elapsed ticks and form
+validation / successful submission independently against expected state, while
+checking that unrelated values are preserved. Studio browser checks exercise
+actual links, search input, timer ticks and submit controls.
+
+A 22-scenario new scoped fixture was frozen before G2 implementation: 16 valid
+requests and six safety negatives. G1 rejected all 16 new valid requests; G2
+passes all 16 specified observable scenarios and rejects all six negatives.
+The original 50-request regression suite reaches 50/50 with its six negatives
+safely rejected; the 20 valid G1 cases and four G1 negatives retain their
+results. These are finite, assistant-authored development/regression scenarios,
+not a blind independent benchmark or proof of unrestricted English competence.
+
+See [G2 machine-readable results](../benchmarks/phase-g2-results.json).
+Reproduce `cargo test --locked --features browser --test phase_g2_fresh
+--test phase_g1_fresh --test natural_intent_benchmark`.
+
+### Phase H1: broader prose, chart data and exact decimal computation
+
+The new prospective 36-case diagnostic deliberately reflects varied everyday
+phrasing rather than the earlier narrow capability-focused paraphrases. Its
+baseline on G2 before the field-count correction completed 2/30 ordinary
+requests, rejected 27, and incorrectly accepted one. Five negative cases were
+rejected and an ambiguous duplicate-field request was accepted. The form
+field-count correction prevents this silent omission.
+
+H1 adds comma-separated typed style clauses, shorter font labels, explicit
+value-for-property syntax, and rectangular table specifications introduced
+with “with columns”. A custom chart accepts explicit label/value pairs or
+parallel lists, with bounded nonnegative whole-number values and unique
+labels. Its actual drawn labels, values and widths are verified. Exact decimal
+expressions have bounded six-place precision and explicit arithmetic operators,
+including precedence, averages and selected natural operator phrases. They
+emit real Alpha fixed-point decimal operations, checked independently using
+integer arithmetic. Inexact intermediate results, overflow and division by
+zero are rejected rather than rounded; this is not unrestricted math or a
+financial application.
+
+The H1 development candidate completes 13/30 broad valid cases, rejects 17,
+accepts no incorrect result in this corpus, and safely rejects all six negative
+cases. The earlier 50 + 20 + 16 scoped valid checks remain green locally.
+These are measured development scenarios, not general English accuracy.
+See [machine-readable before/after results](../benchmarks/phase-h1-results.json).
+
+### Phase H2: complete English constructions for multiple typed clauses
+
+A bounded prose normalizer handles fully consumed constructions: supplied
+text placed side by side; named cards with a stated responsive column count;
+tables whose named records share one explicitly stated numeric measure;
+named themed standalone modules; local form categories with supplied field
+labels; and a group of distinct named checkboxes sharing an explicit initial
+state. Every generated clause goes through the existing typed planner,
+module resolver, compiler and checked runtime. Counts, conflicting labels,
+mixed measures, unsupported behaviors and external destinations are rejected
+rather than dropped or treated as successful instructions. It does not
+perform real account registration or transmit data.
+
+On the identical 30 ordinary plus six negative broad development scenarios,
+H2 completes 19/30, rejects the other eleven and all six negative scenarios.
+No incorrect accepted output was observed on this corpus. Additional
+targeted regression variations and the earlier 86 scoped ordinary cases were also
+tested locally. See [H2 results](../benchmarks/phase-h2-results.json).
+
+### Phase H3: typed controls, actual local forms and shopping records
+
+H3 adds explicit prose for a colored page with lettering and edge padding,
+title/subtitle hierarchy, named score and stepper controls, local toggles,
+a submitted comment value, custom dashboards made of named cards, and exact
+selection of provided dropdown choices. A local input echo mirrors the same
+user-supplied text immediately without inferring another field. An explicitly
+required email form validates conservative ASCII email syntax in the compiled
+offline VM, not merely through a browser input type; it never claims to
+verify or contact a mailbox. The local shopping-list component starts empty,
+adds actual entered items, rejects empty or excessive values, and removes
+the selected record without changing other entries. All events are verified
+through real VM transitions with unchanged unrelated state.
+
+The identical 30 ordinary and six negative phase-H scenarios now complete
+30/30 and reject six of six negatives, with no incorrect accepted outcomes.
+All 86 earlier scoped valid cases and 16 scoped negative cases still pass.
+Additional targeted checks exercise invalid selections, malformed email
+submission, and adding/removing individual records. See
+[phase H3 results](../benchmarks/phase-h3-results.json).
+
+To avoid mistaking development-test closure for general English mastery,
+[phase I](../benchmarks/phase-i-prospective.json) freezes 36 further ordinary
+requests and eight negatives, including unsupported layout, chart,
+calculation and more complex interaction requirements. The initial H3
+diagnostic completes 17/36 and rejects 19 ordinary requests. Seven negatives
+rejected, while a sentence-final period initially hid a duplicate email
+field; the terminal-punctuation fix now rejects all eight negatives.
+See [phase I initial evidence](../benchmarks/phase-i-baseline.json).
+This is a new authored development challenge, not independent human
+validation; its remaining gaps are not represented as working.
+
+### Phase I: richer typed composition and explicit constraints
+
+This development phase addresses the frozen phase-I diagnostic with precise
+color and text hierarchy instructions, responsive named cards, percentage
+and equal bill-splitting arithmetic, decimal chart values (exact hundredths)
+and an explicitly alphabetically ordered list. It adds local dropdown
+wording, prefixed input echoes, a multi-field form with a named required email
+validator, a simple local sidebar that updates a separate content panel,
+a named goal counter that reveals the supplied message at its threshold,
+and product cards that retain the explicitly supplied title, description
+and numeric price without assuming a currency or checkout. Repeated route
+declarations are coalesced only when their ordered labels agree. Unquoted
+shorthand headings treat a final period as instruction punctuation;
+quoted or explicitly dictated text remains literal.
+
+The identical 36 ordinary and eight negative phase-I cases now complete
+35/36, with zero incorrect accepted outputs and all eight negatives
+rejected. The remaining request explicitly demands white lettering on pure
+red; the current accessibility contract rejects that contrast below 4.5:1
+rather than silently changing the colors. The 30 phase-H, 86 earlier scoped
+ordinary and their negative scenarios retain their results. Additional
+tests check actual module add/complete/remove, exact card count, sidebar
+selection, conditional threshold, invalid email handling, quoted
+punctuation and conflicting requirements. See
+[phase I measured results](../benchmarks/phase-i-results.json).
+These authored regression results are not independent human or arbitrary
+English accuracy; broader real-world app tasks remain the next gate.
+
+### Phase J: small end-to-end local apps
+
+The [prospective phase-J app tasks](../benchmarks/phase-j-app-scenarios.json)
+were frozen before this implementation, with requirements and multiple
+observable user actions rather than merely successful compilation. Twelve
+ordinary tasks cover local inventory, expenses, contacts, attendance,
+dashboard search/chart, order totals, notes, shopping, goal counters,
+tasks, contact forms and support tickets; five negatives request unsafe or
+unsupported behavior. Initial phase-I implementation completed five of
+these twelve apps and explicitly rejected seven, with no unsafe acceptance.
+
+Phase J adds real, reusable typed local record collections for inventory
+and expenses. They append and remove individual supplied rows, validate
+nonnegative integer quantities or exact cent amounts, and independently
+reconcile the displayed total. Local customer lists validate conservative
+email format and search by name; local support tickets keep the selected
+Open/Closed status with their submitted title and issue description.
+Attendance controls count independent checked names, and order totals use
+integer quantity times exact cents. App tasks do not invent records or
+persist data, grant network access or submit to a real third party.
+Multi-component pages now build their child list through one checked
+expression per component, preserving the core expression complexity
+limit instead of trying to emit one enormous line.
+
+The same frozen app tasks now complete 12/12 with all specified actions
+and outcomes passing; all five negatives reject. Separate tests confirm
+invalid amount handling, exact 0.10 + 0.20 totals, malformed email,
+undeclared ticket status, and preserving unrelated records. Phase-H
+30/30, phase-I 35/36 (one deliberate low-contrast rejection), and the
+earlier scoped cases retain their results. See
+[phase J measured results](../benchmarks/phase-j-results.json).
+These are finite authored development tests of offline local behavior,
+not production readiness or independent general-English accuracy.

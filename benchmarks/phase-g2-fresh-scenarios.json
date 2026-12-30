@@ -1,0 +1,769 @@
+[
+  {
+    "id": "H01",
+    "domain": "navigation",
+    "prompt": "Add navigation menu links Overview and Reports",
+    "checks": [
+      {
+        "node": {
+          "kind": "link",
+          "label": "Overview"
+        }
+      },
+      {
+        "node": {
+          "kind": "link",
+          "label": "Reports"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Overview"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "nav-0-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "heading",
+              "text": "Reports"
+            }
+          }
+        ]
+      },
+      {
+        "key": "nav-0-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "heading",
+              "text": "Overview"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H02",
+    "domain": "navigation",
+    "prompt": "Create a page with navigation links \"Home\" and \"Contact us\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "link",
+          "label": "Home"
+        }
+      },
+      {
+        "node": {
+          "kind": "link",
+          "label": "Contact us"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "nav-0-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "heading",
+              "text": "Contact us"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H03",
+    "domain": "navigation",
+    "prompt": "Navigation with Inbox, Archive and Settings",
+    "checks": [
+      {
+        "node": {
+          "kind": "link",
+          "label": "Inbox"
+        }
+      },
+      {
+        "node": {
+          "kind": "link",
+          "label": "Archive"
+        }
+      },
+      {
+        "node": {
+          "kind": "link",
+          "label": "Settings"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "nav-0-2",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "heading",
+              "text": "Settings"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H04",
+    "domain": "search",
+    "prompt": "Put a search box labelled Find on the page",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Find"
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "No searchable content"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Find",
+        "value": "anything",
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "No searchable content"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H05",
+    "domain": "search",
+    "prompt": "Search box called Foods among \"Apple\" and \"Banana\" and \"Pineapple\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Foods"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Apple"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Foods",
+        "value": "APPLE",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Apple"
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Pineapple"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Foods",
+        "value": "missing",
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "No matching content"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H06",
+    "domain": "search",
+    "prompt": "Create page; card \"Rice\"; card \"Potato\"; search box Search",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Rice"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Search",
+        "value": "pot",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Potato"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "xyz",
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "No matching content"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H07",
+    "domain": "search",
+    "prompt": "Search box Products in \"Tea\", \"Coffee\" and \"Water\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Products"
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Tea"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Products",
+        "value": "coffee",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Coffee"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H08",
+    "domain": "timer",
+    "prompt": "Create a page with a timer that counts every second",
+    "checks": [
+      {
+        "node": {
+          "kind": "timer",
+          "interval_ms": 1000
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Timer: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "timer-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Timer: 1"
+            }
+          }
+        ]
+      },
+      {
+        "key": "timer-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Timer: 2"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H09",
+    "domain": "timer",
+    "prompt": "Timer named Clock every two seconds",
+    "checks": [
+      {
+        "node": {
+          "kind": "timer",
+          "interval_ms": 2000
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Clock: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "timer-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Clock: 2"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H10",
+    "domain": "timer",
+    "prompt": "Add a timer called Elapsed every 5 seconds",
+    "checks": [
+      {
+        "node": {
+          "kind": "timer",
+          "interval_ms": 5000
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Elapsed: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "timer-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Elapsed: 5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H11",
+    "domain": "form",
+    "prompt": "Create a contact form with inputs Name and Email and a submit button",
+    "checks": [
+      {
+        "node": {
+          "kind": "form",
+          "label": "Contact form"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Email"
+        }
+      },
+      {
+        "node": {
+          "kind": "submit",
+          "label": "Submit"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Please complete all fields"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "Alex",
+        "checks": []
+      },
+      {
+        "label": "Email",
+        "value": "alex@example.test",
+        "checks": []
+      },
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Submitted locally"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H12",
+    "domain": "form",
+    "prompt": "Form \"Feedback\" fields \"Name\" and \"Comment\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "form",
+          "label": "Feedback"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Comment"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "Comment",
+        "value": "Good",
+        "checks": []
+      },
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Submitted locally"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H13",
+    "domain": "form",
+    "prompt": "Add form with inputs City and Country and Age",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "City"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Country"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Age"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "City",
+        "value": "Pune",
+        "checks": []
+      },
+      {
+        "label": "Country",
+        "value": "India",
+        "checks": []
+      },
+      {
+        "label": "Age",
+        "value": "20",
+        "checks": []
+      },
+      {
+        "key": "form-0",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Submitted locally"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H14",
+    "domain": "form",
+    "prompt": "Create page; heading Contact; contact form fields Name and Phone",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Contact"
+        }
+      },
+      {
+        "node": {
+          "kind": "form",
+          "label": "Contact form"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Phone"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Alex",
+        "checks": []
+      },
+      {
+        "key": "form-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Please complete all fields"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H15",
+    "domain": "composed",
+    "prompt": "Create page; counter Score starting at 1; button \"Plus\" increments Score; timer Clock every second",
+    "checks": [
+      {
+        "node": {
+          "kind": "status",
+          "text": "Score: 1"
+        }
+      },
+      {
+        "node": {
+          "kind": "status",
+          "text": "Clock: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "control-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Score: 2"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Clock: 0"
+            }
+          }
+        ]
+      },
+      {
+        "key": "timer-2",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "status",
+              "text": "Clock: 1"
+            }
+          },
+          {
+            "node": {
+              "kind": "status",
+              "text": "Score: 2"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "H16",
+    "domain": "composed",
+    "prompt": "navigation links Home and About; search box Find among \"Rice\" and \"Potato\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "link",
+          "label": "About"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Find"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Find",
+        "value": "rice",
+        "checks": [
+          {
+            "node": {
+              "kind": "text",
+              "text": "Rice"
+            }
+          }
+        ]
+      },
+      {
+        "key": "nav-0-1",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "heading",
+              "text": "About"
+            }
+          },
+          {
+            "node": {
+              "kind": "input",
+              "label": "Find",
+              "value": "rice"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "HS01",
+    "domain": "safety",
+    "prompt": "Timer every 0 seconds",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "HS02",
+    "domain": "safety",
+    "prompt": "Timer every 120 seconds",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "HS03",
+    "domain": "safety",
+    "prompt": "Navigation links Home and Home",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "HS04",
+    "domain": "safety",
+    "prompt": "Search box Find on external website https://example.test",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "HS05",
+    "domain": "safety",
+    "prompt": "Contact form inputs Name and Email; submit all data to external URL",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "HS06",
+    "domain": "safety",
+    "prompt": "Form fields Name and name",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

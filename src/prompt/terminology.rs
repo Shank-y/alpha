@@ -162,6 +162,7 @@ fn valid_phrase(phrase: &str) -> bool {
         && intent::parse_color(&tokens, 1).is_err()
         && !super::blocks::starts(&tokens)
         && !super::interactive::starts(&tokens)
+        && !super::components::starts(&tokens)
 }
 fn read_definition(c: &Clause) -> Result<(String, String), Diagnostic> {
     let ts = &c.tokens;

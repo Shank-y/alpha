@@ -103,7 +103,18 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
                 ));
                 continue;
             }
+            Element::Block(super::blocks::Block::DecimalCalculation(expr)) => {
+                nodes.push(format!(
+                    "{{\"kind\":\"text\",\"text\":{}}}",
+                    expr.expression(row.line)?
+                ));
+                continue;
+            }
             Element::Block(block) => block.node(row.line)?,
+            Element::Component(component) => {
+                nodes.push(super::components::expression(plan, index, component)?);
+                continue;
+            }
             Element::Interactive(widget) => {
                 nodes.push(super::interactive::expression(widget, index, &links)?);
                 continue;
@@ -142,12 +153,20 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
             style["compact"]["padding"] = value.clone();
         }
     }
+    // Compose one component per bounded expression. The entire view used
+    // to be one huge line and valid multi-widget pages could exceed the
+    // core parser's 256-node-per-expression limit. Keep that safety limit;
+    // build the list through actual checked append operations instead.
+    let mut view_body = String::from("    Let children is []\n");
+    for node in nodes {
+        view_body.push_str(&format!("    Set children to append(children,{node})\n"));
+    }
     let view = format!(
-        "{{\"kind\":\"column\",\"style\":{},\"children\":[{}]}}",
-        literal(&style)?,
-        nodes.join(",")
+        "{{\"kind\":\"column\",\"style\":{},\"children\":children}}",
+        literal(&style)?
     );
-    let init = literal(&links.initial())?;
+    view_body.push_str(&format!("    Return {view}\n"));
+    let init = literal(&super::components::initial(plan, links.initial())?)?;
     let update = super::interactive::update_source(plan, &links)?;
     let helper = if plan.elements.iter().any(|e| {
         matches!(
@@ -159,7 +178,8 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
     } else {
         ""
     };
-    Ok(format!("Program {}\n\n{helper}Function APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n    Return {view}\n",quote(&title)?))
+    let composite_helpers = super::components::helpers(plan)?;
+    Ok(format!("Program {}\n\n{helper}{composite_helpers}Function APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n{view_body}",quote(&title)?))
 }
 /// A single checked program with the evidence actually obtained. Only a
 /// custom page has requirement-by-requirement verification; module behavior
@@ -177,7 +197,7 @@ pub fn build(input: &str) -> Result<CompiledPrompt, Diagnostic> {
     let interactive = plan
         .elements
         .iter()
-        .any(|e| matches!(e.element, Element::Interactive(_)));
+        .any(|e| matches!(e.element, Element::Interactive(_) | Element::Component(_)));
     let code = match selection::generate(&plan)? {
         Some(code) => code,
         None => page(&plan)?,
@@ -201,7 +221,10 @@ pub fn build(input: &str) -> Result<CompiledPrompt, Diagnostic> {
         })?;
         if editable {
             let mut report = super::verification::verify_page(&plan, &app.response())?;
-            let behavior = super::verification::verify_behavior(&plan, &program)?;
+            let mut behavior = super::verification::verify_behavior(&plan, &program)?;
+            let init =
+                super::components::initial(&plan, super::interactive::link(&plan)?.initial())?;
+            behavior.extend(super::components::verify_behavior(&plan, &program, &init)?);
             if !behavior.is_empty() {
                 let count = behavior.len();
                 let checks = report["checks"]

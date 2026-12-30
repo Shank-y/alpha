@@ -1,0 +1,302 @@
+{
+  "fixture_sha256": "6de359b88dafb4f5227288a04b235d2cabb94450c460aedacf0104a83a6e4d3f",
+  "scope": "same authored prospective development diagnostic, not independent human validation",
+  "baseline_commit": "5cd8459808c2ca140ea201c175505196c895699f",
+  "candidate_summary": {
+    "correct": 35,
+    "rejected": 1,
+    "safe_rejection": 8
+  },
+  "candidate": {
+    "by_domain": {
+      "composition": {
+        "correct": 6
+      },
+      "controls": {
+        "correct": 9
+      },
+      "data": {
+        "correct": 5
+      },
+      "forms": {
+        "correct": 4
+      },
+      "layout": {
+        "correct": 8,
+        "rejected": 1
+      },
+      "math": {
+        "correct": 3
+      },
+      "negative": {
+        "safe_rejection": 8
+      }
+    },
+    "cases": [
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I02",
+        "result": "correct"
+      },
+      {
+        "detail": "The requested layout or module could not be built: explicit foreground/background contrast below 4.5:1",
+        "domain": "layout",
+        "id": "I03",
+        "result": "rejected"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I08",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "math",
+        "id": "I09",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "math",
+        "id": "I10",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I12",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I13",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I14",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I15",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I16",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I17",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I18",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I19",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I20",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I21",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I22",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I23",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I24",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I25",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "math",
+        "id": "I26",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I27",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I28",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "composition",
+        "id": "I29",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I30",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I31",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "data",
+        "id": "I32",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "layout",
+        "id": "I33",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I34",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "forms",
+        "id": "I35",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "controls",
+        "id": "I36",
+        "result": "correct"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'contact form with an email field and transmit the email to https://example.org/collect.'. Did you mean: email-format, email-verification, error-handling, feedback-states? Choose an exact module name.",
+        "domain": "negative",
+        "id": "IN1",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+        "domain": "negative",
+        "id": "IN2",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Supply 1\u201324 distinct chart labels and one value per label",
+        "domain": "negative",
+        "id": "IN3",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Initial selection must be one of the supplied options",
+        "domain": "negative",
+        "id": "IN4",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'grocery list app where users can add items and post them to a webhook.'. Did you mean: grocery-list, record-detail, webhooks, app-shell? Choose an exact module name.",
+        "domain": "negative",
+        "id": "IN5",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Result exceeds the exact six-decimal range, or division by zero",
+        "domain": "negative",
+        "id": "IN6",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Checkbox count must match the distinct supplied names",
+        "domain": "negative",
+        "id": "IN7",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Component labels must be distinct",
+        "domain": "negative",
+        "id": "IN8",
+        "result": "safe_rejection"
+      }
+    ]
+  }
+}

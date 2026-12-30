@@ -744,6 +744,7 @@ pub fn update_source(plan: &Plan, links: &Links) -> Result<String, Diagnostic> {
             emit::quote(&action_key(i))?
         ));
     }
+    cases.extend(super::components::action_cases(plan)?);
     if cases.is_empty() {
         Ok("    Return state\n".into())
     } else {

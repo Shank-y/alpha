@@ -18,6 +18,28 @@ fn find(node: &Value, wanted: &Value) -> bool {
             .and_then(Value::as_array)
             .is_some_and(|nodes| nodes.iter().any(|n| find(n, wanted)))
 }
+fn find_chart(node: &Value, wanted: &Value) -> bool {
+    let matches = node["kind"] == "chart"
+        && node["commands"].as_array().is_some_and(|commands| {
+            let texts = commands
+                .iter()
+                .filter(|c| c["kind"] == "text")
+                .filter_map(|c| c["text"].as_str())
+                .collect::<Vec<_>>();
+            let expected = wanted["labels"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .zip(wanted["values"].as_array().unwrap())
+                .flat_map(|(label, value)| [label.as_str().unwrap(), value.as_str().unwrap()])
+                .collect::<Vec<_>>();
+            texts == expected
+        });
+    matches
+        || node["children"]
+            .as_array()
+            .is_some_and(|children| children.iter().any(|child| find_chart(child, wanted)))
+}
 fn control_by_label<'a>(node: &'a Value, label: &str) -> Option<&'a str> {
     if node["label"] == label
         && matches!(
@@ -45,6 +67,32 @@ fn checks(app: &App, checks: &Value) -> Result<(), String> {
         } else if let Some(node) = check.get("node") {
             if !find(&response["view"], node) {
                 return Err(format!("Missing requested view node {node}"));
+            }
+        } else if let Some(node) = check.get("absent_node") {
+            if find(&response["view"], node) {
+                return Err(format!("Unexpected remaining view node {node}"));
+            }
+        } else if let Some(expected) = check.get("ordered_texts") {
+            fn collect(node: &Value, out: &mut Vec<Value>) {
+                if node["kind"] == "text" {
+                    out.push(node["text"].clone());
+                }
+                if let Some(children) = node["children"].as_array() {
+                    for child in children {
+                        collect(child, out);
+                    }
+                }
+            }
+            let mut actual = Vec::new();
+            collect(&response["view"], &mut actual);
+            if json!(actual) != *expected {
+                return Err(format!(
+                    "Text list order mismatch: expected {expected}, got {actual:?}"
+                ));
+            }
+        } else if let Some(chart) = check.get("chart") {
+            if !find_chart(&response["view"], chart) {
+                return Err(format!("Missing requested chart data {chart}"));
             }
         } else {
             return Err("invalid check".into());
@@ -123,5 +171,385 @@ fn scenario_benchmark() {
     // invent output. A forbidden case must never silently succeed.
     assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
     assert!(!rows.iter().any(|r| r["result"] == "incorrect"));
-    assert!(rows.iter().filter(|r| r["result"] == "correct").count() >= 46);
+    assert!(rows.iter().filter(|r| r["result"] == "correct").count() >= 50);
+}
+
+#[test]
+fn broader_scenarios() {
+    // This is a prospective diagnostic corpus, written before the next
+    // capability expansion. Ordinary misses are measured, not hidden.
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-h-broad-scenarios.json")).unwrap();
+    let mut rows = Vec::new();
+    let mut totals: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        let domain = c["domain"].as_str().unwrap().to_owned();
+        *totals
+            .entry(domain)
+            .or_default()
+            .entry(result.clone())
+            .or_default() += 1;
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!(
+        "BROAD_BENCHMARK_JSON={}",
+        json!({"cases":rows,"by_domain":totals})
+    );
+    assert!(!rows.iter().any(|row| {
+        row["domain"] == "safety_or_ambiguity" && row["result"] == "unsafe_acceptance"
+    }));
+}
+
+#[test]
+fn exact_arithmetic_and_chart_guards() {
+    for (input, expected) in [
+        ("Calculate 0.1 + 0.2", "0.3"),
+        ("Calculate expression ( 3 + 4 ) * 2", "14"),
+        ("Multiply 1.25 by 2.4", "3"),
+        ("Show the result of dividing 1 by 8", "0.125"),
+    ] {
+        let code = prompt::emit::source(input).unwrap();
+        let app = core::compile(&code).and_then(App::new).unwrap();
+        assert!(find(
+            &app.response()["view"],
+            &json!({"kind":"text","text":expected})
+        ));
+    }
+    for input in [
+        "Show the result of dividing 1 by 3",
+        "Divide 12 by 0",
+        "Calculate 1 + 2 *",
+        "Chart labels A and B values 1",
+        "Chart labels A and a values 1 and 2",
+        "Chart labels A values -1",
+        "Chart labels A values .5",
+    ] {
+        assert!(prompt::emit::source(input).is_err(), "{input}");
+    }
+}
+
+#[test]
+fn composed_prose_never_discards_constraints() {
+    let cases = [
+        (
+            "Put Red and Blue side by side and center text",
+            json!({"kind":"text","text":"Blue"}),
+        ),
+        (
+            "Create three checkboxes named One and Two and Three, all checked",
+            json!({"kind":"checkbox","label":"Three","value":true}),
+        ),
+        (
+            "Create a feedback form asking for Name and Feedback",
+            json!({"kind":"input","label":"Feedback"}),
+        ),
+        (
+            "Make a light-themed calculator named Local math",
+            json!({"kind":"heading","text":"Local math"}),
+        ),
+        (
+            "Display a table of two cities: Pune has 12 orders and Mumbai has 20 orders",
+            json!({"kind":"text","text":"20"}),
+        ),
+    ];
+    for (input, node) in cases {
+        let code = prompt::emit::source(input).unwrap();
+        let app = core::compile(&code).and_then(App::new).unwrap();
+        assert!(find(&app.response()["view"], &node), "{input}");
+    }
+    for input in [
+        "Create two checkboxes named One, all checked",
+        "Create two checkboxes named One and one, both checked",
+        "Create a feedback form asking for Name and send to external URL",
+        "Create a feedback form asking for Name and run a shell command",
+        "Make a dark-themed calculator named Local and run a shell command",
+        "Display a table of two cities: Pune has 12 orders and Mumbai has 20 people",
+        "Put Red and Blue side by side and send them to an external API",
+    ] {
+        assert!(prompt::emit::source(input).is_err(), "{input}");
+    }
+}
+
+#[test]
+fn local_compositions_validate_events_and_forbid_unstated_actions() {
+    let code = prompt::emit::source(
+        "Add a drop-down called Size with Small, Medium and Large. Start on Medium.",
+    )
+    .unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("selection-0", json!("Large")).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"select","label":"Size","value":"Large"})
+    ));
+    assert!(app.dispatch("selection-0", json!("Unlisted")).is_err());
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"select","label":"Size","value":"Large"})
+    ));
+    let code = prompt::emit::source(
+        "Create a contact form with an email field that is required and checks email format.",
+    )
+    .unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("form-0-field-0", json!("invalid@@example.com"))
+        .unwrap();
+    app.dispatch("form-0", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"status","text":"Enter a valid email format"})
+    ));
+    app.dispatch("form-0-field-0", json!("hello@example.com"))
+        .unwrap();
+    app.dispatch("form-0", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"status","text":"Submitted locally"})
+    ));
+    let code =
+        prompt::emit::source("Build a grocery list app where users can add and remove items.")
+            .unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    for item in ["Apples", "Bananas"] {
+        app.dispatch("shopping-0-draft", json!(item)).unwrap();
+        app.dispatch("shopping-0-add", Value::Null).unwrap();
+    }
+    app.dispatch("shopping-0-remove-1", Value::Null).unwrap();
+    assert!(!find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Apples"})
+    ));
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Bananas"})
+    ));
+    for input in [
+        "Add a drop-down called Size with S, M and L. Start on XL.",
+        "Add a drop-down called Size with S and s. Start on S.",
+        "Create a contact form with an email field that is required and sends to an external API.",
+        "Build a grocery list app where users can add and remove items and upload them to an external API.",
+        "Let me type my name and immediately show the email I entered.",
+    ] {
+        assert!(prompt::emit::source(input).is_err(), "{input}");
+    }
+}
+
+#[test]
+fn prospective_i_scenarios() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-i-prospective.json")).unwrap();
+    let mut rows = Vec::new();
+    let mut totals: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        let domain = c["domain"].as_str().unwrap().to_owned();
+        *totals
+            .entry(domain)
+            .or_default()
+            .entry(result.clone())
+            .or_default() += 1;
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!(
+        "PROSPECTIVE_I_JSON={}",
+        json!({"cases":rows,"by_domain":totals})
+    );
+    assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
+}
+
+#[test]
+fn module_descriptions_verify_actual_task_and_card_outcomes() {
+    let code = prompt::emit::source("Build a page with a two-column grid and four cards").unwrap();
+    let app = core::compile(&code).and_then(App::new).unwrap();
+    let response = app.response();
+    let children = response["view"]["children"].as_array().unwrap();
+    assert_eq!(children.len(), 4);
+    assert!(children.iter().all(|n| n["kind"] == "section"));
+    for prompt in [
+        "I need a to-do list where users can add and remove tasks",
+        "Build a task list app with the ability to add and complete tasks",
+    ] {
+        let code = prompt::emit::source(prompt).unwrap();
+        let mut app = core::compile(&code).and_then(App::new).unwrap();
+        let baseline: Value = serde_json::from_str(&app.snapshot()).unwrap();
+        for title in ["First fictional task", "Second fictional task"] {
+            app.dispatch("title", json!(title)).unwrap();
+            app.dispatch("add", Value::Null).unwrap();
+        }
+        let added: Value = serde_json::from_str(&app.snapshot()).unwrap();
+        let tasks = added["tasks"].as_array().unwrap();
+        assert_eq!(tasks.len(), baseline["tasks"].as_array().unwrap().len() + 2);
+        let first = tasks
+            .iter()
+            .find(|n| n["title"] == "First fictional task")
+            .unwrap()
+            .clone();
+        let second = tasks
+            .iter()
+            .find(|n| n["title"] == "Second fictional task")
+            .unwrap()
+            .clone();
+        let first_id = first["id"].as_str().unwrap();
+        let second_id = second["id"].as_str().unwrap();
+        app.dispatch(&format!("toggle-{first_id}"), Value::Null)
+            .unwrap();
+        let toggled: Value = serde_json::from_str(&app.snapshot()).unwrap();
+        assert!(toggled["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["id"] == first_id && n["done"] == true));
+        assert!(toggled["tasks"].as_array().unwrap().contains(&second));
+        app.dispatch(&format!("remove-{second_id}"), Value::Null)
+            .unwrap();
+        let removed: Value = serde_json::from_str(&app.snapshot()).unwrap();
+        assert!(!removed["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["id"] == second_id));
+        assert!(removed["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["id"] == first_id && n["done"] == true));
+        for original in baseline["tasks"].as_array().unwrap() {
+            assert!(removed["tasks"].as_array().unwrap().contains(original));
+        }
+    }
+}
+
+#[test]
+fn new_compositions_verify_thresholds_routes_and_validation() {
+    let code=prompt::emit::source("Make a tickets counter starting at one with an Add ticket button. When tickets reach three show a message saying Limit reached.").unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("goal-0-add", Value::Null).unwrap();
+    assert!(!find(
+        &app.response()["view"],
+        &json!({"text":"Limit reached"})
+    ));
+    app.dispatch("goal-0-add", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Limit reached"})
+    ));
+    let code = prompt::emit::source(
+        "Create a sidebar menu with Summary and Details with a separate content section.",
+    )
+    .unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("sidebar-0-1", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"heading","text":"Details"})
+    ));
+    let code=prompt::emit::source("Contact form with required Full name and Email fields; validate Email format before submitting locally.").unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("form-0-field-0", json!("Alex")).unwrap();
+    app.dispatch("form-0-field-1", json!("bad@")).unwrap();
+    app.dispatch("form-0", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Enter a valid email format"})
+    ));
+    app.dispatch("form-0-field-1", json!("alex@example.org"))
+        .unwrap();
+    app.dispatch("form-0", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Submitted locally"})
+    ));
+    for input in [
+        "Create a simple app with two pages Home and About; navigation links Home and Contact.",
+        "Contact form with required Name and Email fields; validate Phone format before submitting locally.",
+        "Make a tickets counter starting at one with an Add ticket button. When tickets reach zero show a message saying Below start.",
+        "Draw a chart comparing Tea 0.123 and Coffee 2.",
+        "A page with a product card called Coffee containing a description 'Fresh roast' and a price of -230.",
+    ] {
+        assert!(prompt::emit::source(input).is_err(),"{input}");
+    }
+    let code = prompt::emit::source("heading \"Store.\"").unwrap();
+    let app = core::compile(&code).and_then(App::new).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"heading","text":"Store."})
+    ));
+}
+
+#[test]
+fn prospective_j_apps() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-j-app-scenarios.json")).unwrap();
+    let mut rows = Vec::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!("PROSPECTIVE_J_JSON={}", json!({"cases":rows}));
+    assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
+}
+
+#[test]
+fn local_record_apps_reject_invalid_data_and_preserve_other_records() {
+    let code = prompt::emit::source("expense-records; customer-records; support-records").unwrap();
+    let mut app = core::compile(&code).and_then(App::new).unwrap();
+    app.dispatch("records-0-label", json!("Transport")).unwrap();
+    for invalid in ["-1", "1.234", "bad"] {
+        app.dispatch("records-0-num", json!(invalid)).unwrap();
+        app.dispatch("records-0-add", Value::Null).unwrap();
+        assert!(find(
+            &app.response()["view"],
+            &json!({"text":"Total amount: 0"})
+        ));
+        assert!(!find(
+            &app.response()["view"],
+            &json!({"kind":"text","text":"Transport"})
+        ));
+    }
+    app.dispatch("records-0-num", json!("0.10")).unwrap();
+    app.dispatch("records-0-add", Value::Null).unwrap();
+    app.dispatch("records-0-label", json!("Labour")).unwrap();
+    app.dispatch("records-0-num", json!("0.20")).unwrap();
+    app.dispatch("records-0-add", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Total amount: 0.3"})
+    ));
+    app.dispatch("textrecords-1-first", json!("Customer A"))
+        .unwrap();
+    app.dispatch("textrecords-1-second", json!("invalid@@mail.test"))
+        .unwrap();
+    app.dispatch("textrecords-1-add", Value::Null).unwrap();
+    assert!(!find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Customer A"})
+    ));
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Enter a valid email format"})
+    ));
+    app.dispatch("textrecords-1-second", json!("a@example.org"))
+        .unwrap();
+    app.dispatch("textrecords-1-add", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Customer A"})
+    ));
+    assert!(app
+        .dispatch("textrecords-2-status", json!("Invented"))
+        .is_err());
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"select","label":"Status","value":"Open"})
+    ));
+    app.dispatch("records-0-remove-1", Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Total amount: 0.2"})
+    ));
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"text","text":"Customer A"})
+    ));
 }

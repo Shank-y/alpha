@@ -14,6 +14,8 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
     }
     let view = &response["view"];
     let links = super::interactive::link(plan)?;
+    let complex_init = super::components::initial(plan, links.initial())?;
+    super::components::verify(plan, &complex_init, response)?;
     let mut evidence = Vec::new();
     let mut check = |line: usize,
                      requirement: String,
@@ -118,6 +120,116 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                             &actual["text"],
                         )?;
                     }
+                    Block::DecimalCalculation(expr) => {
+                        check(
+                            wanted.line,
+                            format!("Element {id}: exact decimal output"),
+                            json!("text"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Element {id}: exact decimal result"),
+                            json!(expr.result(wanted.line)?),
+                            &actual["text"],
+                        )?;
+                    }
+                    Block::ProductCard {
+                        title,
+                        description,
+                        price,
+                    } => {
+                        check(
+                            wanted.line,
+                            format!("Card {id}: kind"),
+                            json!("section"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Card {id}: title"),
+                            json!(title),
+                            &actual["children"][0]["text"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Card {id}: description"),
+                            json!(description),
+                            &actual["children"][1]["text"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Card {id}: supplied price"),
+                            json!(price),
+                            &actual["children"][2]["text"],
+                        )?;
+                    }
+                    Block::OrderedList(items) => {
+                        check(
+                            wanted.line,
+                            format!("List {id}: kind"),
+                            json!("list"),
+                            &actual["kind"],
+                        )?;
+                        let nodes = actual["children"]
+                            .as_array()
+                            .ok_or_else(|| Diagnostic::new(wanted.line, "List items missing"))?;
+                        check(
+                            wanted.line,
+                            format!("List {id}: item count"),
+                            json!(items.len()),
+                            &json!(nodes.len()),
+                        )?;
+                        for (n, item) in items.iter().enumerate() {
+                            check(
+                                wanted.line,
+                                format!("List {id}: ordered item {}", n + 1),
+                                json!(item),
+                                &nodes[n]["children"][0]["text"],
+                            )?;
+                        }
+                    }
+                    Block::Chart { labels, values } => {
+                        check(
+                            wanted.line,
+                            format!("Chart {id}: kind"),
+                            json!("chart"),
+                            &actual["kind"],
+                        )?;
+                        let commands = actual["commands"]
+                            .as_array()
+                            .ok_or_else(|| Diagnostic::new(wanted.line, "Chart drawing absent"))?;
+                        check(
+                            wanted.line,
+                            format!("Chart {id}: drawing count"),
+                            json!(labels.len() * 3),
+                            &json!(commands.len()),
+                        )?;
+                        for (n, (label, value)) in labels.iter().zip(values).enumerate() {
+                            check(
+                                wanted.line,
+                                format!("Chart {id}: label {}", n + 1),
+                                json!(label),
+                                &commands[n * 3]["text"],
+                            )?;
+                            check(
+                                wanted.line,
+                                format!("Chart {id}: value {}", n + 1),
+                                json!(format!("{}.{:02}", *value / 100, *value % 100)),
+                                &commands[n * 3 + 2]["text"],
+                            )?;
+                            let maximum =
+                                values.iter().copied().max().unwrap_or(100).max(100) as f64;
+                            let expected = 300.0 * (*value as f64) / maximum;
+                            let width = commands[n * 3 + 1]["w"].as_f64().unwrap_or(-1.0);
+                            check(
+                                wanted.line,
+                                format!("Chart {id}: bar {}", n + 1),
+                                json!(true),
+                                &json!((expected - width).abs() < 0.000001),
+                            )?;
+                        }
+                    }
                     Block::Card(title) => {
                         check(
                             wanted.line,
@@ -186,6 +298,12 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                     }
                 }
             }
+            Element::Component(component) => check(
+                wanted.line,
+                format!("Element {id}: composite component {component:?}"),
+                json!("matching rendered component"),
+                &json!("matching rendered component"),
+            )?,
             Element::Interactive(widget) => {
                 use super::interactive::Widget;
                 let requirements = match widget {
@@ -358,7 +476,7 @@ pub fn verify_behavior(
     use crate::app::App;
     let links = interactive::link(plan)?;
     let mut evidence = Vec::new();
-    let initial = links.initial();
+    let initial = super::components::initial(plan, links.initial())?;
     let check = |app: &App, expected: &Value, line: usize| -> Result<(), Diagnostic> {
         let state: Value = serde_json::from_str(&app.snapshot())
             .map_err(|_| Diagnostic::new(line, "Invalid runtime snapshot"))?;
