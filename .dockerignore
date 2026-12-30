@@ -1,9 +1,0 @@
-.git
-target
-build
-node_modules
-*.sqlite
-*.sqlite-*
-*.xlsx
-.env
-.env.*

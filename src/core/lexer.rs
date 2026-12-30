@@ -102,156 +102,155 @@ pub fn lex(source: &str) -> Result<Vec<Line>, Diagnostic> {
             if previous + tokens.len() >= 4096 {
                 return Err(err("too many tokens on one line"));
             }
-            let t =
-                match c {
-                    '"' => {
-                        let mut text = String::new();
-                        let mut closed = false;
-                        while let Some(c) = chars.next() {
-                            if c == '"' {
-                                closed = true;
-                                break;
-                            }
-                            if c == '\\' {
-                                text.push(
-                                    match chars.next().ok_or_else(|| err("unterminated escape"))? {
-                                        '"' => '"',
-                                        '\\' => '\\',
-                                        'n' => '\n',
-                                        'r' => '\r',
-                                        't' => '\t',
-                                        _ => return Err(err("unsupported string escape")),
-                                    },
-                                );
-                            } else {
-                                text.push(c);
-                            }
+            let t = match c {
+                '"' => {
+                    let mut text = String::new();
+                    let mut closed = false;
+                    while let Some(c) = chars.next() {
+                        if c == '"' {
+                            closed = true;
+                            break;
                         }
-                        if !closed {
-                            return Err(err("unterminated quoted text"));
-                        }
-                        Token::Literal(text)
-                    }
-                    '0'..='9' => {
-                        let mut number_text = String::from(c);
-                        let mut dot = false;
-                        while let Some(&next) = chars.peek() {
-                            if next.is_ascii_digit() {
-                                number_text.push(chars.next().unwrap());
-                            } else if next == '.' && !dot {
-                                dot = true;
-                                number_text.push(chars.next().unwrap());
-                            } else {
-                                break;
-                            }
-                        }
-                        if chars
-                            .peek()
-                            .is_some_and(|c| c.is_ascii_alphabetic() || *c == '_' || *c == '.')
-                        {
-                            return Err(err("invalid numeric literal"));
-                        }
-                        if dot {
-                            if number_text.ends_with('.') {
-                                return Err(err("decimal literal requires fractional digits"));
-                            }
-                            let value = number_text
-                                .parse::<f64>()
-                                .map_err(|_| err("invalid decimal literal"))?;
-                            if !value.is_finite() {
-                                return Err(err("decimal literal is not finite"));
-                            }
-                            Token::Decimal(value)
+                        if c == '\\' {
+                            text.push(
+                                match chars.next().ok_or_else(|| err("unterminated escape"))? {
+                                    '"' => '"',
+                                    '\\' => '\\',
+                                    'n' => '\n',
+                                    'r' => '\r',
+                                    't' => '\t',
+                                    _ => return Err(err("unsupported string escape")),
+                                },
+                            );
                         } else {
-                            if number_text == "9223372036854775808" {
-                                Token::MinMagnitude
-                            } else {
-                                Token::Integer(number_text.parse::<i64>().map_err(|_| {
-                                    err("integer literal exceeds signed 64-bit range")
-                                })?)
-                            }
+                            text.push(c);
                         }
                     }
-                    'a'..='z' | 'A'..='Z' | '_' => {
-                        let mut word = String::from(c);
-                        while chars
-                            .peek()
-                            .is_some_and(|c| c.is_ascii_alphanumeric() || *c == '_')
-                        {
-                            word.push(chars.next().unwrap());
-                        }
-                        if let Some(k) = lookup_word(&word) {
-                            Token::Word(k)
+                    if !closed {
+                        return Err(err("unterminated quoted text"));
+                    }
+                    Token::Literal(text)
+                }
+                '0'..='9' => {
+                    let mut number_text = String::from(c);
+                    let mut dot = false;
+                    while let Some(&next) = chars.peek() {
+                        if next.is_ascii_digit() {
+                            number_text.push(chars.next().unwrap());
+                        } else if next == '.' && !dot {
+                            dot = true;
+                            number_text.push(chars.next().unwrap());
                         } else {
-                            Token::Ident(word.to_ascii_uppercase())
+                            break;
                         }
                     }
-                    '+' => Token::Plus,
-                    '-' => Token::Minus,
-                    '*' => Token::Star,
-                    '/' => Token::Slash,
-                    '%' => Token::Percent,
-                    '(' => Token::LParen,
-                    ')' => Token::RParen,
-                    '[' => Token::LBracket,
-                    ']' => Token::RBracket,
-                    ',' => Token::Comma,
-                    '{' => Token::LBrace,
-                    '}' => Token::RBrace,
-                    ':' => Token::Colon,
-                    '.' => Token::Dot,
-                    '?' if chars.peek() == Some(&'?') => {
-                        chars.next();
-                        Token::Coalesce
+                    if chars
+                        .peek()
+                        .is_some_and(|c| c.is_ascii_alphabetic() || *c == '_' || *c == '.')
+                    {
+                        return Err(err("invalid numeric literal"));
                     }
+                    if dot {
+                        if number_text.ends_with('.') {
+                            return Err(err("decimal literal requires fractional digits"));
+                        }
+                        let value = number_text
+                            .parse::<f64>()
+                            .map_err(|_| err("invalid decimal literal"))?;
+                        if !value.is_finite() {
+                            return Err(err("decimal literal is not finite"));
+                        }
+                        Token::Decimal(value)
+                    } else if number_text == "9223372036854775808" {
+                        Token::MinMagnitude
+                    } else {
+                        Token::Integer(
+                            number_text
+                                .parse::<i64>()
+                                .map_err(|_| err("integer literal exceeds signed 64-bit range"))?,
+                        )
+                    }
+                }
+                'a'..='z' | 'A'..='Z' | '_' => {
+                    let mut word = String::from(c);
+                    while chars
+                        .peek()
+                        .is_some_and(|c| c.is_ascii_alphanumeric() || *c == '_')
+                    {
+                        word.push(chars.next().unwrap());
+                    }
+                    if let Some(k) = lookup_word(&word) {
+                        Token::Word(k)
+                    } else {
+                        Token::Ident(word.to_ascii_uppercase())
+                    }
+                }
+                '+' => Token::Plus,
+                '-' => Token::Minus,
+                '*' => Token::Star,
+                '/' => Token::Slash,
+                '%' => Token::Percent,
+                '(' => Token::LParen,
+                ')' => Token::RParen,
+                '[' => Token::LBracket,
+                ']' => Token::RBracket,
+                ',' => Token::Comma,
+                '{' => Token::LBrace,
+                '}' => Token::RBrace,
+                ':' => Token::Colon,
+                '.' => Token::Dot,
+                '?' if chars.peek() == Some(&'?') => {
+                    chars.next();
+                    Token::Coalesce
+                }
 
-                    '=' => {
-                        if chars.peek() == Some(&'=') {
-                            chars.next();
-                            Token::Eq
-                        } else {
-                            Token::Assign
-                        }
-                    }
-                    '!' => {
-                        if chars.peek() == Some(&'=') {
-                            chars.next();
-                            Token::Ne
-                        } else {
-                            Token::Not
-                        }
-                    }
-                    '<' => {
-                        if chars.peek() == Some(&'=') {
-                            chars.next();
-                            Token::Le
-                        } else {
-                            Token::Lt
-                        }
-                    }
-                    '>' => {
-                        if chars.peek() == Some(&'=') {
-                            chars.next();
-                            Token::Ge
-                        } else {
-                            Token::Gt
-                        }
-                    }
-                    '&' if chars.peek() == Some(&'&') => {
+                '=' => {
+                    if chars.peek() == Some(&'=') {
                         chars.next();
-                        Token::And
+                        Token::Eq
+                    } else {
+                        Token::Assign
                     }
-                    '|' if chars.peek() == Some(&'|') => {
+                }
+                '!' => {
+                    if chars.peek() == Some(&'=') {
                         chars.next();
-                        Token::Or
+                        Token::Ne
+                    } else {
+                        Token::Not
                     }
-                    _ => {
-                        return Err(Diagnostic::new(
-                            number,
-                            format!("unexpected character {c:?}; quote literal text"),
-                        ))
+                }
+                '<' => {
+                    if chars.peek() == Some(&'=') {
+                        chars.next();
+                        Token::Le
+                    } else {
+                        Token::Lt
                     }
-                };
+                }
+                '>' => {
+                    if chars.peek() == Some(&'=') {
+                        chars.next();
+                        Token::Ge
+                    } else {
+                        Token::Gt
+                    }
+                }
+                '&' if chars.peek() == Some(&'&') => {
+                    chars.next();
+                    Token::And
+                }
+                '|' if chars.peek() == Some(&'|') => {
+                    chars.next();
+                    Token::Or
+                }
+                _ => {
+                    return Err(Diagnostic::new(
+                        number,
+                        format!("unexpected character {c:?}; quote literal text"),
+                    ))
+                }
+            };
             match t {
                 Token::LParen => delimiters.push(Token::RParen),
                 Token::LBracket => delimiters.push(Token::RBracket),

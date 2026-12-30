@@ -1,4 +1,0 @@
-Program "Portable list and text index"
-Assert GET([1,2],4294967296) is NOTHING
-Assert GET("alpha",9223372036854775807) is NOTHING
-Show GET([1,2],4294967296),GET("alpha",9223372036854775807)
