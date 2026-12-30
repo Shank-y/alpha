@@ -1395,3 +1395,19 @@ fn ordinary_record_number_and_symbolic_formula_boundaries() {
         assert!(prompt::emit::build(source).is_err(), "{source}");
     }
 }
+
+#[test]
+fn phase_z_local_tabs_diagnostic() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-z-local-tabs.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_Z_JSON={}", json!({"cases":rows}));
+    // Freeze and measure against actual VM outcomes before implementation.
+    assert_eq!(rows.len(), 20);
+}

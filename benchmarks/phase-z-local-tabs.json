@@ -1,0 +1,1366 @@
+[
+  {
+    "id": "Z01",
+    "domain": "local_tabs",
+    "prompt": "Create tabs with Home: \"Hello home\", About: \"Our story\". Start on Home.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Home"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "About"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Home",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Hello home"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Our story"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "About",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "About",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Our story"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Hello home"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Home",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Home",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Hello home"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Our story"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z02",
+    "domain": "local_tabs",
+    "prompt": "Make tabs with sections \"Overview\": \"Read the summary\", \"Details\": \"See the numbers\". Start on Details.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Overview"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Details"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Details",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "See the numbers"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Read the summary"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Overview",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Overview",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Read the summary"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "See the numbers"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Details",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Details",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "See the numbers"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Read the summary"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z03",
+    "domain": "local_tabs",
+    "prompt": "I want tabs with News: \"Latest notices\", Events: \"Upcoming events\", Contact: \"Phone directory\". Start on Contact.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "News"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Events"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Contact"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Contact",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Phone directory"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Latest notices"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Upcoming events"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "News",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "News",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Latest notices"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Upcoming events"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Phone directory"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Events",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Events",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Upcoming events"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Latest notices"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Phone directory"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Contact",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Contact",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Phone directory"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Latest notices"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Upcoming events"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z04",
+    "domain": "local_tabs",
+    "prompt": "Build a tabbed page with tabs \"Products\": \"Potato and rice\", \"Delivery\": \"Across India\". Start on Products.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Products"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Delivery"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Products",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Potato and rice"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Across India"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Delivery",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Delivery",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Across India"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Potato and rice"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Products",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Products",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Potato and rice"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Across India"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z05",
+    "domain": "local_tabs",
+    "prompt": "Create tabs with A: \"<em>Literal</em>\", B: \"Text with  two spaces.\". Start on A.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "A"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "B"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "A",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "<em>Literal</em>"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Text with  two spaces."
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "B",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "B",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Text with  two spaces."
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "<em>Literal</em>"
+            }
+          }
+        ]
+      },
+      {
+        "label": "A",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "A",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "<em>Literal</em>"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Text with  two spaces."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z06",
+    "domain": "local_tabs",
+    "prompt": "Make tabs with \"Work log\": \"Monday: review\", \"Next steps\": \"Prepare, then send the draft\". Start on \"Next steps\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Work log"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Next steps"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Next steps",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Prepare, then send the draft"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Monday: review"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Work log",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Work log",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Monday: review"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Prepare, then send the draft"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Next steps",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Next steps",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Prepare, then send the draft"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Monday: review"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z07",
+    "domain": "local_tabs",
+    "prompt": "Create tabs named \"About\" and \"Contact\". About shows \"We make tea\"; Contact shows \"Call our shop\". Start on About.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "About"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Contact"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "About",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "We make tea"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Call our shop"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Contact",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Contact",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Call our shop"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "We make tea"
+            }
+          }
+        ]
+      },
+      {
+        "label": "About",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "About",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "We make tea"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Call our shop"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z08",
+    "domain": "local_tabs",
+    "prompt": "Build tabs named Overview, Results and Notes. Overview shows \"Summary\"; Results shows \"22 completed\"; Notes shows \"Check pending items\". Start on Results.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Overview"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Results"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Notes"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Results",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "22 completed"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Summary"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Check pending items"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Overview",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Overview",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Summary"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "22 completed"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Check pending items"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Notes",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Notes",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Check pending items"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Summary"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "22 completed"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Results",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Results",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "22 completed"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Summary"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Check pending items"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z09",
+    "domain": "local_tabs",
+    "prompt": "I want tabs named \"First page\" and \"Second page\". \"First page\" shows \"First text\"; \"Second page\" shows \"Second text\". Start on \"Second page\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "First page"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Second page"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Second page",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Second text"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "First text"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "First page",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "First page",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "First text"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Second text"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Second page",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Second page",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Second text"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "First text"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z10",
+    "domain": "local_tabs",
+    "prompt": "Create tabs named \"Rice\" and \"Potato\". Potato shows \"Fresh potatoes\"; Rice shows \"Rice facts\". Start on Rice.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Rice"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Potato"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Rice",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Rice facts"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Fresh potatoes"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Potato",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Potato",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Fresh potatoes"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Rice facts"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Rice",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Rice",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Rice facts"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Fresh potatoes"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z11",
+    "domain": "local_tabs",
+    "prompt": "Make tabs with \"Day one\": \"Plan\", \"Day two\": \"Build\", \"Day three\": \"Test\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Day one"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Day two"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Day three"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Day one",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Plan"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Build"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Test"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Day two",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Day two",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Build"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Plan"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Test"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Day three",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Day three",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Test"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Plan"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Build"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Day one",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Day one",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Plan"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Build"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Test"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z12",
+    "domain": "local_tabs",
+    "prompt": "Create tabs with sections \"Basics\": \"Start here\", \"FAQ\": \"Question & answer\", \"Support\": \"Help available\". Start on FAQ.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Basics"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "FAQ"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Support"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "FAQ",
+          "disabled": true
+        }
+      },
+      {
+        "node": {
+          "kind": "text",
+          "text": "Question & answer"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Start here"
+        }
+      },
+      {
+        "absent_node": {
+          "kind": "text",
+          "text": "Help available"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Basics",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Basics",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Start here"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Question & answer"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Help available"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Support",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "Support",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Help available"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Start here"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Question & answer"
+            }
+          }
+        ]
+      },
+      {
+        "label": "FAQ",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "button",
+              "label": "FAQ",
+              "disabled": true
+            }
+          },
+          {
+            "node": {
+              "kind": "text",
+              "text": "Question & answer"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Start here"
+            }
+          },
+          {
+            "absent_node": {
+              "kind": "text",
+              "text": "Help available"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Z13",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create tabs with Home: \"Hello\", Home: \"Other\". Start on Home.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Z14",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create tabs with Home: \"Hello\", About: \"Other\". Start on Missing.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Z15",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create tabs with Home: \"Hello\", About: . Start on Home.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Z16",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create tabs named Home and About. Home shows \"Hello\"; Other shows \"Text\". Start on Home.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Z17",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create tabs named Home and About. Home shows \"Hello\"; Home shows \"Again\"; About shows \"Text\".",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Z18",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create tabs with Home: \"Hello\", About: \"Text\", then send data to an API.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Z19",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create tabs named A and B. A shows \"One\"; B shows \"Two\". Start on A and upload all data.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "Z20",
+    "domain": "safety_or_ambiguity",
+    "prompt": "Create tabs with A: \"1\", B: \"2\", C: \"3\", D: \"4\", E: \"5\", F: \"6\", G: \"7\", H: \"8\", I: \"9\", J: \"10\", K: \"11\", L: \"12\", M: \"13\".",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]
