@@ -1,0 +1,812 @@
+[
+  {
+    "id": "W01",
+    "domain": "static_page_sections",
+    "prompt": "Create a page called \"Home\" with sections About: \"We make things.\", Contact: \"Reach us today.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Home"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "About"
+                },
+                {
+                  "kind": "text",
+                  "text": "We make things."
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Contact"
+                },
+                {
+                  "kind": "text",
+                  "text": "Reach us today."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W02",
+    "domain": "static_page_sections",
+    "prompt": "Build a website titled \"Carisma\" with sections Our story: \"From farm to plate\", Products: \"Potato and rice\", Delivery: \"Across India\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Carisma"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Our story"
+                },
+                {
+                  "kind": "text",
+                  "text": "From farm to plate"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Products"
+                },
+                {
+                  "kind": "text",
+                  "text": "Potato and rice"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Delivery"
+                },
+                {
+                  "kind": "text",
+                  "text": "Across India"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W03",
+    "domain": "static_page_sections",
+    "prompt": "Make a landing page named Welcome with sections Intro: \"Welcome!\", Features: \"Simple, quick and reliable\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Welcome"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Intro"
+                },
+                {
+                  "kind": "text",
+                  "text": "Welcome!"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Features"
+                },
+                {
+                  "kind": "text",
+                  "text": "Simple, quick and reliable"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W04",
+    "domain": "static_page_sections",
+    "prompt": "Create a web page with sections Hours: \"9 AM to 5 PM\", Location: \"Pali\" ",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Hours"
+                },
+                {
+                  "kind": "text",
+                  "text": "9 AM to 5 PM"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Location"
+                },
+                {
+                  "kind": "text",
+                  "text": "Pali"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W05",
+    "domain": "static_page_sections",
+    "prompt": "I want a site called \"Class notes\" with sections: \nMath: \"Chapter one\"\nScience: \"Chapter two\"\nEnglish: \"Chapter three\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Class notes"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Math"
+                },
+                {
+                  "kind": "text",
+                  "text": "Chapter one"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Science"
+                },
+                {
+                  "kind": "text",
+                  "text": "Chapter two"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "English"
+                },
+                {
+                  "kind": "text",
+                  "text": "Chapter three"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W06",
+    "domain": "static_page_sections",
+    "prompt": "I need a webpage containing sections News: \"First story\", Events: \"Next week\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "News"
+                },
+                {
+                  "kind": "text",
+                  "text": "First story"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Events"
+                },
+                {
+                  "kind": "text",
+                  "text": "Next week"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W07",
+    "domain": "static_page_sections",
+    "prompt": "Build a page titled \"Help centre\" showing sections \"How it works\": \"Start here\", \"FAQ & support\": \"Read and then ask\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Help centre"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "How it works"
+                },
+                {
+                  "kind": "text",
+                  "text": "Start here"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "FAQ & support"
+                },
+                {
+                  "kind": "text",
+                  "text": "Read and then ask"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W08",
+    "domain": "static_page_sections",
+    "prompt": "Create a page named \"Market report\" with sections Summary: \"84 stores\", Detail: \"71 in stock and 13 out\", Note: \"Quantities are unknown.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Market report"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Summary"
+                },
+                {
+                  "kind": "text",
+                  "text": "84 stores"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Detail"
+                },
+                {
+                  "kind": "text",
+                  "text": "71 in stock and 13 out"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Note"
+                },
+                {
+                  "kind": "text",
+                  "text": "Quantities are unknown."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W09",
+    "domain": "static_page_sections",
+    "prompt": "Make a page called \"नमस्ते\" with sections परिचय: \"स्वागत\", Contact: \"Hello again\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "नमस्ते"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "परिचय"
+                },
+                {
+                  "kind": "text",
+                  "text": "स्वागत"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Contact"
+                },
+                {
+                  "kind": "text",
+                  "text": "Hello again"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W10",
+    "domain": "static_page_sections",
+    "prompt": "Create a page called \"Literal\" with sections Code: \"<script>not executable</script>\", Caption: \"Then and; a literal.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Literal"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Code"
+                },
+                {
+                  "kind": "text",
+                  "text": "<script>not executable</script>"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Caption"
+                },
+                {
+                  "kind": "text",
+                  "text": "Then and; a literal."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W11",
+    "domain": "static_page_sections",
+    "prompt": "Create a website called \"Roadmap\" with sections Plan: \"Prepare\" and Build: \"Implement\" and Test: \"Verify\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Roadmap"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Plan"
+                },
+                {
+                  "kind": "text",
+                  "text": "Prepare"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Build"
+                },
+                {
+                  "kind": "text",
+                  "text": "Implement"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Test"
+                },
+                {
+                  "kind": "text",
+                  "text": "Verify"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "W12",
+    "domain": "static_page_sections",
+    "prompt": "Create a page named \"Catalogue\" with sections Item1: \"Description 1\", Item2: \"Description 2\", Item3: \"Description 3\", Item4: \"Description 4\", Item5: \"Description 5\", Item6: \"Description 6\", Item7: \"Description 7\", Item8: \"Description 8\", Item9: \"Description 9\", Item10: \"Description 10\", Item11: \"Description 11\", Item12: \"Description 12\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Catalogue"
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item1"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 1"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item2"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 2"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item3"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 3"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item4"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 4"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item5"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 5"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item6"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 6"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item7"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 7"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item8"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 8"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item9"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 9"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item10"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 10"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item11"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 11"
+                }
+              ]
+            },
+            {
+              "kind": "section",
+              "children": [
+                {
+                  "kind": "heading",
+                  "level": 2,
+                  "text": "Item12"
+                },
+                {
+                  "kind": "text",
+                  "text": "Description 12"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "WN01",
+    "domain": "static_page_sections",
+    "prompt": "Create a page called \"Home\" with sections About: \"First\", about: \"Second\"",
+    "expect_reject": true
+  },
+  {
+    "id": "WN02",
+    "domain": "static_page_sections",
+    "prompt": "Create a page with sections Intro: \" \"",
+    "expect_reject": true
+  },
+  {
+    "id": "WN03",
+    "domain": "static_page_sections",
+    "prompt": "Make a website called \"Home\" with sections About: \"Read here\" and upload to a server",
+    "expect_reject": true
+  },
+  {
+    "id": "WN04",
+    "domain": "static_page_sections",
+    "prompt": "Make a page with sections Summary: 123",
+    "expect_reject": true
+  },
+  {
+    "id": "WN05",
+    "domain": "static_page_sections",
+    "prompt": "Create a page with sections",
+    "expect_reject": true
+  },
+  {
+    "id": "WN06",
+    "domain": "static_page_sections",
+    "prompt": "Create a page called \"Home\" with sections Contact: \"Call us\" and",
+    "expect_reject": true
+  },
+  {
+    "id": "WN07",
+    "domain": "static_page_sections",
+    "prompt": "Create a page called \"Home\" with sections Item1: \"Body\", Item2: \"Body\", Item3: \"Body\", Item4: \"Body\", Item5: \"Body\", Item6: \"Body\", Item7: \"Body\", Item8: \"Body\", Item9: \"Body\", Item10: \"Body\", Item11: \"Body\", Item12: \"Body\", Item13: \"Body\"",
+    "expect_reject": true
+  },
+  {
+    "id": "WN08",
+    "domain": "static_page_sections",
+    "prompt": "Create a page titled \"Home\" with sections About: \"Read\" then execute a shell command",
+    "expect_reject": true
+  }
+]
