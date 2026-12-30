@@ -1119,6 +1119,26 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut pending = clauses.into_iter().peekable();
     while let Some(c) = pending.next() {
         let ts = &c.tokens;
+        if super::record_intent::recognizes(ts) {
+            // A bounded lookahead supports separate specification sentences.
+            // Only the longest fully parsed record specification is consumed.
+            let mut combined = c.clone();
+            let mut best = super::record_intent::parse(&combined).map(|result| (0, result));
+            for (offset, next) in pending.clone().take(6).enumerate() {
+                combined.tokens.extend(next.tokens);
+                if let Some(result) = super::record_intent::parse(&combined) {
+                    best = Some((offset + 1, result));
+                }
+            }
+            if let Some((count, result)) = best {
+                for _ in 0..count {
+                    pending.next();
+                }
+                out.push(result);
+                continue;
+            }
+            return Err(bad(c.line, "Record request has unsupported or incomplete fields, operations, or status choices"));
+        }
         if starts_at(ts, 0, &["contact", "form", "with", "required"])
             && k(ts, ts.len() - 1) == "fields"
         {

@@ -381,3 +381,26 @@ storage or a live business integration.
 The [measured phase-K results](../benchmarks/phase-k-results.json) show 12/12
 authored valid tasks and six of six negatives safely rejected. These finite
 development fixtures do not establish unrestricted English understanding.
+
+### Phase L: compositional English for local record applications
+
+Instead of enumerating complete request sentences, a bounded typed grammar
+recognizes the local record schema, its explicitly named fields and its
+requested operations. It handles ordinary variations in vocabulary, field
+order, verb order and multi-sentence or semicolon-separated specifications.
+For support tickets, the declared status choices must match the checked
+Open/Closed schema. Unsupported fields, status values, contradictory
+options or unparsed tails are rejected instead of silently disappearing.
+Quoted exact schema labels remain labels, not commands.
+
+The [frozen paraphrase tasks](../benchmarks/phase-l-record-sentences.json)
+measure a materially different failure mode from K: the functionality
+already exists, but the user describes it differently. The K baseline
+completed 0/20 and rejected 20; nine of ten negative tasks rejected, with
+one wrongly accepted unsupported third ticket status. L completes all
+20 multi-event tasks and rejects all ten negatives. The separate matrix
+checks 48 generated field/verb order permutations with actual runtime
+events across inventory, expense, customer and support schemas.
+See [the measured results](../benchmarks/phase-l-results.json). This
+improves covered English composition; it is not a general-purpose language
+model or a validation of every possible English sentence.

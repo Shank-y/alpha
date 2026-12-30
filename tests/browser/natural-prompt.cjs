@@ -259,7 +259,7 @@ async function test(browser,origin,viewport,mobile,name){
     // Explicit local CSV export, editing, filtering and spreadsheet-safe quoting.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
-    await page.locator("#source").fill("Create a local expense tracker with category, amount, total, add/remove rows and an Export CSV button.");
+    await page.locator("#source").fill("Please build a simple expense log with Amount and Category. Allow editing, adding and deleting expenses and display the total amount. Download CSV.");
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await frame.getByRole("button",{name:"Export CSV",exact:true}).waitFor();
     assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms allow-downloads");
@@ -289,10 +289,21 @@ async function test(browser,origin,viewport,mobile,name){
     // The next ordinary preview must not inherit the CSV download grant.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
-    await page.locator("#source").fill("Background\nRed");
+    await page.locator("#source").fill("I want a local support tickets app. Fields are Title, Description, Status. Status can be Open or Closed. Let me add, edit and delete tickets.");
     await page.getByRole("button",{name:"Build app",exact:true}).click();
-    await frame.locator("[data-alpha-ready=true]").waitFor({timeout:25000});
+    await frame.getByRole("heading",{name:"Support tickets",exact:true}).waitFor({timeout:25000});
     assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    await frame.getByLabel("Title",{exact:true}).fill("Delivery");
+    await frame.getByLabel("Description",{exact:true}).fill("Missing box");
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByRole("cell",{name:"Delivery",exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Edit Delivery",exact:true}).click();
+    await frame.getByLabel("Status",{exact:true}).selectOption("Closed");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByRole("cell",{name:"Closed",exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Remove Delivery",exact:true}).click();
+    await frame.getByRole("cell",{name:"Delivery",exact:true}).waitFor({state:"detached"});
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Keep the old app open: the rejected build itself must remove it.
     assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
