@@ -670,3 +670,106 @@ fn record_grammar_quoted_schema_labels_are_not_commands() {
     )
     .is_err());
 }
+
+#[test]
+fn prospective_m_generic_record_schemas() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-m-generic-records.json")).unwrap();
+    let mut rows = Vec::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!("PROSPECTIVE_M_JSON={}", json!({"cases":rows}));
+    for row in rows {
+        let c = cases.iter().find(|c| c["id"] == row["id"]).unwrap();
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn generic_record_declarations_are_typed_and_composable() {
+    let prompt = r#"Create a local workshop register with "First and last name", Email (email) AND Seats (whole number). Add, edit and remove records, search by "First and last name" and show total Seats."#;
+    let compiled = prompt::emit::build(prompt).unwrap();
+    assert!(compiled.verification["behavior_count"].as_u64().unwrap() > 0);
+    let mut app = App::new(compiled.program).unwrap();
+    for (n, v) in ["Casey A", "casey@example.org", "5"].iter().enumerate() {
+        app.dispatch(&format!("generic-0-draft{n}"), json!(v))
+            .unwrap();
+    }
+    app.dispatch("generic-0-add", json!(null)).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"Total Seats: 5"})
+    ));
+    app.dispatch("generic-0-query", json!("CASEY")).unwrap();
+    assert!(find(&app.response()["view"], &json!({"text":"Casey A"})));
+    let custom_inventory=prompt::emit::build("Build a local inventory tracker with Product, SKU and Quantity (whole number). Add records and show total Quantity.").unwrap();
+    assert!(custom_inventory.source.contains("GENERIC_ROWS"));
+    let composed="Create a book tracker with Name and Author. Add records; Create a device register with Name and Status (choices Working or Broken). Add records.";
+    let built = prompt::emit::build(composed).unwrap();
+    let mut app = App::new(built.program).unwrap();
+    for (i, fields) in [["Shared", "Author"], ["Shared", "Broken"]]
+        .iter()
+        .enumerate()
+    {
+        for (n, v) in fields.iter().enumerate() {
+            app.dispatch(&format!("generic-{i}-draft{n}"), json!(v))
+                .unwrap();
+        }
+        app.dispatch(&format!("generic-{i}-add"), json!(null))
+            .unwrap();
+    }
+    app.dispatch("generic-0-remove-1", Value::Null).unwrap();
+    let snapshot: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(snapshot["generic0rows"], json!([]));
+    assert_eq!(
+        snapshot["generic1rows"][0]["values"],
+        json!(["Shared", "Broken"])
+    );
+    for input in [
+        "Create a local book tracker with Title and Author. Add records then transmit data.",
+        "Create a local book tracker with Title and Author. Add records and search by Missing.",
+        "Create a local book tracker with Title and Author. Add records and show total Title.",
+        r#"Create a local book tracker with Title and Author. "delete" records."#,
+        "Create a local book tracker with Title and Author. Add records and let me",
+    ] {
+        assert!(prompt::emit::build(input).is_err(), "{input}");
+    }
+}
+
+#[test]
+fn generic_record_limit_and_canonical_revision_roundtrip() {
+    use prompt::revision::{resolve, Resolution};
+    let source="Create a local survey register with A (choices Yes or No), B (choices Yes or No), C (choices Yes or No), D (choices Yes or No), E (choices Yes or No) and F (choices Yes or No). Add and remove records.";
+    let Resolution::Ready { prompt } = resolve(source, "Background blue").unwrap() else {
+        panic!("revision did not resolve")
+    };
+    let original = prompt::intent::plan(source).unwrap();
+    let revised = prompt::intent::plan(&prompt).unwrap();
+    assert_eq!(original.elements[0].element, revised.elements[0].element);
+    let built = prompt::emit::build(&prompt).unwrap();
+    let mut app = App::new(built.program).unwrap();
+    for _ in 0..40 {
+        app.dispatch("generic-0-add", Value::Null).unwrap();
+    }
+    let before: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(before["generic0rows"].as_array().unwrap().len(), 40);
+    app.dispatch("generic-0-add", Value::Null).unwrap();
+    let after: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(before["generic0rows"], after["generic0rows"]);
+    assert_eq!(after["generic0message"], "Record limit reached");
+    app.dispatch("generic-0-remove-1", Value::Null).unwrap();
+    app.dispatch("generic-0-add", Value::Null).unwrap();
+    let state: Value = serde_json::from_str(&app.snapshot()).unwrap();
+    assert_eq!(state["generic0rows"].as_array().unwrap().len(), 40);
+    assert_eq!(state["generic0rows"][39]["id"], 41);
+}

@@ -304,6 +304,36 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByRole("button",{name:"Remove Delivery",exact:true}).click();
     await frame.getByRole("cell",{name:"Delivery",exact:true}).waitFor({state:"detached"});
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // A newly declared record schema, not one of the four fixed local record apps.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local event register with Name, RSVP (choices Yes or No), and Fee (money). Add, edit and remove records, search by Name and show total Fee.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"event register",exact:true}).waitFor({timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    for(const [name,rsvp,fee] of [["Asha","Yes","0.10"],["Ben","No","0.20"]]) {
+      await frame.getByLabel("Name",{exact:true}).fill(name);
+      await frame.getByLabel("RSVP",{exact:true}).selectOption(rsvp);
+      await frame.getByLabel("Fee",{exact:true}).fill(fee);
+      await frame.getByRole("button",{name:"Add",exact:true}).click();
+      await frame.getByRole("cell",{name,exact:true}).waitFor();
+    }
+    await frame.getByText("Total Fee: 0.3",{exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Edit Asha",exact:true}).click();
+    await frame.getByLabel("Fee",{exact:true}).fill("-1");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("Enter valid field values",{exact:true}).waitFor();
+    await frame.getByText("Total Fee: 0.3",{exact:true}).waitFor();
+    await frame.getByLabel("Fee",{exact:true}).fill("0.15");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("Total Fee: 0.35",{exact:true}).waitFor();
+    await frame.getByLabel("Search",{exact:true}).fill("ASHA");
+    await frame.getByRole("cell",{name:"Ben",exact:true}).waitFor({state:"detached"});
+    await frame.getByText("Total Fee: 0.35",{exact:true}).waitFor();
+    await frame.getByLabel("Search",{exact:true}).fill("");
+    await frame.getByRole("button",{name:"Remove Ben",exact:true}).click();
+    await frame.getByText("Total Fee: 0.15",{exact:true}).waitFor();
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Keep the old app open: the rejected build itself must remove it.
     assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

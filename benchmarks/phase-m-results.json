@@ -1,0 +1,135 @@
+{
+  "fixture_sha256": "bb9dde7dd8e1fcc2b4b873122b25e9a23ea183d4a2cfe19c79c19546ec0ff9bc",
+  "scope": "prospective authored typed generic record requests with actual VM events; not unrestricted English accuracy or persistence",
+  "baseline_commit": "aaf7fe73db52a320776fb2addf7867fefd6a5241",
+  "baseline_summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_records",
+      "id": "M12",
+      "result": "correct"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "MN01",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "MN02",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "MN03",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "MN04",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "MN05",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "MN06",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "MN07",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'register with exactly two fields Name, Email and Notes.'. Did you mean: email-format, email-verification, error-handling, feedback-states? Choose an exact module name.",
+      "domain": "negative",
+      "id": "MN08",
+      "result": "safe_rejection"
+    }
+  ]
+}

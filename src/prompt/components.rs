@@ -41,6 +41,7 @@ pub enum Component {
     },
     Records(super::records::Kind),
     TextRecords(super::text_records::Kind),
+    GenericRecords(super::generic_records::Spec),
     Attendance {
         names: Vec<String>,
     },
@@ -138,6 +139,7 @@ pub fn starts(tokens: &[Token]) -> bool {
         | "shopping-list"
         | "goal-counter"
         | "sidebar-menu"
+        | "generic-records"
         | "inventory-records"
         | "expense-records"
         | "expense-records-descending"
@@ -174,6 +176,9 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
         return Ok(None);
     }
     Ok(Some(match key(ts, 0).as_str() {
+        "generic-records" if ts.len() == 2 && ts[1].quoted => {
+            Component::GenericRecords(super::generic_records::Spec::decode(&ts[1].text, line)?)
+        }
         "dropdown" | "drop-down" => {
             let rest = strip(&ts[1..]);
             let marker = rest
@@ -601,6 +606,7 @@ impl Component {
             Self::Shopping => "shopping-list".into(),
             Self::Records(kind) => kind.canonical().into(),
             Self::TextRecords(kind) => kind.canonical().into(),
+            Self::GenericRecords(spec) => format!("generic-records {}", quoted(&spec.canonical())),
             Self::Attendance { names } => format!("attendance-list {}", list(names)),
             Self::OrderCalc => "order-calculator".into(),
             Self::ReorderCheck => "reorder-check".into(),
@@ -727,6 +733,11 @@ pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
                 state.insert(format!("order{i}qty"), json!(""));
                 state.insert(format!("order{i}price"), json!(""));
             }
+            Component::GenericRecords(spec) => {
+                for (key, value) in super::generic_records::initial(i, spec) {
+                    state.insert(key, value);
+                }
+            }
             Component::TextRecords(kind) => {
                 for (key, value) in super::text_records::initial(i, *kind) {
                     state.insert(key, value);
@@ -798,6 +809,14 @@ pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
 "#,
         );
     }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::GenericRecords(_))) {
+        result.push_str(super::generic_records::HELPERS);
+        for (i, _, c) in components(plan) {
+            if let Component::GenericRecords(spec) = c {
+                result.push_str(&super::generic_records::view_helper(i, spec)?);
+            }
+        }
+    }
     if components(plan).any(|(_, _, c)| matches!(c, Component::TextRecords(_))) {
         result.push_str(super::text_records::HELPERS);
     }
@@ -851,7 +870,10 @@ pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
     if components(plan).any(|(_, _, c)| {
         matches!(
             c,
-            Component::Records(_) | Component::OrderCalc | Component::DiscountCheck
+            Component::Records(_)
+                | Component::GenericRecords(_)
+                | Component::OrderCalc
+                | Component::DiscountCheck
         )
     }) {
         result.push_str(super::records::HELPERS);
@@ -904,6 +926,7 @@ pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Di
             Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.formula{index}first}},{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.formula{index}second}},{{\"kind\":\"status\",\"text\":{function}(state.formula{index}first,state.formula{index}second)}}]}}",q(&format!("formula-{index}-first"))?,q(first)?,q(&event_action(index,"formula-first"))?,q(&format!("formula-{index}-second"))?,q(second)?,q(&event_action(index,"formula-second"))?))
         }
         Component::OrderCalc=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"input\",\"key\":{},\"label\":\"Quantity\",\"action\":{},\"value\":state.order{index}qty}},{{\"kind\":\"input\",\"key\":{},\"label\":\"Unit price\",\"action\":{},\"value\":state.order{index}price}},{{\"kind\":\"status\",\"text\":ORDER_TOTAL(state.order{index}qty,state.order{index}price)}}]}}",q(&format!("order-{index}-qty"))?,q(&event_action(index,"order-qty"))?,q(&format!("order-{index}-price"))?,q(&event_action(index,"order-price"))?)),
+        Component::GenericRecords(_)=>Ok(super::generic_records::expression(index)),
         Component::TextRecords(kind)=>super::text_records::expression(index,*kind),
         Component::Records(kind)=>super::records::expression(index,*kind),
         Component::Sidebar{labels}=>{
@@ -963,6 +986,7 @@ pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
                 cases.push(case(&event_action(i,"order-qty"),&format!("Set state.order{i}qty to event.value"))?);
                 cases.push(case(&event_action(i,"order-price"),&format!("Set state.order{i}price to event.value"))?);
             }
+            Component::GenericRecords(spec)=>{for (action,body) in super::generic_records::actions(i,spec)?{cases.push(case(&action,&body)?);}}
             Component::TextRecords(kind)=>{for (action,body) in super::text_records::actions(i,*kind)?{cases.push(case(&action,&body)?);}}
             Component::Records(kind)=>{for (action,body) in super::records::actions(i,*kind)?{cases.push(case(&action,&body)?);}}
             Component::Sidebar{..}=>cases.push(case(&event_action(i,"sidebar"),&format!("Set state.sidebar{i}selected to event.value"))?),
@@ -1158,6 +1182,9 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                 super::text_records::verify(i, *kind, state, view, line)?
             }
             Component::Records(kind) => super::records::verify(i, *kind, state, view, line)?,
+            Component::GenericRecords(spec) => {
+                super::generic_records::verify(i, spec, state, view, line)?
+            }
             Component::Sidebar { labels } => {
                 let buttons = view["children"][0]["children"]
                     .as_array()
@@ -1399,6 +1426,108 @@ pub fn verify_behavior(
                     compare(&app, &expected, line)?;
                 }
                 "Order total uses exact integer quantity and cent-priced input"
+            }
+            Component::GenericRecords(spec) => {
+                use super::generic_records::{default, draft, field, key, Kind};
+                let sample = |n: usize, f: &super::generic_records::Field| match &f.kind {
+                    Kind::Text => format!("Sample {n}"),
+                    Kind::Email => format!("sample{n}@example.org"),
+                    Kind::Whole => n.to_string(),
+                    Kind::Money => format!("0.{n}"),
+                    Kind::Choices(opts) => opts[n % opts.len()].clone(),
+                };
+                let samples = (1..=2)
+                    .map(|n| spec.fields.iter().map(|f| sample(n, f)).collect::<Vec<_>>())
+                    .collect::<Vec<_>>();
+                for (n, values) in samples.iter().enumerate() {
+                    for (j, value) in values.iter().enumerate() {
+                        app.dispatch(&key(i, &draft(j)), json!(value))?;
+                        expected[field(i, &draft(j))] = json!(value);
+                        compare(&app, &expected, line)?;
+                    }
+                    app.dispatch(&key(i, "add"), Value::Null)?;
+                    expected[field(i, "rows")]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(json!({"id":n+1,"values":values}));
+                    expected[field(i, "next")] = json!(n + 2);
+                    expected[field(i, "message")] = json!("Added");
+                    for (j, f) in spec.fields.iter().enumerate() {
+                        expected[field(i, &draft(j))] = json!(default(f));
+                    }
+                    compare(&app, &expected, line)?;
+                }
+                app.dispatch(&key(i, "edit-1"), Value::Null)?;
+                expected[field(i, "editing")] = json!(1);
+                expected[field(i, "message")] = json!("Editing");
+                for (j, value) in samples[0].iter().enumerate() {
+                    expected[field(i, &draft(j))] = json!(value);
+                }
+                compare(&app, &expected, line)?;
+                if let Some(j) = spec
+                    .fields
+                    .iter()
+                    .position(|f| !matches!(f.kind, Kind::Choices(_)))
+                {
+                    app.dispatch(&key(i, &draft(j)), json!(""))?;
+                    expected[field(i, &draft(j))] = json!("");
+                    compare(&app, &expected, line)?;
+                    app.dispatch(&key(i, "add"), Value::Null)?;
+                    expected[field(i, "message")] = json!("Enter valid field values");
+                    compare(&app, &expected, line)?;
+                } else {
+                    if app
+                        .dispatch(&key(i, &draft(0)), json!("invalid-choice-zz"))
+                        .is_ok()
+                    {
+                        return Err(bad(line, "Undeclared choice accepted"));
+                    }
+                    compare(&app, &expected, line)?;
+                }
+                let revised = spec.fields.iter().map(|f| sample(3, f)).collect::<Vec<_>>();
+                for (j, value) in revised.iter().enumerate() {
+                    app.dispatch(&key(i, &draft(j)), json!(value))?;
+                    expected[field(i, &draft(j))] = json!(value);
+                    compare(&app, &expected, line)?;
+                }
+                app.dispatch(&key(i, "add"), Value::Null)?;
+                expected[field(i, "rows")][0]["values"] = json!(revised);
+                expected[field(i, "editing")] = json!(0);
+                expected[field(i, "message")] = json!("Saved");
+                for (j, f) in spec.fields.iter().enumerate() {
+                    expected[field(i, &draft(j))] = json!(default(f));
+                }
+                compare(&app, &expected, line)?;
+                app.dispatch(&key(i, "edit-2"), Value::Null)?;
+                expected[field(i, "editing")] = json!(2);
+                expected[field(i, "message")] = json!("Editing");
+                for (j, value) in samples[1].iter().enumerate() {
+                    expected[field(i, &draft(j))] = json!(value);
+                }
+                compare(&app, &expected, line)?;
+                app.dispatch(&key(i, "cancel"), Value::Null)?;
+                expected[field(i, "editing")] = json!(0);
+                expected[field(i, "message")] = json!("Cancelled");
+                for (j, f) in spec.fields.iter().enumerate() {
+                    expected[field(i, &draft(j))] = json!(default(f));
+                }
+                compare(&app, &expected, line)?;
+                if let Some(j) = spec.search {
+                    for query in [
+                        revised[j].to_uppercase(),
+                        "__no_matching_record__".into(),
+                        "".into(),
+                    ] {
+                        app.dispatch(&key(i, "query"), json!(query))?;
+                        expected[field(i, "query")] = json!(query);
+                        compare(&app, &expected, line)?;
+                    }
+                }
+                app.dispatch(&key(i, "remove-1"), Value::Null)?;
+                expected[field(i, "rows")].as_array_mut().unwrap().remove(0);
+                expected[field(i, "message")] = json!("Removed");
+                compare(&app, &expected, line)?;
+                "Generic records validate committed field types, edit/cancel by stable ID, filter and remove with exact state and totals"
             }
             Component::TextRecords(kind) => {
                 let (_, _, _, support) = kind.schema();
