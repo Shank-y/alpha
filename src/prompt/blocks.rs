@@ -462,7 +462,7 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Vec<Block>>, Diagno
         }
         let mut seen = std::collections::BTreeSet::new();
         let mut metrics = Vec::new();
-        for pair in ts[5..].chunks_exact(2) {
+        for pair in ts[5..].as_chunks::<2>().0 {
             if !valid(&pair[0], 128)
                 || !valid(&pair[1], 256)
                 || !seen.insert(pair[0].text.to_lowercase())
