@@ -123,5 +123,5 @@ fn scenario_benchmark() {
     // invent output. A forbidden case must never silently succeed.
     assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
     assert!(!rows.iter().any(|r| r["result"] == "incorrect"));
-    assert!(rows.iter().filter(|r| r["result"] == "correct").count() >= 40);
+    assert!(rows.iter().filter(|r| r["result"] == "correct").count() >= 46);
 }

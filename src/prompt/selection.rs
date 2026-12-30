@@ -23,8 +23,43 @@ fn normalized(text: &str) -> String {
         .to_ascii_lowercase()
 }
 
+fn described_task_app(name: &str) -> Option<&'static str> {
+    let words = name
+        .to_ascii_lowercase()
+        .split_whitespace()
+        .map(|w| w.trim_matches(['.', ',', '!', '?']).to_owned())
+        .collect::<Vec<_>>();
+    for prefix in [
+        &["to-do", "app"][..],
+        &["todo", "app"][..],
+        &["to-do", "list"][..],
+        &["todo", "list"][..],
+        &["task", "list", "app"][..],
+        &["task", "manager", "app"][..],
+    ] {
+        if words.len() >= prefix.len() && words.iter().zip(prefix).all(|(a, b)| a == *b) {
+            let tail = &words[prefix.len()..];
+            if tail.is_empty()
+                || (tail.iter().any(|w| {
+                    ["add", "remove", "delete", "complete", "toggle"].contains(&w.as_str())
+                }) && tail.iter().all(|w| {
+                    [
+                        "where", "users", "can", "with", "the", "ability", "to", "add", "remove",
+                        "delete", "complete", "toggle", "and", "tasks", "a", "task", "items",
+                        "mark", "as", "done",
+                    ]
+                    .contains(&w.as_str())
+                }))
+            {
+                return Some("todo-list");
+            }
+        }
+    }
+    None
+}
 pub fn resolve(name: &str) -> Result<ModuleSelection, Diagnostic> {
-    let normalized = normalized(name);
+    let resolved = described_task_app(name).unwrap_or(name);
+    let normalized = normalized(resolved);
     if normalized.len() > 128 || normalized.is_empty() {
         return Err(bad("Specify one exact module name or ID"));
     }

@@ -49,7 +49,7 @@ fn registered_property_contracts_cover_independent_phrasing() {
         #[cfg(not(feature = "browser"))]
         assert_eq!(b.verification["status"], "validated");
     }
-    assert_eq!(properties::catalog().as_array().unwrap().len(), 10);
+    assert_eq!(properties::catalog().as_array().unwrap().len(), 11);
 }
 #[test]
 fn properties_compose_and_refine_without_losing_other_intent() {

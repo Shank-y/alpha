@@ -158,7 +158,10 @@ fn valid_phrase(phrase: &str) -> bool {
             quoted: false,
         })
         .collect::<Vec<_>>();
-    properties::prefix(&tokens).is_none() && intent::parse_color(&tokens, 1).is_err()
+    properties::prefix(&tokens).is_none()
+        && intent::parse_color(&tokens, 1).is_err()
+        && !super::blocks::starts(&tokens)
+        && !super::interactive::starts(&tokens)
 }
 fn read_definition(c: &Clause) -> Result<(String, String), Diagnostic> {
     let ts = &c.tokens;

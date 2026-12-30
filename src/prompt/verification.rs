@@ -101,6 +101,91 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                     &actual["children"],
                 )?;
             }
+            Element::Block(block) => {
+                use super::blocks::Block;
+                match block {
+                    Block::Calculation(calc) => {
+                        check(
+                            wanted.line,
+                            format!("Element {id}: calculation output"),
+                            json!("text"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Element {id}: calculation result"),
+                            json!(calc.result(wanted.line)?.to_string()),
+                            &actual["text"],
+                        )?;
+                    }
+                    Block::Card(title) => {
+                        check(
+                            wanted.line,
+                            format!("Element {id}: card"),
+                            json!("section"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Element {id}: card title"),
+                            json!(title),
+                            &actual["children"][0]["text"],
+                        )?;
+                    }
+                    Block::Table { columns, rows } => {
+                        check(
+                            wanted.line,
+                            format!("Element {id}: table"),
+                            json!("table"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Table {id}: header count"),
+                            json!(columns.len()),
+                            &json!(actual["children"][0]["children"][0]["children"]
+                                .as_array()
+                                .map_or(0, Vec::len)),
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Table {id}: row count"),
+                            json!(rows.len()),
+                            &json!(actual["children"][1]["children"]
+                                .as_array()
+                                .map_or(0, Vec::len)),
+                        )?;
+                        for (i, col) in columns.iter().enumerate() {
+                            check(
+                                wanted.line,
+                                format!("Table {id}: header {}", i + 1),
+                                json!(col),
+                                &actual["children"][0]["children"][0]["children"][i]["children"][0]
+                                    ["text"],
+                            )?;
+                        }
+                        for (r, row) in rows.iter().enumerate() {
+                            check(
+                                wanted.line,
+                                format!("Table {id}: row {} column count", r + 1),
+                                json!(row.len()),
+                                &json!(actual["children"][1]["children"][r]["children"]
+                                    .as_array()
+                                    .map_or(0, Vec::len)),
+                            )?;
+                            for (c, cell) in row.iter().enumerate() {
+                                check(
+                                    wanted.line,
+                                    format!("Table {id}: row {} cell {}", r + 1, c + 1),
+                                    json!(cell),
+                                    &actual["children"][1]["children"][r]["children"][c]
+                                        ["children"][0]["text"],
+                                )?;
+                            }
+                        }
+                    }
+                }
+            }
             Element::Interactive(widget) => {
                 use super::interactive::Widget;
                 let requirements = match widget {
@@ -119,6 +204,36 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                             json!(format!("Submitted {}: ", links.resolved(index).name)),
                         ),
                     ],
+                    Widget::Checkbox { name, initial } => {
+                        check(
+                            wanted.line,
+                            format!("Element {id}: checkbox section"),
+                            json!("section"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Element {id}: checkbox label"),
+                            json!(name),
+                            &actual["children"][0]["label"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Element {id}: checkbox value"),
+                            json!(initial),
+                            &actual["children"][0]["value"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Element {id}: completion indicator"),
+                            json!(format!(
+                                "{name}: {}",
+                                if *initial { "Complete" } else { "Incomplete" }
+                            )),
+                            &actual["children"][1]["text"],
+                        )?;
+                        vec![]
+                    }
                     Widget::TextInput { name } => vec![
                         ("kind", json!("input")),
                         ("key", json!(super::interactive::control_key(index))),
@@ -173,6 +288,20 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
             json!(expected),
             &style[spec.css],
         )?;
+        if spec.key == "columns" {
+            check(
+                plan.style_line,
+                "Grid display".into(),
+                json!("grid"),
+                &style["display"],
+            )?;
+            check(
+                plan.style_line,
+                "Compact grid columns".into(),
+                json!("repeat(1,minmax(0,1fr))"),
+                &view["style"]["compact"]["grid-template-columns"],
+            )?;
+        }
         if spec.key == "padding" {
             check(
                 plan.style_line,
@@ -276,6 +405,21 @@ pub fn verify_behavior(
                             .unwrap_or("")
                     ))
                 }
+                Widget::Checkbox { name, .. } => {
+                    let value = expected[interactive::field_key(index)]
+                        .as_bool()
+                        .ok_or_else(|| Diagnostic::new(line, "Invalid checkbox state"))?;
+                    if view["children"][0]["value"] != value
+                        || view["children"][1]["text"]
+                            != format!("{name}: {}", if value { "Complete" } else { "Incomplete" })
+                    {
+                        return Err(Diagnostic::new(
+                            line,
+                            "Behavior verification failed: checkbox or indicator not synchronized",
+                        ));
+                    }
+                    None
+                }
                 Widget::TextInput { .. } => {
                     if view["value"] != expected[interactive::field_key(index)]
                         || view["error"] != expected[interactive::error_key(index)]
@@ -302,7 +446,10 @@ pub fn verify_behavior(
         let Element::Interactive(widget) = &row.element else {
             continue;
         };
-        if !matches!(widget, Widget::TextInput { .. } | Widget::Button { .. }) {
+        if !matches!(
+            widget,
+            Widget::TextInput { .. } | Widget::Button { .. } | Widget::Checkbox { .. }
+        ) {
             continue;
         }
         let mut app = App::new(program.clone())?;
@@ -310,6 +457,14 @@ pub fn verify_behavior(
         check(&app, &expected, row.line)?;
         let control = interactive::control_key(index);
         let description = match widget {
+            Widget::Checkbox { name, initial } => {
+                for value in [!*initial, *initial] {
+                    app.dispatch(&control, json!(value))?;
+                    expected[interactive::field_key(index)] = json!(value);
+                    check(&app, &expected, row.line)?;
+                }
+                format!("Checkbox {name} toggles and restores its completion indicator")
+            }
             Widget::TextInput { name } => {
                 let sample = json!("<sample> Ω");
                 app.dispatch(&control, sample.clone())?;

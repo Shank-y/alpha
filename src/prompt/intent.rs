@@ -16,6 +16,7 @@ pub enum Element {
     Paragraph(String),
     Spacer(u32),
     Interactive(super::interactive::Widget),
+    Block(super::blocks::Block),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,10 +135,19 @@ fn article(mut ts: &[Token]) -> &[Token] {
 fn content_prefix(tokens: &[Token]) -> Option<Vec<Token>> {
     let ts = natural_prefix(skip_prefix(tokens));
     let first = ts.first().filter(|t| !t.quoted)?.key();
+    let rest = article(&ts[1..]);
+    // A create/build request with explicit table/card data describes a
+    // custom page component, not a guessed module title.
+    if ["create", "build"].contains(&first.as_str()) {
+        return (rest.len() > 1
+            && rest
+                .first()
+                .is_some_and(|t| ["table", "card", "cards"].contains(&key(t).as_str())))
+        .then(|| rest.to_vec());
+    }
     if !["make", "write", "put", "place", "insert", "include"].contains(&first.as_str()) {
         return None;
     }
-    let rest = article(&ts[1..]);
     let recognized = rest.first().is_some_and(|t| {
         [
             "heading",
@@ -149,7 +159,8 @@ fn content_prefix(tokens: &[Token]) -> Option<Vec<Token>> {
             "gap",
         ]
         .contains(&key(t).as_str())
-    }) || super::interactive::starts(rest);
+    }) || super::interactive::starts(rest)
+        || super::blocks::starts(rest);
     recognized.then(|| rest.to_vec())
 }
 fn desire_target(tokens: &[Token]) -> Option<Vec<Token>> {
@@ -182,6 +193,7 @@ fn command_start(ts: &[Token]) -> bool {
     if content_prefix(ts).is_some()
         || desire_target(ts).is_some()
         || super::interactive::starts(ts)
+        || super::blocks::starts(ts)
         || property_phrase(ts).is_some()
     {
         return true;
@@ -303,6 +315,18 @@ fn split_inline(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
         for i in (start + 1)..tokens.len() {
             let connector = key(&tokens[i]);
             let tail = &tokens[i + 1..];
+            if connector == "with"
+                && key(&tokens[i - 1]) == "grid"
+                && (tail
+                    .first()
+                    .is_some_and(|t| ["column", "columns"].contains(&key(t).as_str()))
+                    || tail
+                        .get(1)
+                        .is_some_and(|t| ["column", "columns"].contains(&key(t).as_str())))
+            {
+                continue;
+            }
+
             // Explicit "then" is always structural even if the following
             // instruction is unsupported. Never swallow it as heading text.
             // "than" alone can remain literal; it is a typo only in command context.
@@ -377,6 +401,10 @@ pub(super) fn text_value(ts: &[Token]) -> &[Token] {
 /// Normalize only recognized property expressions, preserving literal tokens and
 /// rejecting unknown instructions rather than silently treating them as text.
 fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
+    if let Some(grid) = super::blocks::grid_phrase(tokens) {
+        return Some(grid);
+    }
+
     let mut ts = natural_prefix(skip_prefix(tokens));
     // Accept natural introductory phrasing without consuming arbitrary prose.
     for prefix in [
@@ -594,6 +622,13 @@ fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
 fn normalize_clauses(clauses: Vec<Clause>) -> Vec<Clause> {
     let mut out: Vec<Clause> = Vec::new();
     for mut clause in clauses {
+        if let Some((grid, cards)) = super::blocks::card_grid(&clause.tokens) {
+            out.push(Clause {
+                line: clause.line,
+                tokens: grid,
+            });
+            clause.tokens = cards;
+        }
         // A property label ending a line can consume a value on the next
         // physical line, not an independent command or a semicolon clause.
         if let Some(prev) = out.last_mut() {
@@ -1033,6 +1068,30 @@ pub(super) fn plan_with_glossary(
             });
             continue;
         }
+        if let Some((counter, button)) = super::interactive::contextual_counter(ts, line)? {
+            if let super::interactive::Widget::Counter { name, .. } = &counter {
+                if !elements.iter().any(|e|matches!(&e.element,Element::Interactive(super::interactive::Widget::Counter{name:old,..}) if old.eq_ignore_ascii_case(name))){
+                    elements.push(LocatedElement{line,element:Element::Interactive(counter)});
+                }
+            }
+            elements.push(LocatedElement {
+                line,
+                element: Element::Interactive(button),
+            });
+            continue;
+        }
+        if let Some(blocks) = super::blocks::parse(ts, line)? {
+            for block in blocks {
+                elements.push(LocatedElement {
+                    line,
+                    element: Element::Block(block),
+                });
+            }
+            if elements.len() > MAX_CLAUSES {
+                return Err(err(line, "Too many page elements"));
+            }
+            continue;
+        }
         if let Some(widget) = super::interactive::parse(ts, line)? {
             elements.push(LocatedElement {
                 line,
@@ -1185,6 +1244,12 @@ pub(super) fn plan_with_glossary(
     }
     if matches!(target, Target::Module(_)) && !elements.is_empty() {
         return Err(err(elements[0].line,"This module cannot yet be combined with custom page elements; choose a standalone module or page"));
+    }
+    if style.properties.contains_key("grid columns") && style.properties.contains_key("layout") {
+        return Err(err(
+            style_line,
+            "Choose a grid or a flex layout direction, not both",
+        ));
     }
     if style
         .properties

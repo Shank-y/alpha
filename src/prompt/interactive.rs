@@ -19,6 +19,7 @@ pub enum Action {
 pub enum Widget {
     Counter { name: String, initial: i64 },
     TextInput { name: String },
+    Checkbox { name: String, initial: bool },
     DisplayInput { target: Option<String> },
     DisplaySubmitted { target: Option<String> },
     Button { label: String, action: Action },
@@ -97,7 +98,7 @@ fn target(ts: &[Token], kind: &str, line: usize) -> Result<Option<String>, Diagn
 pub fn starts(ts: &[Token]) -> bool {
     let ts = strip_article(ts);
     match key(ts, 0).as_str() {
-        "counter" | "button" | "input" => true,
+        "counter" | "button" | "input" | "checkbox" => true,
         "text" => key(ts, 1) == "input",
         "display" | "show" => {
             let rest = strip_article(&ts[1..]);
@@ -134,6 +135,83 @@ fn number(ts: &[Token], line: usize, min: i64, max: i64) -> Result<i64, Diagnost
     }
     Ok(n)
 }
+pub fn contextual_counter(
+    ts: &[Token],
+    line: usize,
+) -> Result<Option<(Widget, Widget)>, Diagnostic> {
+    if key(ts, 0) != "when" {
+        return Ok(None);
+    }
+    let Some(press) = ts
+        .iter()
+        .position(|t| !t.quoted && ["press", "click", "tap"].contains(&t.key().as_str()))
+    else {
+        return Ok(None);
+    };
+    let subject = ts[1..press]
+        .iter()
+        .map(Token::key)
+        .collect::<Vec<_>>()
+        .join(" ");
+    if !["i", "you", "user", "the user"].contains(&subject.as_str()) {
+        return Ok(None);
+    }
+    let after = strip_article(&ts[press + 1..]);
+    if key(after, 0) != "button" {
+        return Ok(None);
+    }
+    let Some(action) = (2..after.len()).find(|i| {
+        ["increase", "increment", "decrease", "decrement"].contains(&key(after, *i).as_str())
+    }) else {
+        return Ok(None);
+    };
+    let mut button_tokens = after[1..action].to_vec();
+    if let Some(last) = button_tokens.last_mut() {
+        if !last.quoted {
+            last.text = last.text.trim_end_matches(',').to_owned();
+        }
+    }
+    let button = label(&button_tokens, line, None)?;
+    let rest = strip_article(&after[action + 1..]);
+    if key(rest, 0) != "count" || key(rest, 1) != "of" {
+        return Ok(None);
+    }
+    let target_tokens = &rest[2..];
+    let (name, delta) = if let Some(by) = target_tokens
+        .iter()
+        .position(|t| !t.quoted && t.key() == "by")
+    {
+        (
+            label(&target_tokens[..by], line, None)?,
+            number(&target_tokens[by + 1..], line, 1, 1000)?,
+        )
+    } else {
+        (label(target_tokens, line, None)?, 1)
+    };
+    let mut chars = name.chars();
+    let name = chars
+        .next()
+        .map(|c| c.to_uppercase().collect::<String>() + chars.as_str())
+        .unwrap_or(name);
+    let delta = if ["decrease", "decrement"].contains(&key(after, action).as_str()) {
+        -delta
+    } else {
+        delta
+    };
+    Ok(Some((
+        Widget::Counter {
+            name: name.clone(),
+            initial: 0,
+        },
+        Widget::Button {
+            label: button,
+            action: Action::CounterDelta {
+                target: Some(name),
+                delta,
+            },
+        },
+    )))
+}
 pub fn parse(ts: &[Token], line: usize) -> Result<Option<Widget>, Diagnostic> {
     let ts = strip_article(ts);
     if !starts(ts) {
@@ -160,6 +238,42 @@ pub fn parse(ts: &[Token], line: usize) -> Result<Option<Widget>, Diagnostic> {
                 (label(rest, line, Some("Counter"))?, 0)
             };
             Widget::Counter { name, initial }
+        }
+        "checkbox" => {
+            let mut rest = strip_article(&ts[1..]);
+            let mut initial = false;
+            if rest
+                .last()
+                .is_some_and(|t| !t.quoted && ["checked", "unchecked"].contains(&t.key().as_str()))
+            {
+                initial = rest.last().unwrap().key() == "checked";
+                rest = &rest[..rest.len() - 1];
+            }
+            if let Some(i) = rest
+                .iter()
+                .position(|t| !t.quoted && ["that", "which"].contains(&t.key().as_str()))
+            {
+                let suffix = rest[i + 1..]
+                    .iter()
+                    .map(Token::key)
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                if ![
+                    "toggles a completion indicator",
+                    "toggles completion",
+                    "toggles an indicator",
+                    "shows completion",
+                ]
+                .contains(&suffix.as_str())
+                {
+                    return Err(bad(line,"Checkboxes support a local completion indicator; describe another behavior explicitly"));
+                }
+                rest = &rest[..i];
+            }
+            Widget::Checkbox {
+                name: label(rest, line, Some("Done"))?,
+                initial,
+            }
         }
         "input" | "text" => {
             let n = if first == "text" { 2 } else { 1 };
@@ -346,6 +460,11 @@ impl Widget {
                 format!("counter {} starting at {initial}", quote(name))
             }
             Self::TextInput { name } => format!("text input {}", quote(name)),
+            Self::Checkbox { name, initial } => format!(
+                "checkbox {} {}",
+                quote(name),
+                if *initial { "checked" } else { "unchecked" }
+            ),
             Self::DisplayInput { target: name } => format!("display input{}", target(name)),
             Self::DisplaySubmitted { target: name } => {
                 format!("display submitted input{}", target(name))
@@ -440,6 +559,7 @@ pub fn link(plan: &Plan) -> Result<Links, Diagnostic> {
             let field = match widget {
                 Widget::Counter { name, initial } => Some((name, json!(initial))),
                 Widget::TextInput { name } => Some((name, json!(""))),
+                Widget::Checkbox { name, initial } => Some((name, json!(initial))),
                 _ => None,
             };
             if let Some((name, initial)) = field {
@@ -476,10 +596,13 @@ pub fn link(plan: &Plan) -> Result<Links, Diagnostic> {
             .fields
             .iter()
             .filter(|f| {
-                f.initial.is_i64() == numeric
-                    && target
-                        .as_ref()
-                        .is_none_or(|name| name.to_lowercase() == f.name.to_lowercase())
+                (if numeric {
+                    f.initial.is_i64()
+                } else {
+                    f.initial.is_string()
+                }) && target
+                    .as_ref()
+                    .is_none_or(|name| name.to_lowercase() == f.name.to_lowercase())
             })
             .collect::<Vec<_>>();
         if candidates.len() != 1 {
@@ -563,6 +686,7 @@ pub fn expression(widget: &Widget, index: usize, links: &Links) -> Result<String
             let prefix=emit::quote(&format!("Submitted {}: ",field.name))?;
             Ok(format!("{{\"kind\":\"status\",\"text\":{prefix} plus text(state.{})}}",submitted_key(field.index)))
         },
+        Widget::Checkbox{name,..}=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"checkbox\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.{}}},{{\"kind\":\"status\",\"text\":{} plus CHECK_STATUS(state.{})}}]}}",emit::quote(&control_key(index))?,emit::quote(name)?,emit::quote(&action_key(index))?,field_key(index),emit::quote(&format!("{name}: "))?,field_key(index))),
         Widget::TextInput { name } => Ok(format!(
             "{{\"kind\":\"input\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.{},\"error\":state.{}}}",
             emit::quote(&control_key(index))?,
@@ -583,6 +707,7 @@ pub fn update_source(plan: &Plan, links: &Links) -> Result<String, Diagnostic> {
             continue;
         };
         let assignment = match widget {
+            Widget::Checkbox { .. } => format!("Set state.{} to event.value", field_key(i)),
             Widget::TextInput { .. } => format!(
                 "Set state.{} to event.value\n            Set state.{} to \"\"",
                 field_key(i),

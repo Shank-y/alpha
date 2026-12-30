@@ -96,6 +96,14 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
             Element::Spacer(px) => {
                 json!({"kind":"section","children":[],"style":{"height":px,"min_height":px,"margin":0,"padding":0,"gap":0}})
             }
+            Element::Block(super::blocks::Block::Calculation(calc)) => {
+                nodes.push(format!(
+                    "{{\"kind\":\"text\",\"text\":text({})}}",
+                    calc.expression()
+                ));
+                continue;
+            }
+            Element::Block(block) => block.node(row.line)?,
             Element::Interactive(widget) => {
                 nodes.push(super::interactive::expression(widget, index, &links)?);
                 continue;
@@ -125,6 +133,10 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
         let spec = super::properties::by_name(name)
             .ok_or_else(|| Diagnostic::new(plan.style_line, "Unknown typed property"))?;
         style[spec.key] = value.clone();
+        if spec.key == "columns" {
+            style["display"] = json!("grid");
+            style["compact"]["columns"] = json!(1);
+        }
         // A requested padding is an explicit requirement on phones as well.
         if spec.key == "padding" {
             style["compact"]["padding"] = value.clone();
@@ -137,7 +149,17 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
     );
     let init = literal(&links.initial())?;
     let update = super::interactive::update_source(plan, &links)?;
-    Ok(format!("Program {}\n\nFunction APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n    Return {view}\n",quote(&title)?))
+    let helper = if plan.elements.iter().any(|e| {
+        matches!(
+            &e.element,
+            Element::Interactive(super::interactive::Widget::Checkbox { .. })
+        )
+    }) {
+        "Function CHECK_STATUS with value as Boolean returns Text\n    If value\n        Return \"Complete\"\n    Return \"Incomplete\"\n\n"
+    } else {
+        ""
+    };
+    Ok(format!("Program {}\n\n{helper}Function APP_INIT returns Map\n    Return {init}\n\nFunction APP_UPDATE with state as Map,event as Map returns Map\n{update}\nFunction APP_VIEW with state as Map returns Map\n    Return {view}\n",quote(&title)?))
 }
 /// A single checked program with the evidence actually obtained. Only a
 /// custom page has requirement-by-requirement verification; module behavior
