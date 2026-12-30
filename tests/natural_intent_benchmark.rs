@@ -1111,3 +1111,18 @@ fn prospective_t_concise_dashboard() {
         }
     }
 }
+
+#[test]
+fn prospective_u_titled_dashboard() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-u-titled-dashboard.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_U_JSON={}", json!({"cases":rows}));
+    assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
+}
