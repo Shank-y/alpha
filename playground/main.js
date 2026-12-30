@@ -160,9 +160,9 @@ $("download-app").addEventListener("click",()=>{if(exported)download("alpha-app.
 function renderExport(data, source){
   closePreview();exported=data.html;
   const frame=document.createElement("iframe");frame.title="Alpha interactive app preview";
-  frame.setAttribute("sandbox","allow-scripts allow-forms");frame.referrerPolicy="no-referrer";frame.srcdoc=data.html;
+  frame.setAttribute("sandbox",data.local_downloads?"allow-scripts allow-forms allow-downloads":"allow-scripts allow-forms");frame.referrerPolicy="no-referrer";frame.srcdoc=data.html;
   $("preview-shell").replaceChildren(frame);$("clear-preview").disabled=false;$("download-app").disabled=false;
-  $("preview-state").textContent="Isolated preview. No storage or API grants; close or download the generated app.";
+  $("preview-state").textContent=data.local_downloads?"Isolated preview. Explicit local CSV download only; no storage or API grants.":"Isolated preview. No storage or API grants; close or download the generated app.";
   if(data.generated_source){
     $("output").textContent=data.generated_source;status("Prompt compiled; app preview ready");
     if(data.verification){

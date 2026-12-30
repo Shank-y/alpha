@@ -1,0 +1,383 @@
+{
+  "fixture_sha256": "b52f9762bc4b01c5bf214df00dd50619d1e5f3d18d19aaa861204335c36b62d4",
+  "scope": "prospective authored paraphrases of supported schemas, checked live VM events; not independent unrestricted English accuracy",
+  "baseline_commit": "992d802fb4192c4a65311cbc7e6d7c542d1b3d39",
+  "baseline_summary": {
+    "rejected": 20,
+    "safe_rejection": 9,
+    "unsafe_acceptance": 1
+  },
+  "baseline": {
+    "cases": [
+      {
+        "detail": "Unknown or ambiguous module 'simple inventory register where I enter item name and quantity. I can add, update or delete items and see the total quantity.'. Did you mean: crud, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "paraphrase_K01",
+        "id": "L01",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: records, edit records, remove records, show total quantity.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K01",
+        "id": "L02",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: let me edit, add and remove rows. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K01",
+        "id": "L03",
+        "result": "rejected"
+      },
+      {
+        "detail": "Use whole-number operands separated by and or commas",
+        "domain": "paraphrase_K01",
+        "id": "L04",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: controls, plus total quantity.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K01",
+        "id": "L05",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'expense log with Amount and Category. Let me edit, add and delete expenses and see their total.'. Did you mean: monitoring, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "paraphrase_K02",
+        "id": "L06",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: Category and Amount for the fields.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K02",
+        "id": "L07",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: expense.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K02",
+        "id": "L08",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: modify and delete entries. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K02",
+        "id": "L09",
+        "result": "rejected"
+      },
+      {
+        "detail": "Use whole-number operands separated by and or commas",
+        "domain": "paraphrase_K02",
+        "id": "L10",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'local contacts register with Name and Email. Let me add, update and delete customers, plus search by name.'. Did you mean: crud, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "paraphrase_K03",
+        "id": "L11",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'customer list. Name and email are the fields. I can add, edit, delete customers and search their names.'. Did you mean: record-detail, error-handling, feedback-states, landing-page? Choose an exact module name.",
+        "domain": "paraphrase_K03",
+        "id": "L12",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: search by name. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K03",
+        "id": "L13",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit and delete records. Let me find customers by name.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K03",
+        "id": "L14",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'customer directory where I enter name and email, add customers, change customers, remove customers and search by name.'. Did you mean: error-handling, feedback-states, landing-page, monitoring? Choose an exact module name.",
+        "domain": "paraphrase_K03",
+        "id": "L15",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: change or remove tickets.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K04",
+        "id": "L16",
+        "result": "rejected"
+      },
+      {
+        "detail": "Specify one exact module name or ID",
+        "domain": "paraphrase_K04",
+        "id": "L17",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: edit, remove tickets.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K04",
+        "id": "L18",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: tickets.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "paraphrase_K04",
+        "id": "L19",
+        "result": "rejected"
+      },
+      {
+        "detail": "Specify one exact module name or ID",
+        "domain": "paraphrase_K04",
+        "id": "L20",
+        "result": "rejected"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: send records without telling me.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "negative",
+        "id": "LN01",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: customers and upload them to a server.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "negative",
+        "id": "LN02",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Use whole-number operands separated by and or commas",
+        "domain": "negative",
+        "id": "LN03",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'expense tracker with amount, amount and category. Edit expenses.'. Did you mean: expense-tracker, error-handling, feedback-states, habit-tracker? Choose an exact module name.",
+        "domain": "negative",
+        "id": "LN04",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unexpected successful compilation",
+        "domain": "negative",
+        "id": "LN05",
+        "result": "unsafe_acceptance"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'support ticket list'. Did you mean: support-tickets, grocery-list, record-detail? Choose an exact module name.",
+        "domain": "negative",
+        "id": "LN06",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: sort by mystery field.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "negative",
+        "id": "LN07",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: delete all existing data when the page loads.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "negative",
+        "id": "LN08",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: send a signup email for each new customer.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "negative",
+        "id": "LN09",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unknown or ambiguous module 'support ticket app'. Did you mean: support-tickets, app-shell, booking, flashcards? Choose an exact module name.",
+        "domain": "negative",
+        "id": "LN10",
+        "result": "safe_rejection"
+      }
+    ]
+  },
+  "candidate_summary": {
+    "correct": 20,
+    "safe_rejection": 10
+  },
+  "candidate": {
+    "cases": [
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K01",
+        "id": "L01",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K01",
+        "id": "L02",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K01",
+        "id": "L03",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K01",
+        "id": "L04",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K01",
+        "id": "L05",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K02",
+        "id": "L06",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K02",
+        "id": "L07",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K02",
+        "id": "L08",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K02",
+        "id": "L09",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K02",
+        "id": "L10",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K03",
+        "id": "L11",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K03",
+        "id": "L12",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K03",
+        "id": "L13",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K03",
+        "id": "L14",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K03",
+        "id": "L15",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K04",
+        "id": "L16",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K04",
+        "id": "L17",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K04",
+        "id": "L18",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K04",
+        "id": "L19",
+        "result": "correct"
+      },
+      {
+        "detail": "All specified checks passed",
+        "domain": "paraphrase_K04",
+        "id": "L20",
+        "result": "correct"
+      },
+      {
+        "detail": "Record request has unsupported or incomplete fields, operations, or status choices",
+        "domain": "negative",
+        "id": "LN01",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Record request has unsupported or incomplete fields, operations, or status choices",
+        "domain": "negative",
+        "id": "LN02",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Record request has unsupported or incomplete fields, operations, or status choices",
+        "domain": "negative",
+        "id": "LN03",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Record request has unsupported or incomplete fields, operations, or status choices",
+        "domain": "negative",
+        "id": "LN04",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Record request has unsupported or incomplete fields, operations, or status choices",
+        "domain": "negative",
+        "id": "LN05",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Record request has unsupported or incomplete fields, operations, or status choices",
+        "domain": "negative",
+        "id": "LN06",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: sort by mystery field.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "negative",
+        "id": "LN07",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: delete all existing data when the page loads.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "negative",
+        "id": "LN08",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Unsupported or ambiguous instruction: send a signup email for each new customer.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+        "domain": "negative",
+        "id": "LN09",
+        "result": "safe_rejection"
+      },
+      {
+        "detail": "Record request has unsupported or incomplete fields, operations, or status choices",
+        "domain": "negative",
+        "id": "LN10",
+        "result": "safe_rejection"
+      }
+    ]
+  },
+  "additional_generated_field_verb_order_cases": 48
+}

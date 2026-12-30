@@ -281,6 +281,7 @@ pub mod verification;
 pub mod blocks;
 pub mod math;
 mod prose;
+mod record_intent;
 mod records;
 mod text_records;
 

@@ -7,6 +7,8 @@ use serde_json::{json, Value};
 pub enum Kind {
     Inventory,
     Expense,
+    ExpenseDescending,
+    ExpenseExport,
 }
 impl Kind {
     pub fn schema(self) -> (&'static str, &'static str, &'static str, &'static str, bool) {
@@ -18,7 +20,7 @@ impl Kind {
                 "Total quantity: ",
                 false,
             ),
-            Self::Expense => (
+            Self::Expense | Self::ExpenseDescending | Self::ExpenseExport => (
                 "Expense tracker",
                 "Category",
                 "Amount",
@@ -31,6 +33,8 @@ impl Kind {
         match self {
             Self::Inventory => "inventory-records",
             Self::Expense => "expense-records",
+            Self::ExpenseDescending => "expense-records-descending",
+            Self::ExpenseExport => "expense-records-export",
         }
     }
 }
@@ -43,7 +47,7 @@ pub fn key(i: usize, s: &str) -> String {
 fn q(s: &str) -> Result<String, Diagnostic> {
     emit::quote(s)
 }
-pub fn initial(i: usize) -> Vec<(String, Value)> {
+pub fn initial(i: usize, kind: Kind) -> Vec<(String, Value)> {
     [
         ("rows", json!([])),
         ("label", json!("")),
@@ -51,6 +55,16 @@ pub fn initial(i: usize) -> Vec<(String, Value)> {
         ("next", json!(1)),
         ("total", json!(0)),
         ("message", json!("Enter a record")),
+        ("editing", json!(0)),
+        ("query", json!("")),
+        (
+            "sort",
+            json!(if kind == Kind::ExpenseDescending {
+                "Amount descending"
+            } else {
+                "Insertion"
+            }),
+        ),
     ]
     .into_iter()
     .map(|(s, v)| (field(i, s), v))
@@ -67,11 +81,48 @@ pub const HELPERS: &str = r#"Function RECORD_AMOUNT with value as Integer, money
             Set rendered to slice(rendered,0,length(rendered) minus 1)
     Return rendered
 
-Function RECORD_ROWS with rows as List,prefix as Text,action as Text,money as Boolean returns List
-    Let result is []
+Function RECORD_SAVE_LABEL with editing as Integer returns Text
+    If editing is 0
+        Return "Add"
+    Return "Save"
+
+Function RECORD_SORT_KEY with item as Map,mode as Text returns Any
+    If mode is "Name A–Z"
+        Return lowercase(item.label)
+    If mode is "Amount descending"
+        Return 0 minus item.amount
+    Return item.amount
+
+Function RECORD_ORDER with rows as List,mode as Text returns List
+    If mode is "Insertion"
+        Return rows
+    Let keys is []
     For each item in rows
-        Let row is {"kind":"table_row","children":[{"kind":"table_cell","children":[{"kind":"text","text":item.label}]},{"kind":"table_cell","children":[{"kind":"text","text":RECORD_AMOUNT(item.amount,money)}]},{"kind":"table_cell","children":[{"kind":"button","key":prefix plus text(item.id),"label":"Remove " plus item.label,"action":action,"payload":item.id}]}]}
-        Set result to append(result,row)
+        Let order_key is RECORD_SORT_KEY(item,mode)
+        If not contains(keys,order_key)
+            Set keys to append(keys,order_key)
+    Let result is []
+    For each order_key in sort(keys)
+        For each item in rows
+            If RECORD_SORT_KEY(item,mode) is order_key
+                Set result to append(result,item)
+    Return result
+
+Function RECORD_ROWS with rows as List,prefix as Text,action as Text,edit_prefix as Text,edit_action as Text,money as Boolean,query as Text,mode as Text returns List
+    Let result is []
+    For each item in RECORD_ORDER(rows,mode)
+        If contains(lowercase(item.label),lowercase(query))
+            Let row is {"kind":"table_row","children":[{"kind":"table_cell","children":[{"kind":"text","text":item.label}]},{"kind":"table_cell","children":[{"kind":"text","text":RECORD_AMOUNT(item.amount,money)}]},{"kind":"table_cell","children":[{"kind":"button","key":prefix plus text(item.id),"label":"Remove " plus item.label,"action":action,"payload":item.id},{"kind":"button","key":edit_prefix plus text(item.id),"label":"Edit " plus item.label,"action":edit_action,"payload":item.id}]}]}
+            Set result to append(result,row)
+    Return result
+
+Function RECORD_CSV with rows as List returns Text
+    Let result is "Category,Amount\r\n"
+    For each item in rows
+        Let category is item.label
+        If contains(["=","+","-","@","＝","＋","－","＠"],slice(category,0,1))
+            Set category to "'" plus category
+        Set result to result plus "\"" plus replace(category,"\"","\"\"") plus "\"," plus RECORD_AMOUNT(item.amount,true) plus "\r\n"
     Return result
 
 "#;
@@ -87,7 +138,33 @@ pub fn expression(i: usize, kind: Kind) -> Result<String, Diagnostic> {
             field(i, s)
         ))
     };
-    Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":{}}},{},{},{{\"kind\":\"button\",\"key\":{},\"label\":\"Add\",\"action\":{}}},{{\"kind\":\"table\",\"children\":[{},{{\"kind\":\"table_body\",\"children\":RECORD_ROWS(state.{},{},{},{money})}}]}},{{\"kind\":\"status\",\"text\":{} plus RECORD_AMOUNT(state.{},{money})}},{{\"kind\":\"status\",\"text\":state.{}}}]}}",q(title)?,field_node("label",label)?,field_node("num",num)?,q(&key(i,"add"))?,q(&key(i,"add"))?,emit::literal(&header)?,field(i,"rows"),q(&format!("records-{i}-remove-"))?,q(&key(i,"remove"))?,q(total)?,field(i,"total"),field(i,"message")))
+    let options = json!([
+        "Insertion",
+        "Name A–Z",
+        "Amount ascending",
+        "Amount descending"
+    ]
+    .iter()
+    .map(|s| json!({"label":s,"value":s}))
+    .collect::<Vec<_>>());
+    let mut children=vec![
+        format!("{{\"kind\":\"heading\",\"text\":{}}}",q(title)?),
+        field_node("label",label)?,field_node("num",num)?,
+        format!("{{\"kind\":\"button\",\"key\":{},\"label\":RECORD_SAVE_LABEL(state.{}),\"action\":{}}}",q(&key(i,"add"))?,field(i,"editing"),q(&key(i,"add"))?),
+        format!("{{\"kind\":\"table\",\"children\":[{},{{\"kind\":\"table_body\",\"children\":RECORD_ROWS(state.{},{},{},{},{},{money},state.{},state.{})}}]}}",emit::literal(&header)?,field(i,"rows"),q(&format!("records-{i}-remove-"))?,q(&key(i,"remove"))?,q(&format!("records-{i}-edit-"))?,q(&key(i,"edit"))?,field(i,"query"),field(i,"sort")),
+        format!("{{\"kind\":\"status\",\"text\":{} plus RECORD_AMOUNT(state.{},{money})}}",q(total)?,field(i,"total")),
+        format!("{{\"kind\":\"status\",\"text\":state.{}}}",field(i,"message")),
+        field_node("query","Search")?,
+        format!("{{\"kind\":\"select\",\"key\":{},\"label\":\"Sort\",\"action\":{},\"value\":state.{},\"options\":{}}}",q(&key(i,"sort"))?,q(&key(i,"sort"))?,field(i,"sort"),emit::literal(&options)?),
+        format!("{{\"kind\":\"button\",\"key\":{},\"label\":\"Cancel\",\"action\":{},\"disabled\":state.{} is 0}}",q(&key(i,"cancel"))?,q(&key(i,"cancel"))?,field(i,"editing"))
+    ];
+    if kind == Kind::ExpenseExport {
+        children.push(format!("{{\"kind\":\"local-download\",\"key\":{},\"label\":\"Export CSV\",\"filename\":\"expenses.csv\",\"content\":RECORD_CSV(state.{})}}",q(&key(i,"export"))?,field(i,"rows")));
+    }
+    Ok(format!(
+        "{{\"kind\":\"section\",\"children\":[{}]}}",
+        children.join(",")
+    ))
 }
 pub fn actions(i: usize, kind: Kind) -> Result<Vec<(String, String)>, Diagnostic> {
     let (_, _, _, _, money) = kind.schema();
@@ -107,11 +184,19 @@ pub fn actions(i: usize, kind: Kind) -> Result<Vec<(String, String)>, Diagnostic
     } else {
         format!("integer(trim(state.{num}))")
     };
+    let editing = field(i, "editing");
+    let query = field(i, "query");
+    let sort = field(i, "sort");
+    let clear=format!("Set state.{editing} to 0\n            Set state.{label} to \"\"\n            Set state.{num} to \"\"");
     Ok(vec![
         (key(i,"label"),format!("Set state.{label} to event.value")),
         (key(i,"num"),format!("Set state.{num} to event.value")),
-        (key(i,"add"),format!("If length(trim(state.{label})) is 0 or length(trim(state.{label})) is above 120\n                Set state.{message} to \"Enter a record name\"\n            Else\n                If length(regex_find({pattern},trim(state.{num}))) is 0\n                    Set state.{message} to \"Enter a nonnegative amount in range\"\n                Else\n                    If length(state.{rows}) is at least 100\n                        Set state.{message} to \"Record limit reached\"\n                    Else\n                        Let value is {numeric}\n                        Set state.{rows} to append(state.{rows},{{\"id\":state.{next},\"label\":trim(state.{label}),\"amount\":value}})\n                        Set state.{total} to state.{total} plus value\n                        Set state.{next} to state.{next} plus 1\n                        Set state.{label} to \"\"\n                        Set state.{num} to \"\"\n                        Set state.{message} to \"Added\"")),
-        (key(i,"remove"),format!("Let remaining is []\n            Let remaining_total is 0\n            For each item in state.{rows}\n                If item.id is not event.value\n                    Set remaining to append(remaining,item)\n                    Set remaining_total to remaining_total plus item.amount\n            Set state.{rows} to remaining\n            Set state.{total} to remaining_total\n            Set state.{message} to \"Removed\"")),
+        (key(i,"query"),format!("Set state.{query} to event.value")),
+        (key(i,"sort"),format!("Set state.{sort} to event.value")),
+        (key(i,"edit"),format!("For each item in state.{rows}\n                If item.id is event.value\n                    Set state.{editing} to item.id\n                    Set state.{label} to item.label\n                    Set state.{num} to RECORD_AMOUNT(item.amount,{money})\n                    Set state.{message} to \"Editing\"")),
+        (key(i,"cancel"),format!("{clear}\n            Set state.{message} to \"Cancelled\"")),
+        (key(i,"add"),format!("If length(trim(state.{label})) is 0 or length(trim(state.{label})) is above 120\n                Set state.{message} to \"Enter a record name\"\n            Else\n                If length(regex_find({pattern},trim(state.{num}))) is 0\n                    Set state.{message} to \"Enter a nonnegative amount in range\"\n                Else\n                    If state.{editing} is 0 and length(state.{rows}) is at least 100\n                        Set state.{message} to \"Record limit reached\"\n                    Else\n                        Let value is {numeric}\n                        If state.{editing} is 0\n                            Set state.{rows} to append(state.{rows},{{\"id\":state.{next},\"label\":trim(state.{label}),\"amount\":value}})\n                            Set state.{total} to state.{total} plus value\n                            Set state.{next} to state.{next} plus 1\n                            Set state.{message} to \"Added\"\n                        Else\n                            Let updated is []\n                            Let updated_total is 0\n                            For each item in state.{rows}\n                                If item.id is state.{editing}\n                                    Set item.label to trim(state.{label})\n                                    Set item.amount to value\n                                Set updated to append(updated,item)\n                                Set updated_total to updated_total plus item.amount\n                            Set state.{rows} to updated\n                            Set state.{total} to updated_total\n                            Set state.{message} to \"Saved\"\n                        Set state.{editing} to 0\n                        Set state.{label} to \"\"\n                        Set state.{num} to \"\"")),
+        (key(i,"remove"),format!("Let remaining is []\n            Let remaining_total is 0\n            For each item in state.{rows}\n                If item.id is not event.value\n                    Set remaining to append(remaining,item)\n                    Set remaining_total to remaining_total plus item.amount\n            Set state.{rows} to remaining\n            Set state.{total} to remaining_total\n            If state.{editing} is event.value\n                Set state.{editing} to 0\n                Set state.{label} to \"\"\n                Set state.{num} to \"\"\n            Set state.{message} to \"Removed\"")),
     ])
 }
 fn amount(v: i64, money: bool) -> String {
@@ -142,6 +227,29 @@ pub fn verify(
         )
     };
     let rows = state[field(i, "rows")].as_array().ok_or_else(fail)?;
+    let query = state[field(i, "query")]
+        .as_str()
+        .ok_or_else(fail)?
+        .to_lowercase();
+    let mut visible = rows
+        .iter()
+        .filter(|r| {
+            r["label"]
+                .as_str()
+                .is_some_and(|s| s.to_lowercase().contains(&query))
+        })
+        .collect::<Vec<_>>();
+    match state[field(i, "sort")].as_str().ok_or_else(fail)? {
+        "Insertion" => {}
+        "Name A–Z" => {
+            visible.sort_by_cached_key(|r| r["label"].as_str().unwrap_or("").to_lowercase())
+        }
+        "Amount ascending" => visible.sort_by_key(|r| r["amount"].as_i64().unwrap_or(0)),
+        "Amount descending" => {
+            visible.sort_by_key(|r| std::cmp::Reverse(r["amount"].as_i64().unwrap_or(0)))
+        }
+        _ => return Err(fail()),
+    }
     let drawn = view["children"][4]["children"][1]["children"]
         .as_array()
         .ok_or_else(fail)?;
@@ -159,19 +267,53 @@ pub fn verify(
         || view["children"][1]["value"] != state[field(i, "label")]
         || view["children"][2]["label"] != num
         || view["children"][2]["value"] != state[field(i, "num")]
-        || view["children"][3]["label"] != "Add"
+        || view["children"][3]["label"]
+            != if state[field(i, "editing")] == json!(0) {
+                "Add"
+            } else {
+                "Save"
+            }
         || view["children"][4]["kind"] != "table"
         || view["children"][5]["text"] != format!("{total}{}", amount(sum, money))
         || view["children"][6]["text"] != state[field(i, "message")]
-        || rows.len() != drawn.len()
+        || view["children"][7]["value"] != state[field(i, "query")]
+        || view["children"][8]["value"] != state[field(i, "sort")]
+        || view["children"][9]["disabled"] != json!(state[field(i, "editing")] == json!(0))
+        || visible.len() != drawn.len()
     {
         return Err(fail());
     }
-    for (r, d) in rows.iter().zip(drawn) {
+    if kind == Kind::ExpenseExport {
+        let mut csv = String::from("Category,Amount\r\n");
+        for row in rows {
+            let label = row["label"].as_str().ok_or_else(fail)?;
+            let protected = if label.starts_with(['=', '+', '-', '@', '＝', '＋', '－', '＠']) {
+                format!("'{label}")
+            } else {
+                label.to_owned()
+            };
+            csv.push_str(&format!(
+                "\"{}\",{}\r\n",
+                protected.replace('"', "\"\""),
+                amount(row["amount"].as_i64().ok_or_else(fail)?, true)
+            ));
+        }
+        let export = &view["children"][10];
+        if export["kind"] != "button"
+            || export["local_download"] != true
+            || export["filename"] != "expenses.csv"
+            || export["label"] != "Export CSV"
+            || export["content"] != csv
+        {
+            return Err(fail());
+        }
+    }
+    for (r, d) in visible.into_iter().zip(drawn) {
         if d["children"][0]["children"][0]["text"] != r["label"]
             || d["children"][1]["children"][0]["text"]
                 != amount(r["amount"].as_i64().ok_or_else(fail)?, money)
             || d["children"][2]["children"][0]["key"] != format!("records-{i}-remove-{}", r["id"])
+            || d["children"][2]["children"][1]["key"] != format!("records-{i}-edit-{}", r["id"])
         {
             return Err(fail());
         }
@@ -200,4 +342,44 @@ pub fn order_total(qty: &str, price: &str) -> String {
             s.parse::<i64>().unwrap() * if s.len() == 1 { 10 } else { 1 }
         });
     format!("Total: {}", amount(q.parse::<i64>().unwrap() * cents, true))
+}
+
+fn whole_value(s: &str, max: usize) -> Option<i64> {
+    let s = s.trim();
+    (s.len() <= max && !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| s.parse().ok())
+        .flatten()
+}
+fn cents_value(s: &str, max: usize) -> Option<i64> {
+    let mut parts = s.trim().split('.');
+    let whole = whole_value(parts.next()?, max)?;
+    let frac = parts
+        .next()
+        .map(|v| whole_value(v, 2).map(|n| if v.len() == 1 { n * 10 } else { n }))
+        .unwrap_or(Some(0))?;
+    if parts.next().is_some() {
+        return None;
+    }
+    Some(whole * 100 + frac)
+}
+pub fn reorder_status(qty: &str, threshold: &str) -> String {
+    match whole_value(qty, 6).zip(whole_value(threshold, 6)) {
+        Some((q, t)) if q < t => "Reorder",
+        Some(_) => "Stock sufficient",
+        None => "Enter valid quantity and threshold",
+    }
+    .into()
+}
+pub fn discount_total(price: &str, rate: &str) -> String {
+    let Some((price, basis)) = cents_value(price, 6).zip(cents_value(rate, 3)) else {
+        return "Enter a valid price and discount percent".into();
+    };
+    if basis > 10000 {
+        return "Discount must be 0–100 percent".into();
+    }
+    let numerator = price * (10000 - basis);
+    if numerator % 10000 != 0 {
+        return "Result requires rounding; specify precision".into();
+    }
+    format!("Final price: {}", amount(numerator / 10000, true))
 }

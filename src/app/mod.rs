@@ -183,6 +183,8 @@ impl Tree {
             "heading" => &["kind", "text", "level"],
             "text" => &["kind", "text"],
             "status" => &["kind", "text", "status"],
+            // A user-click-only local CSV export, never a host or network operation.
+            "local-download" => &["kind", "key", "label", "filename", "content"],
             "button" => &[
                 "kind",
                 "key",
@@ -240,6 +242,28 @@ impl Tree {
                 };
                 return Ok(
                     json!({"kind":kind,"text":text(attr(m,"text")?)?,"status":status,"level":level}),
+                );
+            }
+            "local-download" => {
+                let key = text(attr(m, "key")?)?;
+                let filename = text(attr(m, "filename")?)?;
+                let content = text(attr(m, "content")?)?;
+                if !id(key)
+                    || !self.keys.insert(key.into())
+                    || filename.len() > 64
+                    || !filename.ends_with(".csv")
+                    || filename.len() <= 4
+                    || !filename[..filename.len() - 4]
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+                    || content.len() > 65_536
+                    || content.contains('\0')
+                    || in_form
+                {
+                    return Err(bad("invalid local CSV export"));
+                }
+                return Ok(
+                    json!({"kind":"button","local_download":true,"key":key,"label":label(m)?,"filename":filename,"content":content,"disabled":inherited_disabled}),
                 );
             }
             "image" | "audio" | "video" => {

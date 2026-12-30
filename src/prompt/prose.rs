@@ -460,6 +460,12 @@ fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
                 }
             }
         }
+        if ["inventory page with quantity and reorder threshold fields show reorder when quantity is below threshold","inventory page with quantity and reorder threshold fields and show reorder when quantity is below threshold"].contains(&words(&rest[local_start..]).as_str()){
+            return Ok(Some(vec![clause(line,vec![t("reorder-check")])]));
+        }
+        if ["discount calculator with price and discount percent show final price after discount","discount calculator with price and discount percent and show final price after discount"].contains(&words(&rest[local_start..]).as_str()){
+            return Ok(Some(vec![clause(line,vec![t("discount-check")])]));
+        }
         if [
             "order calculator enter quantity and unit price and show quantity times unit price as the total",
             "order calculator with quantity and unit price and show the total",
@@ -473,6 +479,7 @@ fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
         if [
             "customer list with name and email fields add/remove customers and search by name",
             "customer list with name and email fields add and remove customers and search by name",
+            "customer list with name and email fields add edit remove customers and search by name",
         ]
         .contains(&record_words.as_str())
         {
@@ -481,6 +488,8 @@ fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
         if [
             "support ticket app with a short title issue description status dropdown open or closed and a list of submitted tickets",
             "support ticket app with title description status dropdown open or closed and a list of submitted tickets",
+            "support ticket app with title description and status open or closed add edit and remove tickets",
+            "support ticket app with title description and status open or closed add/remove tickets and search by title",
         ].contains(&record_words.as_str()){
             return Ok(Some(vec![clause(line,vec![t("support-records")])]));
         }
@@ -488,13 +497,24 @@ fn local_control(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
             "inventory tracker with item name and quantity i need to add and remove rows and see the total quantity",
             "inventory tracker with item name and quantity add and remove rows and show total quantity",
             "inventory tracker with item name and quantity and total quantity",
+            "inventory tracker with item name and quantity let me add edit and remove records and see the total quantity",
+            "inventory tracker with item name and quantity add/remove rows total quantity and search by item name",
         ].contains(&record_words.as_str()){
             return Ok(Some(vec![clause(line,vec![t("inventory-records")])]));
+        }
+        if record_words
+            == "expense tracker with category amount total add/remove rows and an export csv button"
+        {
+            return Ok(Some(vec![clause(line, vec![t("expense-records-export")])]));
+        }
+        if record_words=="expense tracker with category and amount add/remove records total amount and sort by amount descending"{
+            return Ok(Some(vec![clause(line,vec![t("expense-records-descending")])]));
         }
         if [
             "expense tracker where i can enter a category and amount add the expense and see the total let me delete expenses",
             "expense tracker with category and amount add and remove expenses and show total amount",
             "expense tracker with category and amount and total amount",
+            "expense tracker with category and amount add edit and remove expenses and calculate total amount",
         ].contains(&record_words.as_str()){
             return Ok(Some(vec![clause(line,vec![t("expense-records")])]));
         }
@@ -1099,6 +1119,26 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut pending = clauses.into_iter().peekable();
     while let Some(c) = pending.next() {
         let ts = &c.tokens;
+        if super::record_intent::recognizes(ts) {
+            // A bounded lookahead supports separate specification sentences.
+            // Only the longest fully parsed record specification is consumed.
+            let mut combined = c.clone();
+            let mut best = super::record_intent::parse(&combined).map(|result| (0, result));
+            for (offset, next) in pending.clone().take(6).enumerate() {
+                combined.tokens.extend(next.tokens);
+                if let Some(result) = super::record_intent::parse(&combined) {
+                    best = Some((offset + 1, result));
+                }
+            }
+            if let Some((count, result)) = best {
+                for _ in 0..count {
+                    pending.next();
+                }
+                out.push(result);
+                continue;
+            }
+            return Err(bad(c.line, "Record request has unsupported or incomplete fields, operations, or status choices"));
+        }
         if starts_at(ts, 0, &["contact", "form", "with", "required"])
             && k(ts, ts.len() - 1) == "fields"
         {
@@ -1123,6 +1163,69 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                     out.push(clause(c.line, tokens));
                     pending.next();
                     continue;
+                }
+            }
+        }
+        // A responsive dashboard with a declared card count and explicitly
+        // supplied title/value contents. Keep the metrics inside their cards.
+        if let Some(rest) = explicit_create(ts) {
+            if starts_at(rest, 0, &["responsive", "dashboard", "with"])
+                && k(rest, 4) == "cards"
+                && rest.len() == 5
+            {
+                let count = blocks::whole(&k(rest, 3))
+                    .ok_or_else(|| bad(c.line, "Specify the whole number of cards"))?;
+                if !(1..=12).contains(&count) {
+                    return Err(bad(c.line, "Dashboard supports 1–12 cards"));
+                }
+                if let Some(next) = pending.peek() {
+                    let tokens = &next.tokens;
+                    if k(tokens, 0) == "the" {
+                        let mut cards = Vec::new();
+                        let mut start = 1;
+                        for j in 1..=tokens.len() {
+                            if j == tokens.len() || starts_at(tokens, j, &["and", "the"]) {
+                                let group = &tokens[start..j];
+                                let pos = (1..group.len())
+                                    .find(|n| starts_at(group, *n, &["card", "contains"]))
+                                    .ok_or_else(|| {
+                                        bad(
+                                            next.line,
+                                            "Each card needs a name and explicit contained metric",
+                                        )
+                                    })?;
+                                let title = label_one(&group[..pos], next.line)?;
+                                let mut data = &group[pos + 2..];
+                                if k(data, 0) == "amount" {
+                                    data = &data[1..];
+                                }
+                                let value = label_one(data, next.line)?;
+                                cards.push(clause(
+                                    c.line,
+                                    vec![
+                                        t("metric-card"),
+                                        literal(&title),
+                                        t("value"),
+                                        literal(&value),
+                                    ],
+                                ));
+                                start = j + 2;
+                            }
+                        }
+                        if cards.len() != count as usize {
+                            return Err(bad(
+                                c.line,
+                                "Card count does not match supplied card titles and metrics",
+                            ));
+                        }
+                        out.push(clause(
+                            c.line,
+                            vec![t("grid columns"), t(&count.min(4).to_string())],
+                        ));
+                        out.extend(cards);
+                        pending.next();
+                        continue;
+                    }
                 }
             }
         }

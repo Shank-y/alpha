@@ -553,3 +553,120 @@ fn local_record_apps_reject_invalid_data_and_preserve_other_records() {
         &json!({"kind":"text","text":"Customer A"})
     ));
 }
+
+#[test]
+fn prospective_k_operations() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-k-local-operations.json")).unwrap();
+    let mut rows = Vec::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!("PROSPECTIVE_K_JSON={}", json!({"cases":rows}));
+    for (case, row) in cases.iter().zip(&rows) {
+        let expected = if case["expect_reject"] == true {
+            "safe_rejection"
+        } else {
+            "correct"
+        };
+        assert_eq!(row["result"], expected, "{}: {}", row["id"], row["detail"]);
+    }
+}
+
+#[test]
+fn prospective_l_paraphrases() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-l-record-sentences.json")).unwrap();
+    let mut rows = Vec::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!("PROSPECTIVE_L_JSON={}", json!({"cases":rows}));
+    for (case, row) in cases.iter().zip(&rows) {
+        let expected = if case["expect_reject"] == true {
+            "safe_rejection"
+        } else {
+            "correct"
+        };
+        assert_eq!(row["result"], expected, "{}: {}", row["id"], row["detail"]);
+    }
+}
+
+#[test]
+fn record_grammar_field_and_verb_order_matrix() {
+    let templates: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-k-local-operations.json")).unwrap();
+    let schemas = [
+        (
+            "K01",
+            "inventory register",
+            ["item name and quantity", "quantity and item name"],
+            "items",
+            "Show total quantity.",
+        ),
+        (
+            "K02",
+            "expense log",
+            ["category and amount", "amount and category"],
+            "expenses",
+            "Show total amount.",
+        ),
+        (
+            "K03",
+            "customer directory",
+            ["name and email", "email and name"],
+            "customers",
+            "Search by name.",
+        ),
+        (
+            "K04",
+            "support ticket list",
+            [
+                "title, description and status Open or Closed",
+                "status Open or Closed, description and title",
+            ],
+            "tickets",
+            "",
+        ),
+    ];
+    let orders = [
+        ["add", "update", "delete"],
+        ["add", "delete", "update"],
+        ["update", "add", "delete"],
+        ["update", "delete", "add"],
+        ["delete", "add", "update"],
+        ["delete", "update", "add"],
+    ];
+    let mut passed = 0;
+    for (id, name, field_orders, object, goal) in schemas {
+        let template = templates.iter().find(|c| c["id"] == id).unwrap();
+        for fields in field_orders {
+            for [a, b, c] in orders {
+                let mut task = template.clone();
+                task["prompt"]=json!(format!("Please create a local {name} with {fields}. Allow {a} {object}, {b} {object} and {c} {object}. {goal}"));
+                let (result, detail) = case(&task);
+                assert_eq!(result, "correct", "{}: {detail}", task["prompt"]);
+                passed += 1;
+            }
+        }
+    }
+    assert_eq!(passed, 48);
+}
+
+#[test]
+fn record_grammar_quoted_schema_labels_are_not_commands() {
+    assert!(prompt::emit::build(
+        r#"Create a local customer list with "Name" and "Email". Add and remove customers."#
+    )
+    .is_ok());
+    assert!(prompt::emit::build(
+        r#"Create a local inventory tracker with "item name and quantity". Add items."#
+    )
+    .is_err());
+    assert!(prompt::emit::build(
+        r#"Create a local inventory tracker with item name and quantity and "delete" rows."#
+    )
+    .is_err());
+}

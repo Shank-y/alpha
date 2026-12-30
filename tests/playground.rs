@@ -145,6 +145,7 @@ fn natural_prompt_real_source_and_hostless_export() {
     assert_eq!(built["result"]["generated_source"], code);
     assert_eq!(built["result"]["host_access"], false);
     assert_eq!(built["result"]["storage"], false);
+    assert_eq!(built["result"]["local_downloads"], false);
     assert!(built["result"]["html"]
         .as_str()
         .unwrap()
@@ -194,4 +195,31 @@ fn verified_page_refinement_and_clarification_protocol() {
         json!({"action":"app_refine","previous":source,"instruction":"run arbitrary JavaScript"}),
     );
     assert_eq!(rejected["ok"], false);
+}
+
+#[test]
+fn local_csv_download_capability_is_explicit() {
+    let mut p = Playground::default();
+    p.set_runtime(b"\0asm\x01\0\0\0".to_vec()).unwrap();
+    let source = "Create a local expense tracker with category, amount, total, add/remove rows and an Export CSV button.";
+    let built = call(
+        &p,
+        json!({"action":"app_export","format":"prompt","source":source}),
+    );
+    assert_eq!(built["ok"], true);
+    assert_eq!(built["result"]["local_downloads"], true);
+    assert_eq!(built["result"]["host_access"], false);
+    assert_eq!(built["result"]["storage"], false);
+    let ordinary = call(
+        &p,
+        json!({"action":"app_export","format":"prompt","source":"expense-records"}),
+    );
+    assert_eq!(ordinary["ok"], true);
+    assert_eq!(ordinary["result"]["local_downloads"], false);
+    let raw = call(
+        &p,
+        json!({"action":"app_export","format":"core","source":built["result"]["generated_source"]}),
+    );
+    assert_eq!(raw["ok"], true);
+    assert_eq!(raw["result"]["local_downloads"], false);
 }

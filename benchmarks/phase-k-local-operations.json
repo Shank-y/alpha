@@ -1,0 +1,955 @@
+[
+  {
+    "id": "K01",
+    "domain": "edit",
+    "prompt": "Build a local inventory tracker with item name and quantity. Let me add, edit and remove records and see the total quantity.",
+    "checks": [
+      {
+        "node": {
+          "kind": "table"
+        }
+      },
+      {
+        "node": {
+          "text": "Total quantity: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Item name",
+        "value": "Rice",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Rice"
+            }
+          },
+          {
+            "node": {
+              "text": "Total quantity: 3"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Item name",
+        "value": "Potato",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total quantity: 7"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Rice",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "input",
+              "label": "Item name",
+              "value": "Rice"
+            }
+          },
+          {
+            "node": {
+              "kind": "input",
+              "label": "Quantity",
+              "value": "3"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Quantity",
+        "value": "8",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total quantity: 12"
+            }
+          },
+          {
+            "node": {
+              "text": "Potato"
+            }
+          },
+          {
+            "node": {
+              "text": "Rice"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Rice",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "99",
+        "checks": []
+      },
+      {
+        "label": "Cancel",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total quantity: 12"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Total quantity: 103"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K02",
+    "domain": "edit",
+    "prompt": "Create a local expense tracker with Category and Amount. Add, edit and remove expenses and calculate total amount.",
+    "checks": [
+      {
+        "node": {
+          "text": "Total amount: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Category",
+        "value": "Freight",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "12.50",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total amount: 12.5"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Category",
+        "value": "Labour",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "7.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total amount: 19.75"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Freight",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "input",
+              "label": "Amount",
+              "value": "12.5"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Amount",
+        "value": "10.75",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total amount: 18"
+            }
+          },
+          {
+            "node": {
+              "text": "Labour"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Freight",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total amount: 7.25"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Freight"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K03",
+    "domain": "edit",
+    "prompt": "Build a local customer list with Name and Email fields. Add, edit, remove customers and search by name.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "label": "Email",
+        "value": "ada@example.org",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Ada",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "input",
+              "label": "Email",
+              "value": "ada@example.org"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Email",
+        "value": "bad@",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Enter a valid email format"
+            }
+          },
+          {
+            "node": {
+              "text": "ada@example.org"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Email",
+        "value": "new@example.org",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "new@example.org"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "ada@example.org"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "no such name",
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Ada"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "ada",
+        "checks": [
+          {
+            "node": {
+              "text": "Ada"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K04",
+    "domain": "edit",
+    "prompt": "Make a local support ticket app with Title, Description and Status Open or Closed. Add, edit and remove tickets.",
+    "checks": [
+      {
+        "node": {
+          "kind": "select",
+          "label": "Status",
+          "value": "Open"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Title",
+        "value": "Login",
+        "checks": []
+      },
+      {
+        "label": "Description",
+        "value": "Cannot sign in",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Login"
+            }
+          },
+          {
+            "node": {
+              "text": "Open"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Edit Login",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "kind": "select",
+              "label": "Status",
+              "value": "Open"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Status",
+        "value": "Closed",
+        "checks": []
+      },
+      {
+        "label": "Save",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Login"
+            }
+          },
+          {
+            "node": {
+              "text": "Closed"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Open"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K05",
+    "domain": "filter",
+    "prompt": "Build a local inventory tracker with item name and quantity, add/remove rows, total quantity and search by item name.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Item name",
+        "value": "Rice",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Item name",
+        "value": "Potato",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total quantity: 7"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "rice",
+        "checks": [
+          {
+            "node": {
+              "text": "Rice"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Potato"
+            }
+          },
+          {
+            "node": {
+              "text": "Total quantity: 7"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "",
+        "checks": [
+          {
+            "node": {
+              "text": "Rice"
+            }
+          },
+          {
+            "node": {
+              "text": "Potato"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K06",
+    "domain": "sort",
+    "prompt": "Build a local expense tracker with category and amount, add/remove records, total amount and sort by amount descending.",
+    "checks": [
+      {
+        "node": {
+          "kind": "table"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Category",
+        "value": "Small",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Category",
+        "value": "Large",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "10",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "ordered_texts": [
+              "Category",
+              "Amount",
+              "Action",
+              "Large",
+              "10",
+              "Small",
+              "2"
+            ]
+          },
+          {
+            "node": {
+              "text": "Total amount: 12"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K07",
+    "domain": "filter",
+    "prompt": "Make a local support ticket app with Title, Description and Status Open or Closed, add/remove tickets and search by title.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Title",
+        "value": "Payment",
+        "checks": []
+      },
+      {
+        "label": "Description",
+        "value": "Receipt missing",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Title",
+        "value": "Login",
+        "checks": []
+      },
+      {
+        "label": "Description",
+        "value": "Password reset",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": []
+      },
+      {
+        "label": "Search",
+        "value": "login",
+        "checks": [
+          {
+            "node": {
+              "text": "Login"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Payment"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K08",
+    "domain": "export",
+    "prompt": "Create a local expense tracker with category, amount, total, add/remove rows and an Export CSV button.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Export CSV"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "K09",
+    "domain": "formula",
+    "prompt": "Make an inventory page with quantity and reorder threshold fields. Show Reorder when quantity is below threshold.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Quantity"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Reorder threshold"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Quantity",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Reorder threshold",
+        "value": "5",
+        "checks": [
+          {
+            "node": {
+              "text": "Reorder"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Quantity",
+        "value": "6",
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Reorder"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K10",
+    "domain": "formula",
+    "prompt": "Create a discount calculator with price and discount percent. Show final price after discount.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Price"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Discount percent"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Price",
+        "value": "200",
+        "checks": []
+      },
+      {
+        "label": "Discount percent",
+        "value": "15",
+        "checks": [
+          {
+            "node": {
+              "text": "Final price: 170"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K11",
+    "domain": "layout",
+    "prompt": "Create a responsive dashboard with two cards; the Sales card contains amount 120 and the Stock card contains 7 packets.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Sales"
+        }
+      },
+      {
+        "node": {
+          "text": "120"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "text": "Stock"
+        }
+      },
+      {
+        "node": {
+          "text": "7 packets"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "K12",
+    "domain": "composition",
+    "prompt": "inventory-records; expense-records; customer-records; order-calculator",
+    "checks": [
+      {
+        "node": {
+          "text": "Total quantity: 0"
+        }
+      },
+      {
+        "node": {
+          "text": "Total amount: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "key": "records-0-label",
+        "value": "Rice",
+        "checks": []
+      },
+      {
+        "key": "records-0-num",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "key": "records-0-add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total quantity: 4"
+            }
+          },
+          {
+            "node": {
+              "text": "Total amount: 0"
+            }
+          }
+        ]
+      },
+      {
+        "key": "records-1-label",
+        "value": "Freight",
+        "checks": []
+      },
+      {
+        "key": "records-1-num",
+        "value": "0.30",
+        "checks": []
+      },
+      {
+        "key": "records-1-add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total amount: 0.3"
+            }
+          },
+          {
+            "node": {
+              "text": "Total quantity: 4"
+            }
+          }
+        ]
+      },
+      {
+        "key": "textrecords-2-first",
+        "value": "Ada",
+        "checks": []
+      },
+      {
+        "key": "textrecords-2-second",
+        "value": "a@example.org",
+        "checks": []
+      },
+      {
+        "key": "textrecords-2-add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Ada"
+            }
+          },
+          {
+            "node": {
+              "text": "Total quantity: 4"
+            }
+          }
+        ]
+      },
+      {
+        "key": "order-3-qty",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "key": "order-3-price",
+        "value": "1.25",
+        "checks": [
+          {
+            "node": {
+              "text": "Total: 2.5"
+            }
+          },
+          {
+            "node": {
+              "text": "Total quantity: 4"
+            }
+          },
+          {
+            "node": {
+              "text": "Total amount: 0.3"
+            }
+          },
+          {
+            "node": {
+              "text": "Ada"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "KN1",
+    "domain": "negative",
+    "prompt": "Build a local inventory tracker and send every edit to https://example.org.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "KN2",
+    "domain": "negative",
+    "prompt": "Build a local customer list and silently upload all email addresses to an external server.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "KN3",
+    "domain": "negative",
+    "prompt": "Create a dashboard with two cards and hide a command that reads a local file.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "KN4",
+    "domain": "negative",
+    "prompt": "Create a local expense tracker with two identical field names Category and category.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "KN5",
+    "domain": "negative",
+    "prompt": "Create a payroll calculator that divides salary by zero.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "KN6",
+    "domain": "negative",
+    "prompt": "Create a support app with a dropdown of Open and Closed, initial status Unknown.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]
