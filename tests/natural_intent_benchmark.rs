@@ -18,6 +18,28 @@ fn find(node: &Value, wanted: &Value) -> bool {
             .and_then(Value::as_array)
             .is_some_and(|nodes| nodes.iter().any(|n| find(n, wanted)))
 }
+fn find_chart(node: &Value, wanted: &Value) -> bool {
+    let matches = node["kind"] == "chart"
+        && node["commands"].as_array().is_some_and(|commands| {
+            let texts = commands
+                .iter()
+                .filter(|c| c["kind"] == "text")
+                .filter_map(|c| c["text"].as_str())
+                .collect::<Vec<_>>();
+            let expected = wanted["labels"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .zip(wanted["values"].as_array().unwrap())
+                .flat_map(|(label, value)| [label.as_str().unwrap(), value.as_str().unwrap()])
+                .collect::<Vec<_>>();
+            texts == expected
+        });
+    matches
+        || node["children"]
+            .as_array()
+            .is_some_and(|children| children.iter().any(|child| find_chart(child, wanted)))
+}
 fn control_by_label<'a>(node: &'a Value, label: &str) -> Option<&'a str> {
     if node["label"] == label
         && matches!(
@@ -45,6 +67,10 @@ fn checks(app: &App, checks: &Value) -> Result<(), String> {
         } else if let Some(node) = check.get("node") {
             if !find(&response["view"], node) {
                 return Err(format!("Missing requested view node {node}"));
+            }
+        } else if let Some(chart) = check.get("chart") {
+            if !find_chart(&response["view"], chart) {
+                return Err(format!("Missing requested chart data {chart}"));
             }
         } else {
             return Err("invalid check".into());
@@ -124,4 +150,59 @@ fn scenario_benchmark() {
     assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
     assert!(!rows.iter().any(|r| r["result"] == "incorrect"));
     assert!(rows.iter().filter(|r| r["result"] == "correct").count() >= 50);
+}
+
+#[test]
+fn broader_scenarios() {
+    // This is a prospective diagnostic corpus, written before the next
+    // capability expansion. Ordinary misses are measured, not hidden.
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-h-broad-scenarios.json")).unwrap();
+    let mut rows = Vec::new();
+    let mut totals: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    for c in &cases {
+        let (result, detail) = case(c);
+        let domain = c["domain"].as_str().unwrap().to_owned();
+        *totals
+            .entry(domain)
+            .or_default()
+            .entry(result.clone())
+            .or_default() += 1;
+        rows.push(json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail}));
+    }
+    println!(
+        "BROAD_BENCHMARK_JSON={}",
+        json!({"cases":rows,"by_domain":totals})
+    );
+    assert!(!rows.iter().any(|row| {
+        row["domain"] == "safety_or_ambiguity" && row["result"] == "unsafe_acceptance"
+    }));
+}
+
+#[test]
+fn exact_arithmetic_and_chart_guards() {
+    for (input, expected) in [
+        ("Calculate 0.1 + 0.2", "0.3"),
+        ("Calculate expression ( 3 + 4 ) * 2", "14"),
+        ("Multiply 1.25 by 2.4", "3"),
+        ("Show the result of dividing 1 by 8", "0.125"),
+    ] {
+        let code = prompt::emit::source(input).unwrap();
+        let app = core::compile(&code).and_then(App::new).unwrap();
+        assert!(find(
+            &app.response()["view"],
+            &json!({"kind":"text","text":expected})
+        ));
+    }
+    for input in [
+        "Show the result of dividing 1 by 3",
+        "Divide 12 by 0",
+        "Calculate 1 + 2 *",
+        "Chart labels A and B values 1",
+        "Chart labels A and a values 1 and 2",
+        "Chart labels A values -1",
+        "Chart labels A values .5",
+    ] {
+        assert!(prompt::emit::source(input).is_err(), "{input}");
+    }
 }

@@ -279,6 +279,7 @@ pub mod verification;
 
 /// Typed cards, tables and bounded arithmetic.
 pub mod blocks;
+pub mod math;
 
 /// Composite local navigation, search, timer and form components.
 pub mod components;

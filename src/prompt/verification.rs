@@ -120,6 +120,60 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                             &actual["text"],
                         )?;
                     }
+                    Block::DecimalCalculation(expr) => {
+                        check(
+                            wanted.line,
+                            format!("Element {id}: exact decimal output"),
+                            json!("text"),
+                            &actual["kind"],
+                        )?;
+                        check(
+                            wanted.line,
+                            format!("Element {id}: exact decimal result"),
+                            json!(expr.result(wanted.line)?),
+                            &actual["text"],
+                        )?;
+                    }
+                    Block::Chart { labels, values } => {
+                        check(
+                            wanted.line,
+                            format!("Chart {id}: kind"),
+                            json!("chart"),
+                            &actual["kind"],
+                        )?;
+                        let commands = actual["commands"]
+                            .as_array()
+                            .ok_or_else(|| Diagnostic::new(wanted.line, "Chart drawing absent"))?;
+                        check(
+                            wanted.line,
+                            format!("Chart {id}: drawing count"),
+                            json!(labels.len() * 3),
+                            &json!(commands.len()),
+                        )?;
+                        for (n, (label, value)) in labels.iter().zip(values).enumerate() {
+                            check(
+                                wanted.line,
+                                format!("Chart {id}: label {}", n + 1),
+                                json!(label),
+                                &commands[n * 3]["text"],
+                            )?;
+                            check(
+                                wanted.line,
+                                format!("Chart {id}: value {}", n + 1),
+                                json!(format!("{:.2}", *value as f64)),
+                                &commands[n * 3 + 2]["text"],
+                            )?;
+                            let maximum = values.iter().copied().max().unwrap_or(1).max(1) as f64;
+                            let expected = 300.0 * (*value as f64) / maximum;
+                            let width = commands[n * 3 + 1]["w"].as_f64().unwrap_or(-1.0);
+                            check(
+                                wanted.line,
+                                format!("Chart {id}: bar {}", n + 1),
+                                json!(true),
+                                &json!((expected - width).abs() < 0.000001),
+                            )?;
+                        }
+                    }
                     Block::Card(title) => {
                         check(
                             wanted.line,

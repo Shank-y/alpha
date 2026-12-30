@@ -18,6 +18,11 @@ pub enum Block {
         rows: Vec<Vec<String>>,
     },
     Calculation(Arithmetic),
+    DecimalCalculation(super::math::Expr),
+    Chart {
+        labels: Vec<String>,
+        values: Vec<i64>,
+    },
 }
 fn bad(line: usize, msg: impl Into<String>) -> Diagnostic {
     Diagnostic::new(line, msg)
@@ -106,6 +111,8 @@ pub fn starts(tokens: &[Token]) -> bool {
         "card",
         "cards",
         "table",
+        "chart",
+        "bar",
         "calculate",
         "calculation",
         "sum",
@@ -238,6 +245,74 @@ fn table(ts: &[Token], line: usize) -> Result<Block, Diagnostic> {
     }
     Ok(Block::Table { columns, rows })
 }
+/// Explicit label/value bars only. No fabricated data, inferred units,
+/// or external source access; numeric labels and values stay distinct.
+fn chart(tokens: &[Token], line: usize) -> Result<Option<Block>, Diagnostic> {
+    let mut ts = tokens;
+    if ["show", "display"].contains(&key(ts, 0).as_str()) {
+        ts = strip(&ts[1..]);
+    }
+    if key(ts, 0) == "bar" && key(ts, 1) == "chart" {
+        ts = &ts[1..];
+    }
+    if key(ts, 0) != "chart" || ts.len() == 1 {
+        return Ok(None);
+    }
+    let rest = strip(&ts[1..]);
+    let numeric = |s: &str| -> Result<i64, Diagnostic> {
+        let value = whole(s.trim_end_matches([',', '.']).to_ascii_lowercase().as_str())
+            .ok_or_else(|| bad(line, "Supply nonnegative whole-number chart values"))?;
+        if !(0..=1_000_000).contains(&value) {
+            return Err(bad(line, "Chart values must be 0–1,000,000"));
+        }
+        Ok(value)
+    };
+    let (labels, values) = if key(rest, 0) == "labels" {
+        let j = rest
+            .iter()
+            .position(|t| !t.quoted && t.key() == "values")
+            .ok_or_else(|| bad(line, "Supply chart values after the labels"))?;
+        let labels = entries(&rest[1..j], line)?;
+        let values = entries(strip(&rest[j + 1..]), line)?
+            .iter()
+            .map(|v| numeric(v))
+            .collect::<Result<Vec<_>, _>>()?;
+        (labels, values)
+    } else if key(rest, 0) == "comparing" || key(rest, 0) == "compare" {
+        let pairs = entries(&rest[1..], line)?;
+        let mut labels = Vec::new();
+        let mut values = Vec::new();
+        for pair in pairs {
+            let (label, raw) = pair
+                .rsplit_once(' ')
+                .ok_or_else(|| bad(line, "Provide each chart label followed by its value"))?;
+            labels.push(label.to_owned());
+            values.push(numeric(raw)?);
+        }
+        (labels, values)
+    } else {
+        return Err(bad(
+            line,
+            "Supply chart labels and values, or explicit label-value pairs",
+        ));
+    };
+    let unique = labels
+        .iter()
+        .map(|l| l.to_lowercase())
+        .collect::<std::collections::BTreeSet<_>>();
+    if labels.len() != values.len()
+        || labels.is_empty()
+        || labels.len() > 24
+        || labels.iter().any(|l| l.len() > 80)
+        || unique.len() != labels.len()
+    {
+        return Err(bad(
+            line,
+            "Supply 1–24 distinct chart labels and one value per label",
+        ));
+    }
+    Ok(Some(Block::Chart { labels, values }))
+}
 fn arithmetic(tokens: &[Token], line: usize) -> Result<Option<Block>, Diagnostic> {
     let mut ts = tokens;
     // Operations must be explicit. "show" followed by an unrelated object
@@ -307,6 +382,12 @@ fn arithmetic(tokens: &[Token], line: usize) -> Result<Option<Block>, Diagnostic
 }
 pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Vec<Block>>, Diagnostic> {
     let ts = strip(tokens);
+    if let Some(block) = chart(ts, line)? {
+        return Ok(Some(vec![block]));
+    }
+    if let Some(expr) = super::math::parse(ts, line)? {
+        return Ok(Some(vec![Block::DecimalCalculation(expr)]));
+    }
     if let Some(block) = arithmetic(ts, line)? {
         return Ok(Some(vec![block]));
     }
@@ -424,6 +505,20 @@ impl Block {
                     .join(" and ")
             ),
             Self::Calculation(calc) => calc.canonical(),
+            Self::DecimalCalculation(expr) => expr.canonical(),
+            Self::Chart { labels, values } => format!(
+                "chart labels {} values {}",
+                labels
+                    .iter()
+                    .map(|l| quote(l))
+                    .collect::<Vec<_>>()
+                    .join(" and "),
+                values
+                    .iter()
+                    .map(i64::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" and ")
+            ),
         }
     }
     pub fn node(&self, line: usize) -> Result<Value, Diagnostic> {
@@ -439,6 +534,10 @@ impl Block {
             }
             Self::Calculation(calc) => {
                 Ok(json!({"kind":"text","text":calc.result(line)?.to_string()}))
+            }
+            Self::DecimalCalculation(expr) => Ok(json!({"kind":"text","text":expr.result(line)?})),
+            Self::Chart { labels, values } => {
+                Ok(json!({"kind":"chart","label":"Comparison","labels":labels,"values":values}))
             }
         }
     }

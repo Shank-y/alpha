@@ -166,6 +166,17 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByRole("button",{name:"Submit",exact:true}).click();
     await frame.getByText("Submitted locally",{exact:true}).waitFor();
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create page; chart labels Monday and Tuesday values 11 and 4; calculate 0.1 + 0.2');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByText("0.3",{exact:true}).waitFor();
+    const chart=frame.locator("svg.alpha-scene");
+    assert.match(await chart.textContent(),/Monday/);
+    assert.match(await chart.textContent(),/Tuesday/);
+    assert.match(await chart.textContent(),/11\.00/);
+    assert.match(await chart.textContent(),/4\.00/);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Keep the old app open: the rejected build itself must remove it.
     assert.equal(await page.locator("#preview-shell iframe").count(),1);
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

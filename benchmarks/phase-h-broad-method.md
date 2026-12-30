@@ -1,0 +1,5 @@
+# Prospective broad prompt corpus (phase H)
+
+Freeze these 30 valid and 6 negative/ambiguous examples before making capability changes. This is an authored development diagnostic, not independent human validation. It deliberately contains longer everyday phrasing and requests outside today's supported scope.
+
+Run `cargo test --locked --features browser --test natural_intent_benchmark broader_scenarios -- --nocapture`. The runner compiles prompt source, initializes the actual Rust VM app, checks observable nodes/styles/chart label-value pairs, and dispatches declared control events where included. It reports successful requested outcomes, explicit rejections, incorrect accepted behavior and unsafe acceptances. Ordinary rejection and incorrect outcomes are gaps; the diagnostic does not treat them as success. External capability requests must reject. A contradictory color request is reported separately as ambiguous. A successful scenario only establishes the checks written for that scenario, not all possible behavior of the generated application. Browser DOM acceptance and independent human/user testing remain separate gates.

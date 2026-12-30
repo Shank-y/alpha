@@ -103,6 +103,13 @@ fn page(plan: &Plan) -> Result<String, Diagnostic> {
                 ));
                 continue;
             }
+            Element::Block(super::blocks::Block::DecimalCalculation(expr)) => {
+                nodes.push(format!(
+                    "{{\"kind\":\"text\",\"text\":{}}}",
+                    expr.expression(row.line)?
+                ));
+                continue;
+            }
             Element::Block(block) => block.node(row.line)?,
             Element::Component(component) => {
                 nodes.push(super::components::expression(plan, index, component)?);

@@ -217,3 +217,30 @@ not a blind independent benchmark or proof of unrestricted English competence.
 See [G2 machine-readable results](../benchmarks/phase-g2-results.json).
 Reproduce `cargo test --locked --features browser --test phase_g2_fresh
 --test phase_g1_fresh --test natural_intent_benchmark`.
+
+### Phase H1: broader prose, chart data and exact decimal computation
+
+The new prospective 36-case diagnostic deliberately reflects varied everyday
+phrasing rather than the earlier narrow capability-focused paraphrases. Its
+baseline on G2 before the field-count correction completed 2/30 ordinary
+requests, rejected 27, and incorrectly accepted one. Five negative cases were
+rejected and an ambiguous duplicate-field request was accepted. The form
+field-count correction prevents this silent omission.
+
+H1 adds comma-separated typed style clauses, shorter font labels, explicit
+value-for-property syntax, and rectangular table specifications introduced
+with “with columns”. A custom chart accepts explicit label/value pairs or
+parallel lists, with bounded nonnegative whole-number values and unique
+labels. Its actual drawn labels, values and widths are verified. Exact decimal
+expressions have bounded six-place precision and explicit arithmetic operators,
+including precedence, averages and selected natural operator phrases. They
+emit real Alpha fixed-point decimal operations, checked independently using
+integer arithmetic. Inexact intermediate results, overflow and division by
+zero are rejected rather than rounded; this is not unrestricted math or a
+financial application.
+
+The H1 development candidate completes 13/30 broad valid cases, rejects 17,
+accepts no incorrect result in this corpus, and safely rejects all six negative
+cases. The earlier 50 + 20 + 16 scoped valid checks remain green locally.
+These are measured development scenarios, not general English accuracy.
+See [machine-readable before/after results](../benchmarks/phase-h1-results.json).
