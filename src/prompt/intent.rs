@@ -15,6 +15,7 @@ pub enum Element {
     Heading { level: u8, text: String },
     Paragraph(String),
     Spacer(u32),
+    Interactive(super::interactive::Widget),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -131,7 +132,7 @@ fn article(mut ts: &[Token]) -> &[Token] {
 }
 fn command_start(ts: &[Token]) -> bool {
     let ts = article(natural_prefix(skip_prefix(ts)));
-    if property_phrase(ts).is_some() {
+    if super::interactive::starts(ts) || property_phrase(ts).is_some() {
         return true;
     }
     ts.first().is_some_and(|t| {
@@ -921,6 +922,13 @@ pub fn plan(input: &str) -> Result<Plan, Diagnostic> {
                     level,
                     text: heading_text(v, level),
                 },
+            });
+            continue;
+        }
+        if let Some(widget) = super::interactive::parse(ts, line)? {
+            elements.push(LocatedElement {
+                line,
+                element: Element::Interactive(widget),
             });
             continue;
         }

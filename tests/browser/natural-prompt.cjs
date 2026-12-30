@@ -66,6 +66,24 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByRole("heading",{name:"Hello",exact:true}).waitFor();
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    // Typed English composes real interactive elements without generating JS.
+    await page.locator("#source").fill('Create page; heading Scoreboard; counter Score starting at 5; button "Plus" increments Score by 2; button "Reset" resets Score; text input Name; display submitted input Name; button "Submit" submits input Name');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByText("Score: 5",{exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Plus",exact:true}).click();
+    await frame.getByText("Score: 7",{exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Plus",exact:true}).click();
+    await frame.getByText("Score: 9",{exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Reset",exact:true}).click();
+    await frame.getByText("Score: 5",{exact:true}).waitFor();
+    await frame.getByRole("button",{name:"Submit",exact:true}).click();
+    await frame.getByText("Enter Name",{exact:true}).waitFor();
+    await frame.getByLabel("Name",{exact:true}).fill("Prakshat");
+    await frame.getByRole("button",{name:"Submit",exact:true}).click();
+    await frame.getByText("Submitted Name: Prakshat",{exact:true}).waitFor();
+    await page.locator("#verification-summary").filter({hasText:"behavior"}).waitFor();
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill('Build a calculator with dark theme; title "Prompt calculator"');
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await frame.locator("[data-alpha-ready=true]").waitFor({timeout:25000});

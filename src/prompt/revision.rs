@@ -34,6 +34,7 @@ fn canonical(plan: &Plan) -> String {
             Element::Heading { text, .. } => format!("subheading {}", quoted(text)),
             Element::Paragraph(text) => format!("paragraph {}", quoted(text)),
             Element::Spacer(px) => format!("space {px} px"),
+            Element::Interactive(widget) => widget.canonical(),
         });
     }
     let style = &plan.style;
@@ -68,6 +69,7 @@ fn kind_label(element: &Element) -> &'static str {
         Element::Heading { .. } => "subheading",
         Element::Paragraph(_) => "paragraph",
         Element::Spacer(_) => "spacer",
+        Element::Interactive(_) => "interactive component",
     }
 }
 /// Refine exactly one existing page. The page source is supplied explicitly
@@ -246,6 +248,24 @@ pub fn resolve(previous: &str, instruction: &str) -> Result<Resolution, Diagnost
             .first()
             .is_some_and(|t| !t.quoted && t.key() == "add");
     for LocatedElement { element, .. } in edit.elements {
+        if let Element::Interactive(widget) = &element {
+            let choices = super::interactive::target_choices(&prior, widget);
+            if append && !choices.is_empty() {
+                return Ok(Resolution::Clarify {
+                    question: "Which existing component should this act on?".into(),
+                    choices: choices
+                        .into_iter()
+                        .map(|(label, w)| Choice {
+                            label,
+                            instruction: format!("add {}", w.canonical()),
+                        })
+                        .collect(),
+                });
+            }
+        }
+        if matches!(element, Element::Interactive(_)) && !append {
+            return Err(bad("Say add to append an interactive component, or edit its exact instruction in the main editor."));
+        }
         let matches = prior
             .elements
             .iter()

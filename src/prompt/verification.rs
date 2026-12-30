@@ -13,6 +13,7 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
         ));
     }
     let view = &response["view"];
+    let links = super::interactive::link(plan)?;
     let mut evidence = Vec::new();
     let mut check = |line: usize,
                      requirement: String,
@@ -100,6 +101,45 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
                     &actual["children"],
                 )?;
             }
+            Element::Interactive(widget) => {
+                use super::interactive::Widget;
+                let requirements = match widget {
+                    Widget::Counter { name, initial } => vec![
+                        ("kind", json!("status")),
+                        ("text", json!(format!("{name}: {initial}"))),
+                    ],
+                    Widget::DisplayInput { .. } => vec![
+                        ("kind", json!("status")),
+                        ("text", json!(format!("{}: ", links.resolved(index).name))),
+                    ],
+                    Widget::DisplaySubmitted { .. } => vec![
+                        ("kind", json!("status")),
+                        (
+                            "text",
+                            json!(format!("Submitted {}: ", links.resolved(index).name)),
+                        ),
+                    ],
+                    Widget::TextInput { name } => vec![
+                        ("kind", json!("input")),
+                        ("key", json!(super::interactive::control_key(index))),
+                        ("label", json!(name)),
+                        ("value", json!("")),
+                    ],
+                    Widget::Button { label, .. } => vec![
+                        ("kind", json!("button")),
+                        ("key", json!(super::interactive::control_key(index))),
+                        ("label", json!(label)),
+                    ],
+                };
+                for (property, expected) in requirements {
+                    check(
+                        wanted.line,
+                        format!("Element {id}: {property}"),
+                        expected,
+                        &actual[property],
+                    )?;
+                }
+            }
         }
     }
     let style = &view["style"]["base"];
@@ -176,4 +216,189 @@ pub fn verify_page(plan: &Plan, response: &Value) -> Result<Value, Diagnostic> {
     Ok(
         json!({"status":"verified","scope":"normalized initial page view","checks":evidence,"count":evidence.len()}),
     )
+}
+
+/// Verify concrete isolated transitions against the resolved event contracts.
+/// This executes the real Alpha VM, not the intent emitter's source text.
+#[cfg(feature = "browser")]
+pub fn verify_behavior(
+    plan: &Plan,
+    program: &crate::core::ir::Program,
+) -> Result<Vec<Value>, Diagnostic> {
+    use super::interactive::{self, Action, Widget};
+    use crate::app::App;
+    let links = interactive::link(plan)?;
+    let mut evidence = Vec::new();
+    let initial = links.initial();
+    let check = |app: &App, expected: &Value, line: usize| -> Result<(), Diagnostic> {
+        let state: Value = serde_json::from_str(&app.snapshot())
+            .map_err(|_| Diagnostic::new(line, "Invalid runtime snapshot"))?;
+        if &state != expected {
+            return Err(Diagnostic::new(
+                line,
+                format!(
+                    "Behavior verification failed: expected state {expected}, observed {state}"
+                ),
+            ));
+        }
+        let response = app.response();
+        for (index, row) in plan.elements.iter().enumerate() {
+            let Element::Interactive(widget) = &row.element else {
+                continue;
+            };
+            let view = &response["view"]["children"][index];
+            let expected_text = match widget {
+                Widget::Counter { .. } => {
+                    let field = links.field(index);
+                    Some(format!(
+                        "{}: {}",
+                        field.name,
+                        expected[interactive::field_key(index)]
+                    ))
+                }
+                Widget::DisplayInput { .. } => {
+                    let field = links.resolved(index);
+                    Some(format!(
+                        "{}: {}",
+                        field.name,
+                        expected[interactive::field_key(field.index)]
+                            .as_str()
+                            .unwrap_or("")
+                    ))
+                }
+                Widget::DisplaySubmitted { .. } => {
+                    let field = links.resolved(index);
+                    Some(format!(
+                        "Submitted {}: {}",
+                        field.name,
+                        expected[interactive::submitted_key(field.index)]
+                            .as_str()
+                            .unwrap_or("")
+                    ))
+                }
+                Widget::TextInput { .. } => {
+                    if view["value"] != expected[interactive::field_key(index)]
+                        || view["error"] != expected[interactive::error_key(index)]
+                    {
+                        return Err(Diagnostic::new(
+                            line,
+                            "Behavior verification failed: input view not synchronized",
+                        ));
+                    }
+                    None
+                }
+                Widget::Button { .. } => None,
+            };
+            if expected_text.is_some_and(|want| view["text"] != want) {
+                return Err(Diagnostic::new(
+                    line,
+                    "Behavior verification failed: display not synchronized",
+                ));
+            }
+        }
+        Ok(())
+    };
+    for (index, row) in plan.elements.iter().enumerate() {
+        let Element::Interactive(widget) = &row.element else {
+            continue;
+        };
+        if !matches!(widget, Widget::TextInput { .. } | Widget::Button { .. }) {
+            continue;
+        }
+        let mut app = App::new(program.clone())?;
+        let mut expected = initial.clone();
+        check(&app, &expected, row.line)?;
+        let control = interactive::control_key(index);
+        let description = match widget {
+            Widget::TextInput { name } => {
+                let sample = json!("<sample> Ω");
+                app.dispatch(&control, sample.clone())?;
+                expected[interactive::field_key(index)] = sample;
+                check(&app, &expected, row.line)?;
+                format!("Typing into {name} updates its value and any bound display")
+            }
+            Widget::Button { label, action } => {
+                let field = links.resolved(index);
+                let key = interactive::field_key(field.index);
+                match action {
+                    Action::CounterDelta { delta, .. } => {
+                        for _ in 0..2 {
+                            let prior = expected[&key].as_i64().ok_or_else(|| {
+                                Diagnostic::new(row.line, "Invalid numeric state")
+                            })?;
+                            expected[&key] = json!(prior + delta);
+                            app.dispatch(&control, Value::Null)?;
+                            check(&app, &expected, row.line)?;
+                        }
+                    }
+                    Action::ResetCounter { .. } => {
+                        // Seed the counter using a real linked increment/decrement
+                        // when available, then ensure reset restores initial value.
+                        if let Some((seed, delta)) =
+                            plan.elements
+                                .iter()
+                                .enumerate()
+                                .find_map(|(i, e)| match &e.element {
+                                    Element::Interactive(Widget::Button {
+                                        action: Action::CounterDelta { delta, .. },
+                                        ..
+                                    }) if links.targets.get(&i) == Some(&field.index) => {
+                                        Some((i, *delta))
+                                    }
+                                    _ => None,
+                                })
+                        {
+                            app.dispatch(&interactive::control_key(seed), Value::Null)?;
+                            expected[&key] = json!(field.initial.as_i64().unwrap_or(0) + delta);
+                            check(&app, &expected, row.line)?;
+                        }
+                        app.dispatch(&control, Value::Null)?;
+                        expected[&key] = field.initial.clone();
+                        check(&app, &expected, row.line)?;
+                    }
+                    Action::ClearInput { .. } => {
+                        let sample = json!("sample");
+                        app.dispatch(&interactive::control_key(field.index), sample.clone())?;
+                        expected[&key] = sample;
+                        check(&app, &expected, row.line)?;
+                        app.dispatch(&control, Value::Null)?;
+                        expected[&key] = field.initial.clone();
+                        check(&app, &expected, row.line)?;
+                    }
+                    Action::SubmitInput { .. } => {
+                        let error = interactive::error_key(field.index);
+                        let submitted = interactive::submitted_key(field.index);
+                        app.dispatch(&control, Value::Null)?;
+                        expected[&error] = json!(format!("Enter {}", field.name));
+                        check(&app, &expected, row.line)?;
+                        for sample in [json!("  "), json!("Valid submission")] {
+                            app.dispatch(&interactive::control_key(field.index), sample.clone())?;
+                            expected[&key] = sample;
+                            expected[&error] = json!("");
+                            check(&app, &expected, row.line)?;
+                            app.dispatch(&control, Value::Null)?;
+                            if expected[&key].as_str().unwrap_or("").trim().is_empty() {
+                                expected[&error] = json!(format!("Enter {}", field.name));
+                            } else {
+                                expected[&submitted] = expected[&key].clone();
+                                expected[&error] = json!("");
+                            }
+                            check(&app, &expected, row.line)?;
+                        }
+                    }
+                }
+                format!("Button {label} executes its declared action; unrelated state preserved")
+            }
+            _ => unreachable!(),
+        };
+        let before = app.snapshot();
+        if app.dispatch("unregistered-control", Value::Null).is_ok() || app.snapshot() != before {
+            return Err(Diagnostic::new(
+                row.line,
+                "Behavior verification failed: unknown event modified state",
+            ));
+        }
+        evidence.push(json!({"requirement":description,"expected":"matching isolated transition","observed":"matching isolated transition","status":"verified"}));
+    }
+    Ok(evidence)
 }

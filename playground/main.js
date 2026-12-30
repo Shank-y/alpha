@@ -137,7 +137,7 @@ function renderExport(data, source){
     if(data.verification){
       const report=data.verification;
       $("verification-summary").textContent=report.status==="verified"?
-        "Intent verified · "+report.count+" initial-view checks":"Validated · "+report.scope;
+        "Intent verified · "+report.count+" checks"+(report.behavior_count?" ("+report.behavior_count+" behavior)":""):"Validated · "+report.scope;
       for(const check of report.checks||[]){
         const row=document.createElement("li");row.textContent=check.requirement+" — "+JSON.stringify(check.observed);$("verification-list").append(row);
       }
@@ -147,6 +147,7 @@ function renderExport(data, source){
       editBase=source;
       $("refinement-panel").hidden=false;$("refine-input").value="";
       $("refine-submit").disabled=busy>0;
+      $("refine-message").textContent=data.interactive?"Refinement rebuilds the page and resets its running values.":"";
     }
   }else if(!$("output").textContent)status("App preview ready");
 }
@@ -173,7 +174,7 @@ async function refinePage(instruction){
       // Keep the free-text field available for anything outside the options.
     }else if(data.status==="ready"){
       setSource(data.resolved_prompt,"prompt");renderExport(data,data.resolved_prompt);
-      $("refine-message").textContent="Change applied and verified. Other page content preserved.";
+      $("refine-message").textContent="Change applied and verified. Other page instructions preserved."+(data.interactive?" Running values reset.":"");
     }else throw Error("Unknown refinement response");
   }catch(e){$("refine-message").textContent=String(e.message||e)+" Previous preview kept."}
   finally{setBusy(-1)}

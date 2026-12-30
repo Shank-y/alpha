@@ -81,3 +81,36 @@ vertical placeholder spacers in horizontal layouts are rejected explicitly.
 These properties are page-wide; per-component styling and interactive events
 remain separate acceptance gates. No unrestricted CSS, URLs, arbitrary script,
 silent module overrides, or new runtime permissions are introduced.
+
+### Phase C/D first composable interactive contracts
+
+Ordinary English can now assemble named counters, text inputs, live and
+submitted text displays, and buttons that increment/decrement/reset counters
+or clear/submit inputs. For example:
+
+```text
+Create a page with heading Scoreboard
+Counter Score starting at 5
+Button "Plus" that increases Score by two
+Button "Reset" resets Score
+Text input Name
+Display submitted input Name
+Button "Submit" submits input Name
+```
+
+Targets are resolved by explicit name or a single type-compatible target;
+unknown, incompatible and ambiguous targets are rejected. A counter can be
+named independently of its controls, and one control changes only its
+declared field. Component identity is deterministic by page position; adding
+a component at the end preserves previous identifiers. No arbitrary button
+action, external submission or persistence is implied. Local submit validates
+empty/whitespace values, preserves the last committed entry, and displays the
+actual submitted value. Clear resets the draft, not the committed entry.
+
+The verifier now executes the real VM in disposable instances. It checks
+initial state, repeated counter events, reset after a real mutation when
+possible, literal input synchronization, invalid/valid submission, clear,
+and rejection of an unregistered event without state changes. Every expected
+state map includes unrelated fields; any unexpected mutation fails the build.
+Actual browser tests click controls and type into inputs. This is bounded
+evidence, not verification of every possible future app or event sequence.

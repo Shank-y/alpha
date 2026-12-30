@@ -250,21 +250,23 @@ impl Playground {
             .as_ref()
             .ok_or_else(|| bad("matching browser runtime unavailable"))?;
         check_source(source)?;
-        let (p, generated, verification, editable) = if matches!(format, Format::Prompt) {
-            let built = crate::prompt::emit::build(source)?;
-            (
-                built.program,
-                Some(built.source),
-                Some(built.verification),
-                built.editable,
-            )
-        } else {
-            (program(format, source)?, None, None, false)
-        };
+        let (p, generated, verification, editable, interactive) =
+            if matches!(format, Format::Prompt) {
+                let built = crate::prompt::emit::build(source)?;
+                (
+                    built.program,
+                    Some(built.source),
+                    Some(built.verification),
+                    built.editable,
+                    built.interactive,
+                )
+            } else {
+                (program(format, source)?, None, None, false, false)
+            };
         // Default API/platform policies and storage=false; no grants.
         let html = app::bundle::build(p, runtime, false)?;
         Ok(
-            json!({"html":html,"host_access":false,"storage":false,"generated_source":generated,"verification":verification,"editable":editable}),
+            json!({"html":html,"host_access":false,"storage":false,"generated_source":generated,"verification":verification,"editable":editable,"interactive":interactive}),
         )
     }
 }
