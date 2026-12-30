@@ -193,7 +193,7 @@ fn desire_target(tokens: &[Token]) -> Option<Vec<Token>> {
     }
     None
 }
-fn command_start(ts: &[Token]) -> bool {
+pub(super) fn command_start(ts: &[Token]) -> bool {
     let ts = article(natural_prefix(skip_prefix(ts)));
     if content_prefix(ts).is_some()
         || desire_target(ts).is_some()

@@ -1,0 +1,398 @@
+[
+  {
+    "id": "V01",
+    "domain": "compound_page_content",
+    "prompt": "Create a page with a heading \"Welcome\", a subtitle \"Start here\", and a paragraph \"Read this first.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Welcome"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Start here"
+            },
+            {
+              "kind": "text",
+              "text": "Read this first."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V02",
+    "domain": "compound_page_content",
+    "prompt": "Make a website with the title \"Alpha Works\" and the subtitle \"Simple instructions\" and a paragraph \"No setup needed.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Alpha Works"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Simple instructions"
+            },
+            {
+              "kind": "text",
+              "text": "No setup needed."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V03",
+    "domain": "compound_page_content",
+    "prompt": "I want a landing page with a headline \"Fresh food\", a subheading \"From farm to plate\", and some text \"Available today.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Fresh food"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "From farm to plate"
+            },
+            {
+              "kind": "text",
+              "text": "Available today."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V04",
+    "domain": "compound_page_content",
+    "prompt": "Build a page containing a title called \"Inventory\", a subtitle called \"Today's stock\", and a paragraph saying \"Check the numbers.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Inventory"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Today's stock"
+            },
+            {
+              "kind": "text",
+              "text": "Check the numbers."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V05",
+    "domain": "compound_page_content",
+    "prompt": "A web page with a heading that says \"Hello\" and a smaller heading that says \"Good morning\" and a paragraph that reads \"Have a great day!\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Hello"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Good morning"
+            },
+            {
+              "kind": "text",
+              "text": "Have a great day!"
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V06",
+    "domain": "compound_page_content",
+    "prompt": "Create a page with the main heading \"Team\"; a subtitle \"All together\"; a paragraph \"Ready to begin.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Team"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "All together"
+            },
+            {
+              "kind": "text",
+              "text": "Ready to begin."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V07",
+    "domain": "compound_page_content",
+    "prompt": "Make a webpage containing the headline \"Ready, set, go\", the subheading \"Then and now\", and the text \"A and B; C.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Ready, set, go"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Then and now"
+            },
+            {
+              "kind": "text",
+              "text": "A and B; C."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V08",
+    "domain": "compound_page_content",
+    "prompt": "Create a site with a title saying \"नमस्ते\", a subtitle saying \"स्वागत\", and text saying \"Welcome again.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "नमस्ते"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "स्वागत"
+            },
+            {
+              "kind": "text",
+              "text": "Welcome again."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V09",
+    "domain": "compound_page_content",
+    "prompt": "Make a page with a heading named \"Project\", a sub-heading named \"First phase\", and a paragraph named \"Plan the next step.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Project"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "First phase"
+            },
+            {
+              "kind": "text",
+              "text": "Plan the next step."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V10",
+    "domain": "compound_page_content",
+    "prompt": "Create a landing page containing a headline \"Products\", a subtitle \"Pick something\", and a paragraph \"Browse with confidence.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Products"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Pick something"
+            },
+            {
+              "kind": "text",
+              "text": "Browse with confidence."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V11",
+    "domain": "compound_page_content",
+    "prompt": "I need a page with a heading \"Alpha\", a subtitle \"Build more\", and a paragraph \"<em>Literal</em> and then more.\"",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Alpha"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Build more"
+            },
+            {
+              "kind": "text",
+              "text": "<em>Literal</em> and then more."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "V12",
+    "domain": "compound_page_content",
+    "prompt": "Create a page with a heading \"Status\", a subheading \"Online\", and a paragraph \"Everything is okay.\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "column",
+          "children": [
+            {
+              "kind": "heading",
+              "level": 1,
+              "text": "Status"
+            },
+            {
+              "kind": "heading",
+              "level": 2,
+              "text": "Online"
+            },
+            {
+              "kind": "text",
+              "text": "Everything is okay."
+            }
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "VN01",
+    "domain": "compound_page_content",
+    "prompt": "Create a page with a heading \"Welcome\", and send it to an API",
+    "expect_reject": true
+  },
+  {
+    "id": "VN02",
+    "domain": "compound_page_content",
+    "prompt": "Create a page with a heading \"One\", a subtitle \"\", and a paragraph \"Text\"",
+    "expect_reject": true
+  },
+  {
+    "id": "VN03",
+    "domain": "compound_page_content",
+    "prompt": "Create a page with a heading \"One\", a subtitle \"Two\", and a paragraph",
+    "expect_reject": true
+  },
+  {
+    "id": "VN04",
+    "domain": "compound_page_content",
+    "prompt": "Make a page with a heading \"One\", a subtitle \"Two\", and a paragraph \"Three\" upload to a server",
+    "expect_reject": true
+  },
+  {
+    "id": "VN05",
+    "domain": "compound_page_content",
+    "prompt": "Build a page with a title \"One\", a subtitle \"Two\", and a paragraph \"Three\", and execute a shell command",
+    "expect_reject": true
+  },
+  {
+    "id": "VN06",
+    "domain": "compound_page_content",
+    "prompt": "Create a page with a heading \"One\", a subtitle \"Two\", and a mystery widget \"Three\"",
+    "expect_reject": true
+  },
+  {
+    "id": "VN07",
+    "domain": "compound_page_content",
+    "prompt": "Create a page with a heading \"One\", a subtitle \"Two\" and a paragraph \"Three\" and",
+    "expect_reject": true
+  },
+  {
+    "id": "VN08",
+    "domain": "compound_page_content",
+    "prompt": "Create a page with a heading \"One\" and a subtitle \"Two\" and a paragraph \"Three\" without access controls",
+    "expect_reject": true
+  }
+]

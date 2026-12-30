@@ -320,3 +320,30 @@ instructions are rejected. The frozen [U fixture](../benchmarks/phase-u-titled-d
 had all 12 valid prompts rejected by T in the [baseline](../benchmarks/phase-u-baseline.json);
 U [results](../benchmarks/phase-u-results.json) show all 12 correct and all
 eight boundary negatives rejected. No live data, storage or host access is implied.
+
+### V — ordinary compound page sentences
+
+A single short sentence can describe multiple independent text elements:
+
+```text
+Create a page with a heading "Welcome", a subtitle "Start here",
+and a paragraph "Read this first."
+```
+
+For a single sentence, use comma or and separators and quote each literal.
+Page, website, web page, landing page and site targets recognize explicit
+headings/titles/headlines, subtitles/subheadings, and paragraphs/text in order.
+Literal text, punctuation, casing and Unicode are preserved, including words
+such as "and" inside quotes. The generated page contains separate typed
+elements, not one combined string. Missing/empty text and unsupported tails
+are rejected rather than being mistaken for page content. Known additional
+instructions after explicit connectors are still processed by the checked
+planner. No runtime AI, remote publishing, storage or network grant is implied.
+
+The frozen [V fixture](../benchmarks/phase-v-compound-page-content.json) includes
+12 compound page tasks and eight negative requests. The
+[U baseline](../benchmarks/phase-v-baseline.json) had zero correct positives:
+six rejected and six incorrect; seven negative requests unexpectedly compiled
+(as content, not evidence of external execution). The
+[V results](../benchmarks/phase-v-results.json) record 12 correct and eight safe
+rejections. These authored cases measure only this bounded language contract.

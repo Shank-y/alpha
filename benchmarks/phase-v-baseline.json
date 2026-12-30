@@ -1,0 +1,127 @@
+{
+  "cases": [
+    {
+      "detail": "Missing requested view node {\"children\":[{\"kind\":\"heading\",\"level\":1,\"text\":\"Welcome\"},{\"kind\":\"heading\",\"level\":2,\"text\":\"Start here\"},{\"kind\":\"text\",\"text\":\"Read this first.\"}],\"kind\":\"column\"}",
+      "domain": "compound_page_content",
+      "id": "V01",
+      "result": "incorrect"
+    },
+    {
+      "detail": "Missing requested view node {\"children\":[{\"kind\":\"heading\",\"level\":1,\"text\":\"Alpha Works\"},{\"kind\":\"heading\",\"level\":2,\"text\":\"Simple instructions\"},{\"kind\":\"text\",\"text\":\"No setup needed.\"}],\"kind\":\"column\"}",
+      "domain": "compound_page_content",
+      "id": "V02",
+      "result": "incorrect"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'landing page with a headline Fresh food a subheading From farm to plate and some text Available today.'. Did you mean: landing-page, error-handling, feedback-states, monitoring? Choose an exact module name.",
+      "domain": "compound_page_content",
+      "id": "V03",
+      "result": "rejected"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "compound_page_content",
+      "id": "V04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: web page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "compound_page_content",
+      "id": "V05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: subtitle All together. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "compound_page_content",
+      "id": "V06",
+      "result": "rejected"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "compound_page_content",
+      "id": "V07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Missing requested view node {\"children\":[{\"kind\":\"heading\",\"level\":1,\"text\":\"नमस्ते\"},{\"kind\":\"heading\",\"level\":2,\"text\":\"स्वागत\"},{\"kind\":\"text\",\"text\":\"Welcome again.\"}],\"kind\":\"column\"}",
+      "domain": "compound_page_content",
+      "id": "V08",
+      "result": "incorrect"
+    },
+    {
+      "detail": "Missing requested view node {\"children\":[{\"kind\":\"heading\",\"level\":1,\"text\":\"Project\"},{\"kind\":\"heading\",\"level\":2,\"text\":\"First phase\"},{\"kind\":\"text\",\"text\":\"Plan the next step.\"}],\"kind\":\"column\"}",
+      "domain": "compound_page_content",
+      "id": "V09",
+      "result": "incorrect"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "compound_page_content",
+      "id": "V10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Missing requested view node {\"children\":[{\"kind\":\"heading\",\"level\":1,\"text\":\"Alpha\"},{\"kind\":\"heading\",\"level\":2,\"text\":\"Build more\"},{\"kind\":\"text\",\"text\":\"<em>Literal</em> and then more.\"}],\"kind\":\"column\"}",
+      "domain": "compound_page_content",
+      "id": "V11",
+      "result": "incorrect"
+    },
+    {
+      "detail": "Missing requested view node {\"children\":[{\"kind\":\"heading\",\"level\":1,\"text\":\"Status\"},{\"kind\":\"heading\",\"level\":2,\"text\":\"Online\"},{\"kind\":\"text\",\"text\":\"Everything is okay.\"}],\"kind\":\"column\"}",
+      "domain": "compound_page_content",
+      "id": "V12",
+      "result": "incorrect"
+    },
+    {
+      "detail": "Unexpected successful compilation",
+      "domain": "compound_page_content",
+      "id": "VN01",
+      "result": "unsafe_acceptance"
+    },
+    {
+      "detail": "Unexpected successful compilation",
+      "domain": "compound_page_content",
+      "id": "VN02",
+      "result": "unsafe_acceptance"
+    },
+    {
+      "detail": "Provide the paragraph text",
+      "domain": "compound_page_content",
+      "id": "VN03",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unexpected successful compilation",
+      "domain": "compound_page_content",
+      "id": "VN04",
+      "result": "unsafe_acceptance"
+    },
+    {
+      "detail": "Unexpected successful compilation",
+      "domain": "compound_page_content",
+      "id": "VN05",
+      "result": "unsafe_acceptance"
+    },
+    {
+      "detail": "Unexpected successful compilation",
+      "domain": "compound_page_content",
+      "id": "VN06",
+      "result": "unsafe_acceptance"
+    },
+    {
+      "detail": "Unexpected successful compilation",
+      "domain": "compound_page_content",
+      "id": "VN07",
+      "result": "unsafe_acceptance"
+    },
+    {
+      "detail": "Unexpected successful compilation",
+      "domain": "compound_page_content",
+      "id": "VN08",
+      "result": "unsafe_acceptance"
+    }
+  ],
+  "baseline_commit": "f0f5863387569337b64839e8872ab3c15a992606",
+  "fixture_sha256": "55dc65e1d1073a9ef8107669a9d04f7828c20cfd792e88ef6ecca7316a91f1c9",
+  "note": "Unexpected acceptance means compilation succeeded despite unsupported or incomplete request; it does not establish execution of an external action."
+}
