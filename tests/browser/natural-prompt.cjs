@@ -502,6 +502,18 @@ async function test(browser,origin,viewport,mobile,name){
     await frame.getByLabel("To Visit",{exact:true}).fill("");
     for(const name of ["Ada","Ben","Cara"])await frame.getByRole("cell",{name,exact:true}).waitFor();
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // Concise static dashboard: each explicit value stays with its title and reflows responsively.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create a dashboard showing Orders: 1,250, Revenue: ₹2,500.75, Status: "On track"');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Orders",exact:true}).waitFor({timeout:25000});
+    const metricCards=await frame.locator("#alpha-root > :first-child > section").evaluateAll(nodes=>nodes.map(n=>[n.querySelector("h2")?.textContent,n.querySelector("p")?.textContent]));
+    assert.deepEqual(metricCards,[["Orders","1,250"],["Revenue","₹2,500.75"],["Status","On track"]]);
+    const metricGrid=await frame.locator("#alpha-root > :first-child").evaluate(e=>({display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns.split(" ").length,expected:innerWidth<600?1:3}));
+    assert.equal(metricGrid.display,"grid");assert.equal(metricGrid.columns,metricGrid.expected);
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Next non-export custom record preview must revoke the download sandbox grant.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();

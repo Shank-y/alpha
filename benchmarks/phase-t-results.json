@@ -1,0 +1,136 @@
+{
+  "fixture_sha256": "4f5531cd071b0832f1f10d7bddd0022576313aa196c91f7808a3876d09bab352",
+  "scope": "Prospective concise literal dashboard tasks; exact ordered title-value card pairing, not live data",
+  "baseline_commit": "f43553fccb732445fa35441860d874311667c8df",
+  "baseline_summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 8
+  },
+  "harness_note": "Frozen fixture unchanged; semantic children comparisons require exact length/order and every requested field, ignoring renderer-added metadata such as status and level on text nodes.",
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "concise_metric_dashboards",
+      "id": "T12",
+      "result": "correct"
+    },
+    {
+      "detail": "Supply 1–12 distinctly named dashboard metrics with explicit values",
+      "domain": "concise_metric_dashboards",
+      "id": "T13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "concise_metric_dashboards",
+      "id": "T14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "concise_metric_dashboards",
+      "id": "T15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "concise_metric_dashboards",
+      "id": "T16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "concise_metric_dashboards",
+      "id": "T17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "concise_metric_dashboards",
+      "id": "T18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "concise_metric_dashboards",
+      "id": "T19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Supply each metric as Name: number or Name: quoted displayed text",
+      "domain": "concise_metric_dashboards",
+      "id": "T20",
+      "result": "safe_rejection"
+    }
+  ]
+}

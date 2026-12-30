@@ -7,9 +7,21 @@ use alpha_lang::{app::App, core, prompt};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 fn subset(node: &Value, wanted: &Value) -> bool {
-    wanted
-        .as_object()
-        .is_some_and(|fields| fields.iter().all(|(k, v)| node.get(k) == Some(v)))
+    wanted.as_object().is_some_and(|fields| {
+        fields.iter().all(|(k, v)| {
+            // Children describe the exact ordered semantic tree, while
+            // renderer-injected metadata is not a requested field.
+            if k == "children" {
+                if let (Some(wanted), Some(actual)) =
+                    (v.as_array(), node.get(k).and_then(Value::as_array))
+                {
+                    return wanted.len() == actual.len()
+                        && actual.iter().zip(wanted).all(|(a, w)| subset(a, w));
+                }
+            }
+            node.get(k) == Some(v)
+        })
+    })
 }
 fn find(node: &Value, wanted: &Value) -> bool {
     subset(node, wanted)
@@ -1080,5 +1092,22 @@ fn prospective_t_concise_dashboard() {
         })
         .collect::<Vec<_>>();
     println!("PROSPECTIVE_T_JSON={}", json!({"cases":rows}));
-    assert!(!rows.iter().any(|r| r["result"] == "unsafe_acceptance"));
+    for row in rows {
+        let c = cases.iter().find(|c| c["id"] == row["id"]).unwrap();
+        let negative = c["expect_reject"] == true;
+        assert_eq!(
+            row["result"],
+            if negative {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        if !negative {
+            let b = prompt::emit::build(c["prompt"].as_str().unwrap())
+                .unwrap_or_else(|e| panic!("{}: {e:?}", c["id"]));
+            assert!(b.verification["behavior_count"].as_u64().unwrap_or(0) == 0);
+        }
+    }
 }
