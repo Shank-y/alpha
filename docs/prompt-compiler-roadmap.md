@@ -153,3 +153,33 @@ prospective multi-event requests and 8 negative boundary requests. The
 [baseline](../benchmarks/phase-n-baseline.json) rejected all 12 valid requests;
 N [results](../benchmarks/phase-n-results.json) record all 12 correct and 8/8
 negative rejections. This measures the authored scope, not arbitrary English.
+
+### O — read-only computed columns for local records
+
+Explicitly declare one derived column from two already-declared numeric fields:
+
+```text
+Create a local invoice register with Item, Qty (whole number) and Price (money).
+Add, edit and remove records, calculate Value as Qty times Price,
+sort by Value descending, show total Value and export CSV.
+```
+
+The supported operations are `plus`, `minus`, and `times`. Addition and
+subtraction require matching whole-number or money types; multiplication requires
+at least one whole-number operand. All currency math is integer cents; negative
+results are supported without rounding. The column name must be distinct, and
+both operands must refer to actual typed input fields. Unknown fields, chained
+formulas, division, and ambiguous money-times-money are rejected. The computed
+value is not an editable input or stored duplicate: it is recomputed from the
+committed row, exposed to the table, numeric sorting, totals, and explicitly
+requested CSV. Textual CSV formula prefixes remain neutralized while validated
+numeric negative values retain their exact sign. Record, view and CSV limits
+continue to apply.
+
+The frozen [O fixture](../benchmarks/phase-o-derived-columns.json) contains 12
+multi-event computed-column requests and eight boundary negatives. N
+[baseline](../benchmarks/phase-o-baseline.json) rejected all 12 valid requests;
+O [results](../benchmarks/phase-o-results.json) record all 12 correct and all eight
+negatives rejected. Additional checks cover signed currency export, the numeric
+maximum and 40-row capacity, stored input integrity, and the real browser. These
+are deterministic typed contracts, not unrestricted natural-language arithmetic.

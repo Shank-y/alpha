@@ -1,0 +1,135 @@
+{
+  "fixture_sha256": "27c34b9d57d4e3e07afa0b13b4ef5d27d19089ae7f6a8bf291736d53a9d0688b",
+  "scope": "prospective authored local record computed-column requests and actual VM events; not an arbitrary formula engine",
+  "baseline_commit": "c15e8ba8098b4d88ae6a7da6074ea0f70070f474",
+  "baseline_summary": {
+    "rejected": 12,
+    "safe_rejection": 8
+  },
+  "candidate_summary": {
+    "correct": 12,
+    "safe_rejection": 8
+  },
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "generic_derived_columns",
+      "id": "O12",
+      "result": "correct"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "ON01",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "ON02",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "ON03",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "ON04",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "ON05",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "ON06",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "ON07",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "negative",
+      "id": "ON08",
+      "result": "safe_rejection"
+    }
+  ]
+}

@@ -361,6 +361,32 @@ async function test(browser,origin,viewport,mobile,name){
     assert.equal(genericCsv.suggestedFilename(),"records.csv");
     assert.equal(fs.readFileSync(await genericCsv.path(),"utf8"),'"Client","Qty","Fee"\r\n"\'=SUM(1)","2","0.1"\r\n"Large","10","0.2"\r\n');
     assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    // Calculated columns stay read-only and recompute from committed typed inputs.
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local invoice register with Item, Qty (whole number) and Price (money). Add, edit and remove records, calculate Value as Qty times Price, sort by Value descending, show total Value and export CSV.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"invoice register",exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.getByLabel("Value",{exact:true}).count(),0);
+    for(const [item,qty,price] of [["Small","2","0.75"],["Large","4","0.50"]]){
+      await frame.getByLabel("Item",{exact:true}).fill(item);
+      await frame.getByLabel("Qty",{exact:true}).fill(qty);
+      await frame.getByLabel("Price",{exact:true}).fill(price);
+      await frame.getByRole("button",{name:"Add",exact:true}).click();
+      await frame.getByRole("cell",{name:item,exact:true}).waitFor();
+    }
+    await frame.getByText("Total Value: 3.5",{exact:true}).waitFor();
+    assert.deepEqual(await frame.locator("tbody tr td:first-child").allTextContents(),["Large","Small"]);
+    await frame.getByRole("button",{name:"Edit Small",exact:true}).click();
+    await frame.getByLabel("Qty",{exact:true}).fill("4");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("Total Value: 5",{exact:true}).waitFor();
+    assert.deepEqual(await frame.locator("tbody tr td:first-child").allTextContents(),["Small","Large"]);
+    const derivedDownload=page.waitForEvent("download");
+    await frame.getByRole("button",{name:"Export CSV",exact:true}).click();
+    const derivedCsv=await derivedDownload;
+    assert.equal(fs.readFileSync(await derivedCsv.path(),"utf8"),'"Item","Qty","Price","Value"\r\n"Small","4","0.75","3"\r\n"Large","4","0.5","2"\r\n');
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
     // Next non-export custom record preview must revoke the download sandbox grant.
     await page.getByRole("button",{name:"Close preview",exact:true}).click();
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
