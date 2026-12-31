@@ -1,0 +1,124 @@
+{
+    "cases": [
+        {
+            "detail": "Unsupported or ambiguous instruction: count to 12.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "counter",
+            "id": "AE01",
+            "result": "rejected"
+        },
+        {
+            "detail": "Quote the literal component name; describe its supported behavior separately",
+            "domain": "counter",
+            "id": "AE02",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Start the counter at 0 and give me a button labelled Next that adds 3 on each press.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "counter",
+            "id": "AE03",
+            "result": "rejected"
+        },
+        {
+            "detail": "Provide one whole number",
+            "domain": "counter",
+            "id": "AE04",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'offline checklist where I can add tasks and remove them.'. Did you mean: deduplicate, error-handling, feedback-states, landing-page? Choose an exact module name.",
+            "domain": "task_list",
+            "id": "AE05",
+            "result": "rejected"
+        },
+        {
+            "detail": "Local task lists support adding and removing tasks only",
+            "domain": "task_list",
+            "id": "AE06",
+            "result": "rejected"
+        },
+        {
+            "detail": "Local task lists support adding and removing tasks only",
+            "domain": "task_list",
+            "id": "AE07",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Only show the message Open now after clicking a button called Show. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "reveal",
+            "id": "AE08",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: page titled Info. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "reveal",
+            "id": "AE09",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: page with three tabs: One shows A Two shows B and Three shows C Open Three by default.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "tabs",
+            "id": "AE10",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'page with two tabs: Sales displays Totals and Stock displays Items Start on Sales.'. Did you mean: landing-page, error-handling, feedback-states, inventory? Choose an exact module name.",
+            "domain": "tabs",
+            "id": "AE11",
+            "result": "rejected"
+        },
+        {
+            "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+            "domain": "counter",
+            "id": "AE12",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Start the count at 0.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "negative",
+            "id": "AE13",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Quote the literal component name; describe its supported behavior separately",
+            "domain": "negative",
+            "id": "AE14",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: remove, and sync to my email.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "negative",
+            "id": "AE15",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Local task lists support adding and removing tasks only",
+            "domain": "negative",
+            "id": "AE16",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Only show Hi after pressing a button Open and also publish that to the cloud.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "negative",
+            "id": "AE17",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: page with two tabs One shows A and Two shows B Open Three by default.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "negative",
+            "id": "AE18",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'page with three tabs: One shows A and Two shows B Start on One.'. Did you mean: landing-page, error-handling, feedback-states, largest-three? Choose an exact module name.",
+            "domain": "negative",
+            "id": "AE19",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Action target is missing or has the wrong type; name an existing counter or text input",
+            "domain": "negative",
+            "id": "AE20",
+            "result": "safe_rejection"
+        }
+    ]
+}
