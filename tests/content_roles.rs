@@ -147,4 +147,15 @@ fn content_roles_observe() {
     }).collect::<Vec<_>>();
     println!("AK_OBSERVATIONS={}", json!(rows));
     assert_eq!(rows.len(), 24);
+    for (case, row) in cases.iter().zip(&rows) {
+        assert_eq!(
+            row["result"],
+            if case["reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+    }
 }

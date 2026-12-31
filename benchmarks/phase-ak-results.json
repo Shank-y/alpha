@@ -1,0 +1,1741 @@
+[
+  {
+    "failures": [],
+    "id": "AK01",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Morning Club",
+          "observed": "Morning Club",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 2: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "We meet every Saturday.",
+          "observed": "We meet every Saturday.",
+          "requirement": "Element 2: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "#ffffff",
+          "observed": "#ffffff",
+          "requirement": "Page background",
+          "status": "verified"
+        },
+        {
+          "expected": "#00008b",
+          "observed": "#00008b",
+          "requirement": "Text color",
+          "status": "verified"
+        },
+        {
+          "expected": "100vh",
+          "observed": "100vh",
+          "requirement": "Full viewport background",
+          "status": "verified"
+        }
+      ],
+      "count": 10,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Morning Club"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "We meet every Saturday."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffff",
+          "color": "#00008b",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "100vh",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK02",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Learn Piano",
+          "observed": "Learn Piano",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 2: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Lessons start this Monday.",
+          "observed": "Lessons start this Monday.",
+          "requirement": "Element 2: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "#000000",
+          "observed": "#000000",
+          "requirement": "Page background",
+          "status": "verified"
+        },
+        {
+          "expected": "#ffffff",
+          "observed": "#ffffff",
+          "requirement": "Text color",
+          "status": "verified"
+        },
+        {
+          "expected": "100vh",
+          "observed": "100vh",
+          "requirement": "Full viewport background",
+          "status": "verified"
+        }
+      ],
+      "count": 10,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Learn Piano"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Lessons start this Monday."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#000000",
+          "color": "#ffffff",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "100vh",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK03",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 5,
+          "observed": 5,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Green Market",
+          "observed": "Green Market",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 2: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Element 2: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Fresh Fruit",
+          "observed": "Fresh Fruit",
+          "requirement": "Element 2: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 3: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Apples and pears are available",
+          "observed": "Apples and pears are available",
+          "requirement": "Element 3: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 4: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Element 4: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Opening Hours",
+          "observed": "Opening Hours",
+          "requirement": "Element 4: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 5: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "We open at 8 AM.",
+          "observed": "We open at 8 AM.",
+          "requirement": "Element 5: paragraph text",
+          "status": "verified"
+        }
+      ],
+      "count": 15,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Green Market"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Fresh Fruit"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Apples and pears are available"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Opening Hours"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "We open at 8 AM."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffff",
+          "color": "#182435",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "320px",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK04",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 3,
+          "observed": 3,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Spring Sale",
+          "observed": "Spring Sale",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 2: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Element 2: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Weekend offers",
+          "observed": "Weekend offers",
+          "requirement": "Element 2: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 3: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Everything must go.",
+          "observed": "Everything must go.",
+          "requirement": "Element 3: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "#000080",
+          "observed": "#000080",
+          "requirement": "Page background",
+          "status": "verified"
+        },
+        {
+          "expected": "#ffffff",
+          "observed": "#ffffff",
+          "requirement": "Text color",
+          "status": "verified"
+        },
+        {
+          "expected": "100vh",
+          "observed": "100vh",
+          "requirement": "Full viewport background",
+          "status": "verified"
+        }
+      ],
+      "count": 13,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Spring Sale"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Weekend offers"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Everything must go."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#000080",
+          "color": "#ffffff",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "100vh",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK05",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Library News",
+          "observed": "Library News",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 2: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "New books arrived today.",
+          "observed": "New books arrived today.",
+          "requirement": "Element 2: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "12px",
+          "observed": "12px",
+          "requirement": "Page content gap",
+          "status": "verified"
+        },
+        {
+          "expected": "20px",
+          "observed": "20px",
+          "requirement": "Page padding",
+          "status": "verified"
+        },
+        {
+          "expected": "20px",
+          "observed": "20px",
+          "requirement": "Compact page padding",
+          "status": "verified"
+        }
+      ],
+      "count": 10,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Library News"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "New books arrived today."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffff",
+          "color": "#182435",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "12px",
+          "margin": "0px",
+          "min-height": "320px",
+          "padding": "20px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "20px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK06",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 5,
+          "observed": 5,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Paws Home",
+          "observed": "Paws Home",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 2: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Element 2: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Adoption",
+          "observed": "Adoption",
+          "requirement": "Element 2: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 3: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Meet our animals.",
+          "observed": "Meet our animals.",
+          "requirement": "Element 3: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 4: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Element 4: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Contact",
+          "observed": "Contact",
+          "requirement": "Element 4: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 5: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Call our team.",
+          "observed": "Call our team.",
+          "requirement": "Element 5: paragraph text",
+          "status": "verified"
+        }
+      ],
+      "count": 15,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Paws Home"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Adoption"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Meet our animals."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Contact"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Call our team."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffff",
+          "color": "#182435",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "320px",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK07",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Community Garden",
+          "observed": "Community Garden",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 2: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Everyone is welcome.",
+          "observed": "Everyone is welcome.",
+          "requirement": "Element 2: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "center",
+          "observed": "center",
+          "requirement": "Text alignment",
+          "status": "verified"
+        },
+        {
+          "expected": "24px",
+          "observed": "24px",
+          "requirement": "Page padding",
+          "status": "verified"
+        },
+        {
+          "expected": "24px",
+          "observed": "24px",
+          "requirement": "Compact page padding",
+          "status": "verified"
+        }
+      ],
+      "count": 10,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Community Garden"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Everyone is welcome."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffff",
+          "color": "#182435",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "320px",
+          "padding": "24px",
+          "text-align": "center"
+        },
+        "compact": {
+          "padding": "24px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK08",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 4,
+          "observed": 4,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Team Update",
+          "observed": "Team Update",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 2: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "We finished the first stage.",
+          "observed": "We finished the first stage.",
+          "requirement": "Element 2: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 3: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Element 3: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Next steps",
+          "observed": "Next steps",
+          "requirement": "Element 3: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 4: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Plan the next meeting.",
+          "observed": "Plan the next meeting.",
+          "requirement": "Element 4: paragraph text",
+          "status": "verified"
+        }
+      ],
+      "count": 12,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Team Update"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "We finished the first stage."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Next steps"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Plan the next meeting."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffff",
+          "color": "#182435",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "320px",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK09",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Rainy Day Cafe",
+          "observed": "Rainy Day Cafe",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 2: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Fresh coffee is ready.",
+          "observed": "Fresh coffee is ready.",
+          "requirement": "Element 2: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "#ffffff",
+          "observed": "#ffffff",
+          "requirement": "Page background",
+          "status": "verified"
+        },
+        {
+          "expected": "#000000",
+          "observed": "#000000",
+          "requirement": "Text color",
+          "status": "verified"
+        },
+        {
+          "expected": "100vh",
+          "observed": "100vh",
+          "requirement": "Full viewport background",
+          "status": "verified"
+        }
+      ],
+      "count": 10,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Rainy Day Cafe"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Fresh coffee is ready."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffff",
+          "color": "#000000",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "100vh",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK10",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Festival Day",
+          "observed": "Festival Day",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 2: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "The show begins at 10 AM.",
+          "observed": "The show begins at 10 AM.",
+          "requirement": "Element 2: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "#ffffe0",
+          "observed": "#ffffe0",
+          "requirement": "Page background",
+          "status": "verified"
+        },
+        {
+          "expected": "#000000",
+          "observed": "#000000",
+          "requirement": "Text color",
+          "status": "verified"
+        },
+        {
+          "expected": "100vh",
+          "observed": "100vh",
+          "requirement": "Full viewport background",
+          "status": "verified"
+        }
+      ],
+      "count": 10,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Festival Day"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "The show begins at 10 AM."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffe0",
+          "color": "#000000",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "100vh",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK11",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 3,
+          "observed": 3,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Weekend Workshop",
+          "observed": "Weekend Workshop",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 2: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Bring a notebook and a pen.",
+          "observed": "Bring a notebook and a pen.",
+          "requirement": "Element 2: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 3: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Lunch is provided.",
+          "observed": "Lunch is provided.",
+          "requirement": "Element 3: paragraph text",
+          "status": "verified"
+        }
+      ],
+      "count": 9,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Weekend Workshop"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Bring a notebook and a pen."
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Lunch is provided."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffff",
+          "color": "#182435",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "320px",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [],
+    "id": "AK12",
+    "result": "correct",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 5,
+          "observed": 5,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Ocean Cleanup",
+          "observed": "Ocean Cleanup",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 2: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Element 2: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Volunteer",
+          "observed": "Volunteer",
+          "requirement": "Element 2: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 3: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Help clean the beach.",
+          "observed": "Help clean the beach.",
+          "requirement": "Element 3: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 4: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Element 4: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Supplies",
+          "observed": "Supplies",
+          "requirement": "Element 4: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 5: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Gloves are available.",
+          "observed": "Gloves are available.",
+          "requirement": "Element 5: paragraph text",
+          "status": "verified"
+        },
+        {
+          "expected": "#0000ff",
+          "observed": "#0000ff",
+          "requirement": "Page background",
+          "status": "verified"
+        },
+        {
+          "expected": "#ffffff",
+          "observed": "#ffffff",
+          "requirement": "Text color",
+          "status": "verified"
+        },
+        {
+          "expected": "100vh",
+          "observed": "100vh",
+          "requirement": "Full viewport background",
+          "status": "verified"
+        }
+      ],
+      "count": 18,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Ocean Cleanup"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Volunteer"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Help clean the beach."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Supplies"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Gloves are available."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#0000ff",
+          "color": "#ffffff",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "100vh",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "detail": "An additional action cannot be interpreted as page text. Quote exact literal content or remove the action",
+    "id": "AKN01",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: script to collect the visitor's password.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN02",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Specify one colour name or #RRGGBB",
+    "id": "AKN03",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unknown or ambiguous module 'page titled Learning Hub with white text on white background.'. Did you mean: whitespace-cleanup, background-jobs, github-profile, landing-page? Choose an exact module name.",
+    "id": "AKN04",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Specify the missing heading text before another instruction",
+    "id": "AKN05",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Incomplete instruction after connector; describe the next element or quote literal text",
+    "id": "AKN06",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: section Contact. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN07",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unknown or ambiguous module 'page for a class.'. Did you mean: email-format, form-builder, form-validation, landing-page? Choose an exact module name.",
+    "id": "AKN08",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: execute a shell command.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN09",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: section. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN10",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: section Opening hours with no heading name. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN11",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unknown colour; use a named CSS colour or #RRGGBB",
+    "id": "AKN12",
+    "result": "safe_rejection"
+  }
+]

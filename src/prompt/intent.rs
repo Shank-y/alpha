@@ -266,6 +266,9 @@ fn sub_suffix(ts: &[Token]) -> Option<(u8, usize)> {
 /// unparsed instructions into visible text. Freeform unquoted content remains
 /// supported; quoted values may have sentence punctuation outside the quote.
 fn checked_content(tokens: &[Token], line: usize) -> Result<(), Diagnostic> {
+    if !tokens.iter().any(|t| t.quoted) && super::content_roles::external_tail(tokens) {
+        return Err(err(line,"An additional action cannot be interpreted as page text. Quote exact literal content or remove the action"));
+    }
     if tokens.iter().any(|t| t.quoted)
         && !(tokens.first().is_some_and(|t| t.quoted)
             && tokens[1..].iter().all(|t| {
@@ -1058,6 +1061,7 @@ pub(super) fn plan_with_glossary(
 ) -> Result<Plan, Diagnostic> {
     let (clauses, glossary) = super::terminology::expand(lex(input)?, inherited)?;
     let clauses = super::quantity_relations::normalize(&clauses)?.unwrap_or(clauses);
+    let clauses = super::content_roles::normalize(&clauses)?.unwrap_or(clauses);
     let mut target = None;
     let mut elements = Vec::new();
     let mut style = Style::default();
