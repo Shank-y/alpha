@@ -590,3 +590,27 @@ contrast rejection and all six designated negative cases safe. The 19
 remaining AD rejections include one intentionally inaccessible colour pair,
 one new toggle capability, and many local interaction/record combinations
 that still need work. Do not claim unrestricted English coverage.
+
+### Composable local action wording (AE)
+
+Flexible, completely parsed statements now support an explicit initial
+counter and named increment/decrement button across sentences or semicolons;
+local add/remove checklist, task list and to-do synonyms; one-shot reveal
+wording in message-first order; and counted named tabs with supplied text and
+explicit existing initial tab. Local counter, reveal and task-list atoms can
+also be composed with a named visual page. The same typed, verified state
+contracts are used; no persistence, external actions, arbitrary handlers or
+new toggle behavior is inferred.
+
+The [frozen AE diagnostic](../benchmarks/phase-ae-composable-actions.json)
+[baseline](../benchmarks/phase-ae-baseline.json) rejected all 12 intended
+outcomes, with eight negatives safely rejected. [AE results](../benchmarks/phase-ae-results.json)
+verify all 12 exact initial and repeated-event outcomes, and all eight negatives
+remain safely rejected. The unchanged broader [AD diagnostic observed at AE](../benchmarks/phase-ae-realistic-results.json)
+now reports 24 exact successes, 11 rejected intended outcomes and the same
+AD35 strict chart-format observer discrepancy independently verified as correct
+(25 semantically verified out of 36 intended outcomes). All 12 designated
+negatives safely reject; no other incorrect accepted output observed. This
+remains a model-authored development set, not a generalization or user success
+rate. Remaining gaps include flexible record declarations, dynamic formulas,
+multiple explicitly named independent counters and the separate toggle behavior.
