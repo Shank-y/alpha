@@ -666,3 +666,27 @@ ambiguous operations. Thus 32/36 intended outcomes semantically verified,
 all 12 negatives safely rejected. Remaining gaps include a deliberately
 rejected low-contrast pair, named independent counters, seeded attendance
 and toggle semantics. This diagnostic is model-authored, not user accuracy.
+
+### Independent counters and seeded attendance (AH)
+
+Explicit count declarations now bind two to four named independent counters
+to distinct named local buttons with bounded signed initial values and steps.
+All declared targets must receive at least one valid action, and an action
+cannot refer to an unknown target. Counter labels can be quoted exact literals;
+the actions are the existing typed counter transitions. Local attendance list,
+sheet and tracker descriptions can specify literal student/person names before
+or after a checkbox and present-count instruction. Names are distinct; each
+checkbox starts false, updates independently and recomputes the count.
+
+[AH diagnostic](../benchmarks/phase-ah-independent-controls.json)
+[baseline](../benchmarks/phase-ah-baseline.json) rejected all eight intended
+workflows; [results](../benchmarks/phase-ah-results.json) verify eight of eight
+initial/repeated-event outcomes and all six negatives safely reject.
+[Unchanged AD observations at AH](../benchmarks/phase-ah-realistic-results.json)
+now have 32 raw exact successes, two rejections and two previously explained,
+separately verified observer discrepancies (AD18 discount label and AD35
+chart decimals), hence 34 of 36 semantically verified, all 12 designated
+negatives safely rejected. The two remaining rejections are deliberate
+inaccessible contrast and unsupported toggle. Model-authored diagnostics are
+not general accuracy claims. No persistence, external effects or arbitrary
+handlers are inferred.
