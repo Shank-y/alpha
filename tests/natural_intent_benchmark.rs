@@ -1785,3 +1785,20 @@ fn flexible_record_language_keeps_operation_boundaries() {
     app.dispatch(&key, Value::Null).unwrap();
     assert!(!find(&app.response()["view"], &json!({"text":"Ira"})));
 }
+
+#[test]
+fn phase_ag_dynamic_calculator_diagnostic() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-ag-dynamic-calculators.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AG_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 14);
+}

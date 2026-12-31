@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "detail": "Provide 2\u201316 whole-number operands",
+      "domain": "interactive_calculators",
+      "id": "AG01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: small order calculator with Unit price and Quantity fields.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "interactive_calculators",
+      "id": "AG02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Show their product as the total.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "interactive_calculators",
+      "id": "AG03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Use whole-number operands separated by and or commas",
+      "domain": "interactive_calculators",
+      "id": "AG04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'discount calculator. Enter price and discount percent to see the final price.'. Did you mean: pricing-discounts, percentage, age-calculator, average-calculator? Choose an exact module name.",
+      "domain": "interactive_calculators",
+      "id": "AG05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Show the price after the discount.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "interactive_calculators",
+      "id": "AG06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: show final price.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "interactive_calculators",
+      "id": "AG07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Use whole-number operands separated by and or commas",
+      "domain": "interactive_calculators",
+      "id": "AG08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'order calculator with Quantity and Unit price inputs. Multiply the inputs and upload the total.'. Did you mean: error-handling, feedback-states, landing-page, monitoring? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "AG09",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Use whole-number operands separated by and or commas",
+      "domain": "safety_or_ambiguity",
+      "id": "AG10",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Calculate the final price and send an email.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AG11",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Use whole-number operands separated by and or commas",
+      "domain": "safety_or_ambiguity",
+      "id": "AG12",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Show the final price and execute JavaScript.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AG13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'order calculator with Quantity and Quantity inputs. Multiply them to calculate the total.'. Did you mean: theme, age-calculator, average-calculator, bmi-calculator? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "AG14",
+      "result": "safe_rejection"
+    }
+  ]
+}
