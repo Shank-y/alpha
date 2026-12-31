@@ -929,6 +929,35 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // Editable numeric fields recalculate through genuine Wasm, including invalid recovery.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Build a little calculator for room paint. Let me enter Length and Width, then show Area which is the two numbers multiplied.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByLabel("Length",{exact:true}).fill("4.5");
+    await frame.getByLabel("Width",{exact:true}).fill("2");
+    await frame.getByText("Area: 9",{exact:true}).waitFor({timeout:25000});
+    await frame.getByLabel("Width",{exact:true}).fill("3");
+    await frame.getByText("Area: 13.5",{exact:true}).waitFor();
+    assert.equal(await frame.getByText("Area: 9",{exact:true}).count(),0);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Make a bill splitting tool with inputs Total and People. Do not allow zero people.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByLabel("Total",{exact:true}).fill("120");
+    await frame.getByLabel("People",{exact:true}).fill("3");
+    await frame.getByText("Per person: 40",{exact:true}).waitFor({timeout:25000});
+    await frame.getByLabel("People",{exact:true}).fill("0");
+    await frame.getByText("Per person: Enter a positive whole number of people",{exact:true}).waitFor();
+    await frame.getByLabel("People",{exact:true}).fill("4");
+    await frame.getByText("Per person: 30",{exact:true}).waitFor();
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a room calculator with Length and Width; Area is Length times Width. Upload the measurements to my server.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

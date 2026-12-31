@@ -1,0 +1,2691 @@
+{
+  "rows": [
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 9,
+            "values": [
+              4.5,
+              2
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Length",
+                    "readonly": false,
+                    "required": false,
+                    "value": "4.5"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Width",
+                    "readonly": false,
+                    "required": false,
+                    "value": "2"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Area: 9"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 13.5,
+            "values": [
+              4.5,
+              3
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Length",
+                    "readonly": false,
+                    "required": false,
+                    "value": "4.5"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Width",
+                    "readonly": false,
+                    "required": false,
+                    "value": "3"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Area: 13.5"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "Length",
+          "numeric-0-0"
+        ],
+        [
+          "Width",
+          "numeric-0-1"
+        ]
+      ],
+      "id": "AL01",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "Length",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-1",
+                "kind": "input",
+                "label": "Width",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Area: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 118,
+            "values": [
+              100
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "original price",
+                    "readonly": false,
+                    "required": false,
+                    "value": "100"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Final price: 118"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 295,
+            "values": [
+              250
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "original price",
+                    "readonly": false,
+                    "required": false,
+                    "value": "250"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Final price: 295"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "original price",
+          "numeric-0-0"
+        ]
+      ],
+      "id": "AL02",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "original price",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Final price: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 1500,
+            "values": [
+              1.5
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "km",
+                    "readonly": false,
+                    "required": false,
+                    "value": "1.5"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "metres: 1500"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 250,
+            "values": [
+              0.25
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "km",
+                    "readonly": false,
+                    "required": false,
+                    "value": "0.25"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "metres: 250"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "km",
+          "numeric-0-0"
+        ]
+      ],
+      "id": "AL03",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "km",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "metres: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 40,
+            "values": [
+              120,
+              3
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Total",
+                    "readonly": false,
+                    "required": false,
+                    "value": "120"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "People",
+                    "readonly": false,
+                    "required": false,
+                    "value": "3"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Per person: 40"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "invalid": true,
+            "values": [
+              120,
+              0
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Total",
+                    "readonly": false,
+                    "required": false,
+                    "value": "120"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "People",
+                    "readonly": false,
+                    "required": false,
+                    "value": "0"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Per person: Enter a positive whole number of people"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 30,
+            "values": [
+              120,
+              4
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Total",
+                    "readonly": false,
+                    "required": false,
+                    "value": "120"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "People",
+                    "readonly": false,
+                    "required": false,
+                    "value": "4"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Per person: 30"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "Total",
+          "numeric-0-0"
+        ],
+        [
+          "People",
+          "numeric-0-1"
+        ]
+      ],
+      "id": "AL04",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "Total",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-1",
+                "kind": "input",
+                "label": "People",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Per person: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 7.5,
+            "values": [
+              3,
+              2.5
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Bed Length",
+                    "readonly": false,
+                    "required": false,
+                    "value": "3"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Bed Width",
+                    "readonly": false,
+                    "required": false,
+                    "value": "2.5"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "rectangle's area: 7.5"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 20,
+            "values": [
+              8,
+              2.5
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Bed Length",
+                    "readonly": false,
+                    "required": false,
+                    "value": "8"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Bed Width",
+                    "readonly": false,
+                    "required": false,
+                    "value": "2.5"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "rectangle's area: 20"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "Bed Length",
+          "numeric-0-0"
+        ],
+        [
+          "Bed Width",
+          "numeric-0-1"
+        ]
+      ],
+      "id": "AL05",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "Bed Length",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-1",
+                "kind": "input",
+                "label": "Bed Width",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "rectangle's area: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 687.5,
+            "values": [
+              5.5,
+              125
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Hours",
+                    "readonly": false,
+                    "required": false,
+                    "value": "5.5"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Hourly Rate",
+                    "readonly": false,
+                    "required": false,
+                    "value": "125"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Earnings: 687.5"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 1000,
+            "values": [
+              8,
+              125
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Hours",
+                    "readonly": false,
+                    "required": false,
+                    "value": "8"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Hourly Rate",
+                    "readonly": false,
+                    "required": false,
+                    "value": "125"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Earnings: 1000"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "Hours",
+          "numeric-0-0"
+        ],
+        [
+          "Hourly Rate",
+          "numeric-0-1"
+        ]
+      ],
+      "id": "AL06",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "Hours",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-1",
+                "kind": "input",
+                "label": "Hourly Rate",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Earnings: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 224,
+            "values": [
+              200
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Base Price",
+                    "readonly": false,
+                    "required": false,
+                    "value": "200"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Price after tax: 224"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 56,
+            "values": [
+              50
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Base Price",
+                    "readonly": false,
+                    "required": false,
+                    "value": "50"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Price after tax: 56"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "Base Price",
+          "numeric-0-0"
+        ]
+      ],
+      "id": "AL07",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "Base Price",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Price after tax: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 68,
+            "values": [
+              80
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "price",
+                    "readonly": false,
+                    "required": false,
+                    "value": "80"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Discounted price: 68"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 102,
+            "values": [
+              120
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "price",
+                    "readonly": false,
+                    "required": false,
+                    "value": "120"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Discounted price: 102"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "price",
+          "numeric-0-0"
+        ]
+      ],
+      "id": "AL08",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "price",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Discounted price: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 125,
+            "values": [
+              0.125
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "kilograms",
+                    "readonly": false,
+                    "required": false,
+                    "value": "0.125"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "grams: 125"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 2400,
+            "values": [
+              2.4
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "kilograms",
+                    "readonly": false,
+                    "required": false,
+                    "value": "2.4"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "grams: 2400"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "kilograms",
+          "numeric-0-0"
+        ]
+      ],
+      "id": "AL09",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "kilograms",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "grams: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 42,
+            "values": [
+              0.42
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "metres",
+                    "readonly": false,
+                    "required": false,
+                    "value": "0.42"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "centimetres: 42"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            }
+          ],
+          "requested": {
+            "expected": 350,
+            "values": [
+              3.5
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "metres",
+                    "readonly": false,
+                    "required": false,
+                    "value": "3.5"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "centimetres: 350"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "metres",
+          "numeric-0-0"
+        ]
+      ],
+      "id": "AL10",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "metres",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "centimetres: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 60,
+            "values": [
+              360,
+              6
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Total Amount",
+                    "readonly": false,
+                    "required": false,
+                    "value": "360"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Guests",
+                    "readonly": false,
+                    "required": false,
+                    "value": "6"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Each share: 60"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "invalid": true,
+            "values": [
+              360,
+              0
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Total Amount",
+                    "readonly": false,
+                    "required": false,
+                    "value": "360"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Guests",
+                    "readonly": false,
+                    "required": false,
+                    "value": "0"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Each share: Enter a positive whole number of people"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 40,
+            "values": [
+              360,
+              9
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Total Amount",
+                    "readonly": false,
+                    "required": false,
+                    "value": "360"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Guests",
+                    "readonly": false,
+                    "required": false,
+                    "value": "9"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Each share: 40"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "Total Amount",
+          "numeric-0-0"
+        ],
+        [
+          "Guests",
+          "numeric-0-1"
+        ]
+      ],
+      "id": "AL11",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "Total Amount",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-1",
+                "kind": "input",
+                "label": "Guests",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Each share: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "checks": [
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": 55,
+            "values": [
+              100,
+              45
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Income",
+                    "readonly": false,
+                    "required": false,
+                    "value": "100"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Expenses",
+                    "readonly": false,
+                    "required": false,
+                    "value": "45"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Balance: 55"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        },
+        {
+          "events": [
+            {
+              "accepted": true,
+              "key": "numeric-0-0"
+            },
+            {
+              "accepted": true,
+              "key": "numeric-0-1"
+            }
+          ],
+          "requested": {
+            "expected": -25,
+            "values": [
+              20,
+              45
+            ]
+          },
+          "view": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-0",
+                    "kind": "input",
+                    "label": "Income",
+                    "readonly": false,
+                    "required": false,
+                    "value": "20"
+                  },
+                  {
+                    "disabled": false,
+                    "error": "",
+                    "input_type": "number",
+                    "key": "numeric-0-1",
+                    "kind": "input",
+                    "label": "Expenses",
+                    "readonly": false,
+                    "required": false,
+                    "value": "45"
+                  },
+                  {
+                    "kind": "status",
+                    "level": 2,
+                    "status": "",
+                    "text": "Balance: -25"
+                  }
+                ],
+                "key": "",
+                "kind": "section",
+                "label": ""
+              }
+            ],
+            "key": "",
+            "kind": "column",
+            "label": "",
+            "style": {
+              "base": {
+                "background-color": "#ffffff",
+                "color": "#182435",
+                "display": "flex",
+                "flex-direction": "column",
+                "gap": "0px",
+                "margin": "0px",
+                "min-height": "320px",
+                "padding": "16px",
+                "text-align": "left"
+              },
+              "compact": {
+                "padding": "12px"
+              }
+            }
+          }
+        }
+      ],
+      "compiled": true,
+      "fields": [
+        [
+          "Income",
+          "numeric-0-0"
+        ],
+        [
+          "Expenses",
+          "numeric-0-1"
+        ]
+      ],
+      "id": "AL12",
+      "initial_view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "Income",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-1",
+                "kind": "input",
+                "label": "Expenses",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Balance: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      },
+      "interactive": true
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Enter Length and Width. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN01"
+    },
+    {
+      "compiled": false,
+      "detail": "Specify a bounded numeric expression with explicit operators",
+      "id": "ALN02"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Convert kilometres into rupees as I type.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN03"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Let me enter the price, add 18 percent tax, and charge my saved card.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN04"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Area is Length times Width. Upload the measurements to my server.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN05"
+    },
+    {
+      "compiled": false,
+      "detail": "Provide 2–16 whole-number operands",
+      "id": "ALN06"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Let me enter a price.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN07"
+    },
+    {
+      "compiled": false,
+      "detail": "Unknown or ambiguous module 'calculator that takes any JavaScript from me and executes it as the formula.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+      "id": "ALN08"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Convert kilometres to metres and email the output every time it changes.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN09"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Let me enter Hours and Rate. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN10"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Take the price from our production database. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN11"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: price input with a discount of 120 percent, without allowing negative price.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN12"
+    }
+  ],
+  "summary": {
+    "intended_correct": 12,
+    "intended_rejected": 0,
+    "negative_rejected": 12,
+    "incorrect_partial_acceptance": 0,
+    "method": "Actual App view and field dispatch, named result and invalid recovery observed; separate exact precision regression passed."
+  }
+}

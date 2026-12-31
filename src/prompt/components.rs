@@ -53,6 +53,7 @@ pub enum Component {
     Attendance {
         names: Vec<String>,
     },
+    NumericCalc(super::calculator_roles::Spec),
     OrderCalc,
     ReorderCheck,
     DiscountCheck,
@@ -156,6 +157,7 @@ pub fn starts(tokens: &[Token]) -> bool {
         | "expense-records-descending"
         | "expense-records-export"
         | "attendance-list"
+        | "numeric-calculator"
         | "order-calculator"
         | "reorder-check"
         | "discount-check"
@@ -187,6 +189,9 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
         return Ok(None);
     }
     Ok(Some(match key(ts, 0).as_str() {
+        "numeric-calculator" if ts.len() == 2 && ts[1].quoted => {
+            Component::NumericCalc(super::calculator_roles::Spec::decode(&ts[1].text, line)?)
+        }
         "generic-records" if ts.len() == 2 && ts[1].quoted => {
             Component::GenericRecords(super::generic_records::Spec::decode(&ts[1].text, line)?)
         }
@@ -678,6 +683,7 @@ impl Component {
             Self::TextRecords(kind) => kind.canonical().into(),
             Self::GenericRecords(spec) => format!("generic-records {}", quoted(&spec.canonical())),
             Self::Attendance { names } => format!("attendance-list {}", list(names)),
+            Self::NumericCalc(spec) => format!("numeric-calculator {}", quoted(&spec.canonical())),
             Self::OrderCalc => "order-calculator".into(),
             Self::ReorderCheck => "reorder-check".into(),
             Self::DiscountCheck => "discount-check".into(),
@@ -799,6 +805,11 @@ pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
                 state.insert(format!("formula{i}first"), json!(""));
                 state.insert(format!("formula{i}second"), json!(""));
             }
+            Component::NumericCalc(spec) => {
+                for (key, value) in super::calculator_roles::initial(i, spec) {
+                    state.insert(key, value);
+                }
+            }
             Component::OrderCalc => {
                 state.insert(format!("order{i}qty"), json!(""));
                 state.insert(format!("order{i}price"), json!(""));
@@ -852,6 +863,14 @@ pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
 }
 pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
     let mut result = String::new();
+    if components(plan).any(|(_, _, c)| matches!(c, Component::NumericCalc(_))) {
+        result.push_str(super::calculator_roles::HELPERS);
+        for (i, _, c) in components(plan) {
+            if let Component::NumericCalc(spec) = c {
+                result.push_str(&super::calculator_roles::helper(i, spec));
+            }
+        }
+    }
     if let Some((_, _, Component::Navigation { labels })) =
         components(plan).find(|(_, _, c)| matches!(c, Component::Navigation { .. }))
     {
@@ -978,6 +997,7 @@ pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
 pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Diagnostic> {
     let q = emit::quote;
     match c {
+        Component::NumericCalc(spec) => super::calculator_roles::expression(index,spec),
         Component::Navigation { labels } => {
             let links=labels.iter().enumerate().map(|(n,label)|emit::literal(&json!({"kind":"link","key":link_key(index,n),"label":label,"route":route(n)}))).collect::<Result<Vec<_>,_>>()?;
             Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"row\",\"children\":[{}]}},{{\"kind\":\"heading\",\"level\":2,\"text\":NAV_TITLE(state.route)}}]}}",links.join(",")))
@@ -1069,6 +1089,7 @@ pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
                 cases.push(case(&event_action(i,"formula-first"),&format!("Set state.formula{i}first to event.value"))?);
                 cases.push(case(&event_action(i,"formula-second"),&format!("Set state.formula{i}second to event.value"))?);
             }
+            Component::NumericCalc(spec)=>{for n in 0..spec.fields.len(){cases.push(case(&super::calculator_roles::control_key(i,n),&format!("Set state.{} to event.value",super::calculator_roles::state_key(i,n)))?);}}
             Component::OrderCalc=>{
                 cases.push(case(&event_action(i,"order-qty"),&format!("Set state.order{i}qty to event.value"))?);
                 cases.push(case(&event_action(i,"order-price"),&format!("Set state.order{i}price to event.value"))?);
@@ -1255,6 +1276,9 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                 {
                     return Err(fail());
                 }
+            }
+            Component::NumericCalc(spec) => {
+                super::calculator_roles::verify(i, spec, state, view, line)?
             }
             Component::OrderCalc => {
                 let qty = state[format!("order{i}qty")].as_str().ok_or_else(fail)?;
@@ -1533,6 +1557,25 @@ pub fn verify_behavior(
                     compare(&app, &expected, line)?;
                 }
                 "Local derived formula recalculates from validated exact inputs without mutating other state"
+            }
+            Component::NumericCalc(spec) => {
+                for (n, value) in [
+                    (0, "4.5"),
+                    (1, "2"),
+                    (0, "8"),
+                    (1, "0"),
+                    (0, "bad"),
+                    (0, "3"),
+                    (1, "3"),
+                ] {
+                    if n >= spec.fields.len() {
+                        continue;
+                    }
+                    app.dispatch(&super::calculator_roles::control_key(i, n), json!(value))?;
+                    expected[super::calculator_roles::state_key(i, n)] = json!(value);
+                    compare(&app, &expected, line)?;
+                }
+                "Editable numeric operands recalculate the named result and recover after invalid inputs"
             }
             Component::OrderCalc => {
                 for (suffix, value) in [
