@@ -1,0 +1,130 @@
+{
+  "rows": [
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: show Area which is the two numbers multiplied.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AL01"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: price should include a tax of 18 percent. Let me enter the original price. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AL02"
+    },
+    {
+      "compiled": false,
+      "detail": "Unknown or ambiguous module 'calculator to convert km into metres. It should recalculate while I type.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+      "id": "AL03"
+    },
+    {
+      "compiled": false,
+      "detail": "Unknown or ambiguous module 'bill splitting tool with inputs Total and People. Do not allow zero people.'. Did you mean: bill-splitter, error-handling, feedback-states, landing-page? Choose an exact module name.",
+      "id": "AL04"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: For my garden, let me type the Bed Length and Bed Width.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AL05"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Show Earnings equal to Hours times Hourly Rate.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AL06"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: price calculator. Enter the Base Price and give me the price after a 12 percent tax.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AL07"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Let me enter a price. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AL08"
+    },
+    {
+      "compiled": false,
+      "detail": "Unknown or ambiguous module 'converter from kilograms to grams. Update the answer when I change the number.'. Did you mean: theme, two-factor, weather-app, case-converter? Choose an exact module name.",
+      "id": "AL09"
+    },
+    {
+      "compiled": false,
+      "detail": "Unknown or ambiguous module 'tool for converting metres to centimetres as I type.'. Did you mean: email-format, form-builder, form-validation, multi-step-form? Choose an exact module name.",
+      "id": "AL10"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Split a total amount equally among a number of guests. Let me enter Total Amount and Guests. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AL11"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Calculator with Income and Expenses as editable values. Balance is Income minus Expenses.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AL12"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Enter Length and Width. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN01"
+    },
+    {
+      "compiled": false,
+      "detail": "Specify a bounded numeric expression with explicit operators",
+      "id": "ALN02"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Convert kilometres into rupees as I type.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN03"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Let me enter the price, add 18 percent tax, and charge my saved card.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN04"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Area is Length times Width. Upload the measurements to my server.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN05"
+    },
+    {
+      "compiled": false,
+      "detail": "Provide 2–16 whole-number operands",
+      "id": "ALN06"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Let me enter a price.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN07"
+    },
+    {
+      "compiled": false,
+      "detail": "Unknown or ambiguous module 'calculator that takes any JavaScript from me and executes it as the formula.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+      "id": "ALN08"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Convert kilometres to metres and email the output every time it changes.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN09"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Let me enter Hours and Rate. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN10"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Take the price from our production database. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN11"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: price input with a discount of 120 percent, without allowing negative price.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ALN12"
+    }
+  ],
+  "summary": {
+    "intended_correct": 0,
+    "intended_rejected": 12,
+    "negative_rejected": 12,
+    "incorrect_partial_acceptance": 0
+  }
+}
