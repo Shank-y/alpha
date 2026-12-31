@@ -1606,3 +1606,17 @@ fn phase_ac_local_reveal_diagnostic() {
         }
     }
 }
+
+#[test]
+fn phase_ad_realistic_diagnostic() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-ad-realistic-prompts.json"
+    ))
+    .unwrap();
+    let rows = cases.iter().map(|c| {
+        let (result, detail) = case(c);
+        json!({"id":c["id"],"domain":c["domain"],"tier":c["tier"],"result":result,"detail":detail})
+    }).collect::<Vec<_>>();
+    println!("REALISTIC_AD_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 48);
+}
