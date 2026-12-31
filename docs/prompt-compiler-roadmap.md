@@ -690,3 +690,27 @@ negatives safely rejected. The two remaining rejections are deliberate
 inaccessible contrast and unsupported toggle. Model-authored diagnostics are
 not general accuracy claims. No persistence, external effects or arbitrary
 handlers are inferred.
+
+### Reversible local visibility (AI)
+
+A typed local-toggle component accepts an explicit named button, literal
+message and initial hidden or visible state. It alternates a bounded Boolean
+state on each click, removes hidden content from the view, and exposes an
+optional validated Boolean expanded property as aria-expanded in both the
+browser and disabled SSR fallback. Several independent toggles can coexist;
+the earlier one-shot reveal remains idempotent and unchanged. Quoted message
+markup is inert literal text, not HTML. This is visibility, not security or
+secret storage, and never permits arbitrary execution, network or persistence.
+
+The [prospective AI fixture](../benchmarks/phase-ai-visibility-toggle.json)
+[baseline](../benchmarks/phase-ai-baseline.json) rejected all eight intended
+examples. [AI results](../benchmarks/phase-ai-results.json) verify eight
+of eight repeated local toggle workflows plus all six safe negatives.
+[Unchanged AD diagnostic](../benchmarks/phase-ai-realistic-results.json)
+has 33 exact successes, two separately verified observer discrepancies
+(AD18 discount label, AD35 chart decimal formatting), and the one
+deliberately rejected inaccessible contrast pair AD01. All 12 designated
+negatives safely reject, and all 35 feasible intended outcomes are semantically
+verified on this authored diagnostic. This is not a representative user
+success rate or evidence of unrestricted natural-language understanding.
+Fresh wider and independently authored tasks should drive further evaluation.

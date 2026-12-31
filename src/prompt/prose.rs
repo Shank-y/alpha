@@ -2762,6 +2762,75 @@ fn local_task_actions(ts: &[Token]) -> bool {
 }
 // Recognize an explicit local reveal contract, consuming the complete
 // instruction. Quoted literals become numbered placeholders for grammar matching.
+// Bidirectional visibility is an explicit typed local action, not a generic
+// code handler. Require initial state, a literal message and a literal button.
+fn toggle_request(c: &Clause) -> Option<Vec<Clause>> {
+    if c.tokens.len() > 96 {
+        return None;
+    }
+    let mut literals = Vec::new();
+    let mut parts = Vec::new();
+    for t in &c.tokens {
+        if t.quoted {
+            literals.push(t.text.as_str());
+            parts.push(format!("@{}", literals.len()));
+        } else {
+            let word = t.key();
+            if word.contains('@') {
+                return None;
+            }
+            if !word.is_empty() {
+                parts.push(word);
+            }
+        }
+    }
+    if literals.len() != 2 || literals.iter().any(|s| s.trim().is_empty()) {
+        return None;
+    }
+    let grammar = parts.join(" ");
+    use std::sync::OnceLock;
+    static BUTTON_FIRST: OnceLock<regex::Regex> = OnceLock::new();
+    static ALTERNATE: OnceLock<regex::Regex> = OnceLock::new();
+    static HIDDEN_FIRST: OnceLock<regex::Regex> = OnceLock::new();
+    static VISIBLE_FIRST: OnceLock<regex::Regex> = OnceLock::new();
+    let button=BUTTON_FIRST.get_or_init(||regex::Regex::new(
+        r"^(?:(?:make|create|build|add) )?(?:a |the )?button (?:named |called |labelled |labeled )?@1 (?:that |which )?toggles? (?:the )?visibility of @2 (?:(?:start|initially|starting) |(?:and )?start (?:with )?the (?:text|message) )(?P<state>hidden|visible)$"
+    ).expect("fixed toggle grammar"));
+    let alternate=ALTERNATE.get_or_init(||regex::Regex::new(
+        r"^(?:(?:make|create|build|add) )?(?:a |the )?button (?:named |called |labelled |labeled )?@1 (?:that |which )?shows? and hides? @2 on alternate clicks (?:initially hidden|start hidden|hidden by default)$"
+    ).expect("fixed toggle grammar"));
+    let hidden=HIDDEN_FIRST.get_or_init(||regex::Regex::new(
+        r"^(?:start with @1 hidden|initially hide @1) (?:(?:pressing|clicking|tapping) (?:the button )?@2 (?:reveals|shows|displays) it (?:and )?(?:pressing|clicking|tapping) again hides it|(?:button |a button )?@2 toggles? it on every (?:click|press|tap))$"
+    ).expect("fixed toggle grammar"));
+    let visible=VISIBLE_FIRST.get_or_init(||regex::Regex::new(
+        r"^(?:start with @1 visible|initially show @1) (?:(?:pressing|clicking|tapping) (?:the button )?@2 hides it (?:and )?(?:pressing|clicking|tapping) again (?:shows|reveals|displays) it|(?:button |a button )?@2 toggles? it on every (?:click|press|tap))$"
+    ).expect("fixed toggle grammar"));
+    let (label, message, initial) = if let Some(caps) = button.captures(&grammar) {
+        (
+            literals[0],
+            literals[1],
+            caps.name("state")?.as_str() == "visible",
+        )
+    } else if alternate.is_match(&grammar) {
+        (literals[0], literals[1], false)
+    } else if hidden.is_match(&grammar) {
+        (literals[1], literals[0], false)
+    } else if visible.is_match(&grammar) {
+        (literals[1], literals[0], true)
+    } else {
+        return None;
+    };
+    Some(vec![clause(
+        c.line,
+        vec![
+            t("local-toggle"),
+            literal(label),
+            literal(message),
+            t(if initial { "visible" } else { "hidden" }),
+        ],
+    )])
+}
+
 fn reveal_request(c: &Clause) -> Option<Vec<Clause>> {
     let mut literals = Vec::new();
     let mut grammar = Vec::new();
@@ -3201,6 +3270,7 @@ fn visual_atoms(c: &Clause) -> Option<Vec<Clause>> {
         .or_else(|| seeded_attendance(&local))
         .or_else(|| flexible_counter(&local, false))
         .or_else(|| flexible_task_list(&local))
+        .or_else(|| toggle_request(&local))
         .or_else(|| reveal_request(&local))
     {
         return Some(pieces);
@@ -3339,6 +3409,46 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
             let mut combined = c.clone();
             let mut best = parse(&combined).map(|r| (0, r));
             for (i, next) in pending.clone().take(2).enumerate() {
+                combined.tokens.extend(next.tokens);
+                if let Some(r) = parse(&combined) {
+                    best = Some((i + 1, r));
+                }
+            }
+            if let Some((n, r)) = best {
+                for _ in 0..n {
+                    pending.next();
+                }
+                out.extend(r);
+                continue;
+            }
+        }
+        if ts.iter().any(|t| t.quoted) {
+            let compose_title = ts
+                .iter()
+                .any(|t| !t.quoted && matches!(t.key().as_str(), "title" | "heading" | "page"))
+                && ts.iter().any(|t| {
+                    !t.quoted
+                        && matches!(
+                            t.key().as_str(),
+                            "hidden" | "hide" | "visible" | "show" | "toggle" | "toggles"
+                        )
+                });
+            let parse = |c: &Clause| {
+                toggle_request(c).or_else(|| {
+                    if compose_title {
+                        visual_sequence(c).filter(|parts| {
+                            parts
+                                .iter()
+                                .any(|part| k(&part.tokens, 0) == "local-toggle")
+                        })
+                    } else {
+                        None
+                    }
+                })
+            };
+            let mut combined = c.clone();
+            let mut best = parse(&combined).map(|r| (0, r));
+            for (i, next) in pending.clone().take(3).enumerate() {
                 combined.tokens.extend(next.tokens);
                 if let Some(r) = parse(&combined) {
                     best = Some((i + 1, r));

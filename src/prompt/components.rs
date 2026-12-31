@@ -38,6 +38,8 @@ pub enum Component {
     Reveal {
         button: String,
         message: String,
+        toggle: bool,
+        initial: bool,
     },
     Shopping {
         task_list: bool,
@@ -143,6 +145,7 @@ pub fn starts(tokens: &[Token]) -> bool {
         | "echo-input"
         | "email-form"
         | "local-reveal"
+        | "local-toggle"
         | "shopping-list"
         | "task-list"
         | "goal-counter"
@@ -320,7 +323,27 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
                 message: name(&ts[9..10], "", line)?,
             }
         }
-        "local-reveal" if ts.len() == 3 && ts[1].quoted && ts[2].quoted => {
+        "local-reveal" | "local-toggle" => {
+            let toggle = key(ts, 0) == "local-toggle";
+            if (toggle && ts.len() != 4)
+                || (!toggle && ts.len() != 3)
+                || !ts[1].quoted
+                || !ts[2].quoted
+            {
+                return Err(bad(
+                    line,
+                    "Supply exact quoted button and message, and initial state for a toggle",
+                ));
+            }
+            let initial = if toggle {
+                match key(ts, 3).as_str() {
+                    "hidden" => false,
+                    "visible" => true,
+                    _ => return Err(bad(line, "Toggle starts hidden or visible")),
+                }
+            } else {
+                false
+            };
             let button = name(&ts[1..2], "", line)?;
             let message = ts[2].text.clone();
             if message.trim().is_empty()
@@ -329,7 +352,12 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
             {
                 return Err(bad(line, "Supply nonempty short literal reveal text"));
             }
-            Component::Reveal { button, message }
+            Component::Reveal {
+                button,
+                message,
+                toggle,
+                initial,
+            }
         }
         "shopping-list" if ts.len() == 1 => Component::Shopping { task_list: false },
         "task-list" if ts.len() == 1 => Component::Shopping { task_list: true },
@@ -623,8 +651,22 @@ impl Component {
                     format!("echo-input {} prefix {}", quoted(name), quoted(prefix))
                 }
             }
-            Self::Reveal { button, message } => {
-                format!("local-reveal {} {}", quoted(button), quoted(message))
+            Self::Reveal {
+                button,
+                message,
+                toggle,
+                initial,
+            } => {
+                if *toggle {
+                    format!(
+                        "local-toggle {} {} {}",
+                        quoted(button),
+                        quoted(message),
+                        if *initial { "visible" } else { "hidden" }
+                    )
+                } else {
+                    format!("local-reveal {} {}", quoted(button), quoted(message))
+                }
             }
             Self::Shopping { task_list } => if *task_list {
                 "task-list"
@@ -782,8 +824,8 @@ pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
             Component::Goal { initial, .. } => {
                 state.insert(format!("goal{i}value"), json!(initial));
             }
-            Component::Reveal { .. } => {
-                state.insert(format!("reveal{i}shown"), json!(false));
+            Component::Reveal { initial, .. } => {
+                state.insert(format!("reveal{i}shown"), json!(initial));
             }
             Component::Shopping { .. } => {
                 state.insert(format!("shopping{i}items"), json!([]));
@@ -975,7 +1017,9 @@ pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Di
             Ok(format!("{{\"kind\":\"row\",\"style\":{{\"gap\":12,\"direction\":\"row\",\"compact\":{{\"direction\":\"column\"}}}},\"children\":[{{\"kind\":\"column\",\"children\":{}}},{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":state.sidebar{index}selected}}]}}]}}",emit::literal(&json!(buttons))?))
         }
         Component::Goal{name,button,threshold,message,..}=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"status\",\"text\":{} plus text(state.goal{index}value)}},{{\"kind\":\"button\",\"key\":{},\"label\":{},\"action\":{}}},{{\"kind\":\"status\",\"text\":GOAL_STATUS(state.goal{index}value,{threshold},{})}}]}}",q(&format!("{name}: "))?,q(&format!("goal-{index}-add"))?,q(button)?,q(&event_action(index,"goal"))?,q(message)?)),
-        Component::Reveal{button,message}=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"button\",\"key\":{},\"label\":{},\"action\":{}}},{{\"kind\":\"section\",\"children\":REVEAL_NODES(state.reveal{index}shown,{})}}]}}",q(&format!("reveal-{index}"))?,q(button)?,q(&event_action(index,"reveal"))?,q(message)?)),
+        Component::Reveal{button,message,toggle,..}=>{
+            let expanded=if *toggle {format!(",\"expanded\":state.reveal{index}shown")}else{String::new()};
+            Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"button\",\"key\":{},\"label\":{},\"action\":{}{expanded}}},{{\"kind\":\"section\",\"children\":REVEAL_NODES(state.reveal{index}shown,{})}}]}}",q(&format!("reveal-{index}"))?,q(button)?,q(&event_action(index,"reveal"))?,q(message)?))},
         Component::Shopping{task_list}=>{
             let title=if *task_list {"Task list"}else{"Shopping list"};
             Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":\"{title}\"}},{{\"kind\":\"input\",\"key\":{},\"label\":\"New task\",\"action\":{},\"value\":state.shopping{index}draft}},{{\"kind\":\"button\",\"key\":{},\"label\":\"Add task\",\"action\":{}}},{{\"kind\":\"section\",\"children\":SHOPPING_NODES(state.shopping{index}items,{},{})}},{{\"kind\":\"status\",\"text\":state.shopping{index}message}}]}}",q(&format!("shopping-{index}-draft"))?,q(&event_action(index,"edit"))?,q(&format!("shopping-{index}-add"))?,q(&event_action(index,"add"))?,q(&format!("shopping-{index}-remove-"))?,q(&event_action(index,"remove"))?))
@@ -1034,7 +1078,10 @@ pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
             Component::Records(kind)=>{for (action,body) in super::records::actions(i,*kind)?{cases.push(case(&action,&body)?);}}
             Component::Sidebar{..}=>cases.push(case(&event_action(i,"sidebar"),&format!("Set state.sidebar{i}selected to event.value"))?),
             Component::Goal{..}=>cases.push(case(&event_action(i,"goal"),&format!("Set state.goal{i}value to state.goal{i}value plus 1"))?),
-            Component::Reveal{..}=>cases.push(case(&event_action(i,"reveal"),&format!("Set state.reveal{i}shown to true"))?),
+            Component::Reveal{toggle,..}=>{
+                let value=if *toggle {format!("not state.reveal{i}shown")}else{"true".to_owned()};
+                cases.push(case(&event_action(i,"reveal"),&format!("Set state.reveal{i}shown to {value}"))?)
+            },
             Component::Shopping{..}=>{
                 cases.push(case(&event_action(i,"edit"),&format!("Set state.shopping{i}draft to event.value"))?);
                 cases.push(case(&event_action(i,"add"),&format!("If length(trim(state.shopping{i}draft)) is 0 or length(trim(state.shopping{i}draft)) is above 120\n                Set state.shopping{i}message to \"Enter 1–120 characters\"\n            Else\n                If length(state.shopping{i}items) is at least 100\n                    Set state.shopping{i}message to \"List limit reached\"\n                Else\n                    Set state.shopping{i}items to append(state.shopping{i}items,{{\"id\":state.shopping{i}next,\"title\":trim(state.shopping{i}draft)}})\n                    Set state.shopping{i}next to state.shopping{i}next plus 1\n                    Set state.shopping{i}draft to \"\"\n                    Set state.shopping{i}message to \"Added\""))?);
@@ -1276,7 +1323,12 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                     return Err(fail());
                 }
             }
-            Component::Reveal { button, message } => {
+            Component::Reveal {
+                button,
+                message,
+                toggle,
+                ..
+            } => {
                 let shown = state[format!("reveal{i}shown")]
                     .as_bool()
                     .ok_or_else(fail)?;
@@ -1287,6 +1339,8 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                     || view["children"][0]["kind"] != "button"
                     || view["children"][0]["label"] != *button
                     || view["children"][0]["key"] != format!("reveal-{i}")
+                    || (*toggle && view["children"][0]["expanded"] != json!(shown))
+                    || (!*toggle && view["children"][0].get("expanded").is_some())
                     || children.len() != usize::from(shown)
                     || (shown
                         && (children[0]["kind"] != "status" || children[0]["text"] != *message))
@@ -1891,13 +1945,21 @@ pub fn verify_behavior(
                 }
                 "Goal counter reveals message only at the declared threshold"
             }
-            Component::Reveal { .. } => {
-                for _ in 0..2 {
+            Component::Reveal {
+                toggle, initial, ..
+            } => {
+                let mut shown = *initial;
+                for _ in 0..if *toggle { 4 } else { 2 } {
                     app.dispatch(&format!("reveal-{i}"), Value::Null)?;
-                    expected[format!("reveal{i}shown")] = json!(true);
+                    shown = if *toggle { !shown } else { true };
+                    expected[format!("reveal{i}shown")] = json!(shown);
                     compare(&app, &expected, line)?;
                 }
-                "Initially absent literal message is revealed by the named control, idempotently"
+                if *toggle {
+                    "Named toggle alternates exact literal visibility and expanded state"
+                } else {
+                    "Initially absent literal message is revealed by the named control, idempotently"
+                }
             }
             Component::Shopping { .. } => {
                 app.dispatch(&format!("shopping-{i}-add"), Value::Null)?;

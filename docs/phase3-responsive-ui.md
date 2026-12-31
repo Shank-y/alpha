@@ -36,7 +36,7 @@ inherited/transparent pairs still need design review.
 * list -> item; table -> table_head/table_body -> table_row ->
   table_header/table_cell. Each item/cell contains normal view children.
 * heading accepts optional level (1–6); buttons can have an accessible_label
-  distinct from their visible text. Text remains literal, not HTML.
+  distinct from their visible text; optional Boolean expanded maps to aria-expanded for disclosure controls. Text remains literal, not HTML.
 * anchor is native keyboard-accessible in-app navigation with a declared
   route and optional params. The Phase 2 link button stays compatible.
 * image: MIME image/png, image/jpeg, image/webp or image/gif; base64 data and

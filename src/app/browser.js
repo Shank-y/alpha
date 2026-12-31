@@ -233,6 +233,7 @@
       const el=element("button","alpha-"+kind,n.label);
       el.type=kind==="submit"?"submit":"button";
       if(n.accessible_label)el.setAttribute("aria-label",n.accessible_label);
+      if(kind==="button"&&typeof n.expanded==="boolean")el.setAttribute("aria-expanded",String(n.expanded));
       el.id="alpha-control-"+n.key; el.disabled=n.disabled;
       if(kind!=="submit") el.addEventListener("click",()=>send(n.key,null));
       return styled(el,n);

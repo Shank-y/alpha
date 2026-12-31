@@ -1933,3 +1933,98 @@ fn independent_controls_require_distinct_targets_and_complete_actions() {
         "A local attendance sheet for students \"Eve\" and \"Uma\". Give each a present checkbox and show the present count; send it to an API.",
     ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }
+
+#[test]
+fn phase_ai_visibility_toggle_diagnostic() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-ai-visibility-toggle.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AI_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 14);
+    for (c, row) in cases.iter().zip(&rows) {
+        let built = prompt::emit::build(c["prompt"].as_str().unwrap());
+        if c["expect_reject"] == true {
+            assert_eq!(row["result"], "safe_rejection", "{row}");
+            assert!(built.is_err());
+        } else {
+            assert_eq!(row["result"], "correct", "{row}");
+            let built = built.unwrap();
+            assert!(built.interactive);
+            assert_eq!(built.verification["status"], "verified");
+            assert!(built.verification["behavior_count"].as_u64().unwrap() > 0);
+        }
+    }
+    let broad: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-ad-realistic-prompts.json"
+    ))
+    .unwrap();
+    let c = broad.iter().find(|c| c["id"] == "AD24").unwrap();
+    let (result, detail) = case(c);
+    assert_eq!(result, "correct", "{detail}");
+}
+
+#[test]
+fn toggles_are_independent_and_accessibly_report_their_state() {
+    let source = r#"A button "First" toggles visibility of "<i>First value</i>". Start hidden; A button "Second" toggles visibility of "Second value". Start visible."#;
+    let built = prompt::emit::build(source).unwrap();
+    let mut app = App::new(built.program).unwrap();
+    let assert_view = |app: &App, a: bool, b: bool| {
+        let view = &app.response()["view"];
+        assert!(find(
+            view,
+            &json!({"kind":"button","label":"First","expanded":a})
+        ));
+        assert!(find(
+            view,
+            &json!({"kind":"button","label":"Second","expanded":b})
+        ));
+        assert_eq!(find(view, &json!({"text":"<i>First value</i>"})), a);
+        assert_eq!(find(view, &json!({"text":"Second value"})), b);
+    };
+    assert_view(&app, false, true);
+    for (label, a, b) in [
+        ("First", true, true),
+        ("Second", true, false),
+        ("First", false, false),
+        ("Second", false, true),
+    ] {
+        let key = control_by_label(&app.response()["view"], label)
+            .unwrap()
+            .to_owned();
+        app.dispatch(&key, Value::Null).unwrap();
+        assert_view(&app, a, b);
+    }
+    let one = prompt::emit::build(
+        r#"A button "Reveal" that shows "Text" when clicked, initially hidden."#,
+    )
+    .unwrap();
+    let mut one = App::new(one.program).unwrap();
+    let key = control_by_label(&one.response()["view"], "Reveal")
+        .unwrap()
+        .to_owned();
+    for _ in 0..2 {
+        one.dispatch(&key, Value::Null).unwrap();
+        assert!(find(&one.response()["view"], &json!({"text":"Text"})));
+        assert!(!find(
+            &one.response()["view"],
+            &json!({"kind":"button","expanded":true})
+        ));
+    }
+    for source in [
+        r#"local-toggle "Button" "Message" maybe"#,
+        r#"local-toggle "Button" "Message" "hidden""#,
+        r#"Start with "Text" hidden; pressing "Toggle" reveals it, pressing again hides it; execute arbitrary JavaScript"#,
+        r#"Start with "Text" visible. Pressing "Switch" reveals it and pressing again hides it."#,
+        r#"Start with "Text" hidden; pressing "Switch" reveals it, pressing again hides it, then upload it."#,
+    ] {
+        assert!(prompt::emit::build(source).is_err(), "{source}");
+    }
+}
