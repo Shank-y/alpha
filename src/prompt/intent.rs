@@ -1057,6 +1057,7 @@ pub(super) fn plan_with_glossary(
     inherited: &super::terminology::Glossary,
 ) -> Result<Plan, Diagnostic> {
     let (clauses, glossary) = super::terminology::expand(lex(input)?, inherited)?;
+    let clauses = super::quantity_relations::normalize(&clauses)?.unwrap_or(clauses);
     let mut target = None;
     let mut elements = Vec::new();
     let mut style = Style::default();

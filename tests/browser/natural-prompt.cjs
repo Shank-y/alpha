@@ -885,6 +885,27 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // Whole-sentence relational calculations use the genuine Wasm runtime.
+    for (const [prompt,answer,unit] of [
+      ["My monthly rent is 7500, internet is 699, and electricity is 1350. Tell me the combined expense.","9549",null],
+      ["If I save 250 rupees per week for 12 weeks how much do I have?","3000","rupees"],
+      ["I have a bill of 840 and three people will share equally. Show what each owes.","280",null],
+      ["The score is 42 out of 60. Convert it into a percentage.","70","Percent"]
+    ]) {
+      if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+      await page.locator("#source").fill(prompt);
+      await page.getByRole("button",{name:"Build app",exact:true}).click();
+      await frame.getByText(answer,{exact:true}).waitFor({timeout:25000});
+      if(unit)await frame.getByText(unit,{exact:true}).waitFor();
+      assert.equal(await frame.locator("#alpha-error").textContent(),"");
+      assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+      await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    }
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("I earn 45 dollars per day for 8 weeks. How much in total?");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

@@ -1,0 +1,132 @@
+[
+  {
+    "detail": "Unsupported or ambiguous instruction: My monthly rent is 7500, internet is 699, and electricity is 1350. Tell me the combined expense.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q01",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: If I save 250 rupees per week for 12 weeks how much do I have?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q02",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I have a bill of 840 and three people will share equally.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q03",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: score is 42 out of 60. Convert it into a percentage.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q04",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: Food is 24.50, travel is 10.25 and books is 12. Find the total.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q05",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: My rent is 450, food is 75.50 and electricity is 12.25.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q06",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I earn 45 dollars per day for 8 days. How much in total?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q07",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: If I spend 6.50 pounds per month for 3 months, what is the total?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q08",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I use 2 litres per day for 9 days. How much do I use?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q09",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: bill of 125 and five people will share equally. How much per person?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q10",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I have a bill of 22.5 and three people will share equally. Find the amount per person.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q11",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: grade is 18 out of 24. What percentage is that?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q12",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I got 9 out of 20.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q13",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: result is 1 out of 8.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "Q14",
+    "outcome": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I earn 45 dollars per day for 8 weeks. How much in total?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N01",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: If I save 250 rupees per week for 12 weeks how much do I have and send it to a webhook?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N02",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: Food is 24.50 and travel is 10.25. Find the total and delete my records.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N03",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I have a bill of 840 and zero people will share equally.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N04",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: score is 42 out of 0. Convert it into a percentage.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N05",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: grade is 30 out of 24. What percentage is that?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N06",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: Rent is 450, food is something. Find the total.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N07",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: My rent is 450 and rent is 75.50.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N08",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: Food is 24.50 dollars and travel is 10.25 rupees. Find the total.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N09",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I have a bill of 100 and three people will share equally.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N10",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I save 250 rupees per week for 12 weeks and 2 months. How much in total?. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N11",
+    "outcome": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: I earn 12 dollars per day for 6 days. How much in total? Upload the output.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "N12",
+    "outcome": "safe_rejection"
+  }
+]
