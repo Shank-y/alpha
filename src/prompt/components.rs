@@ -35,7 +35,9 @@ pub enum Component {
         name: String,
         prefix: String,
     },
-    Shopping,
+    Shopping {
+        task_list: bool,
+    },
     Sidebar {
         labels: Vec<String>,
     },
@@ -137,6 +139,7 @@ pub fn starts(tokens: &[Token]) -> bool {
         | "echo-input"
         | "email-form"
         | "shopping-list"
+        | "task-list"
         | "goal-counter"
         | "sidebar-menu"
         | "generic-records"
@@ -312,7 +315,8 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
                 message: name(&ts[9..10], "", line)?,
             }
         }
-        "shopping-list" if ts.len() == 1 => Component::Shopping,
+        "shopping-list" if ts.len() == 1 => Component::Shopping { task_list: false },
+        "task-list" if ts.len() == 1 => Component::Shopping { task_list: true },
         "email-form" => Component::Form {
             name: name(&ts[1..], "Contact form", line)?,
             fields: vec!["Email".into()],
@@ -603,7 +607,12 @@ impl Component {
                     format!("echo-input {} prefix {}", quoted(name), quoted(prefix))
                 }
             }
-            Self::Shopping => "shopping-list".into(),
+            Self::Shopping { task_list } => if *task_list {
+                "task-list"
+            } else {
+                "shopping-list"
+            }
+            .into(),
             Self::Records(kind) => kind.canonical().into(),
             Self::TextRecords(kind) => kind.canonical().into(),
             Self::GenericRecords(spec) => format!("generic-records {}", quoted(&spec.canonical())),
@@ -754,7 +763,7 @@ pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
             Component::Goal { initial, .. } => {
                 state.insert(format!("goal{i}value"), json!(initial));
             }
-            Component::Shopping => {
+            Component::Shopping { .. } => {
                 state.insert(format!("shopping{i}items"), json!([]));
                 state.insert(format!("shopping{i}draft"), json!(""));
                 state.insert(format!("shopping{i}next"), json!(1));
@@ -881,7 +890,7 @@ pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
     if components(plan).any(|(_, _, c)| matches!(c, Component::Goal { .. })) {
         result.push_str("Function GOAL_STATUS with value as Integer, threshold as Integer, message as Text returns Text\n    If value is at least threshold\n        Return message\n    Return \"\"\n\n");
     }
-    if components(plan).any(|(_, _, c)| matches!(c, Component::Shopping)) {
+    if components(plan).any(|(_, _, c)| matches!(c, Component::Shopping { .. })) {
         result.push_str(r#"Function SHOPPING_NODES with items as List, prefix as Text, action as Text returns List
     Let rows is []
     For each item in items
@@ -934,8 +943,9 @@ pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Di
             Ok(format!("{{\"kind\":\"row\",\"style\":{{\"gap\":12,\"direction\":\"row\",\"compact\":{{\"direction\":\"column\"}}}},\"children\":[{{\"kind\":\"column\",\"children\":{}}},{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":state.sidebar{index}selected}}]}}]}}",emit::literal(&json!(buttons))?))
         }
         Component::Goal{name,button,threshold,message,..}=>Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"status\",\"text\":{} plus text(state.goal{index}value)}},{{\"kind\":\"button\",\"key\":{},\"label\":{},\"action\":{}}},{{\"kind\":\"status\",\"text\":GOAL_STATUS(state.goal{index}value,{threshold},{})}}]}}",q(&format!("{name}: "))?,q(&format!("goal-{index}-add"))?,q(button)?,q(&event_action(index,"goal"))?,q(message)?)),
-        Component::Shopping=>{
-            Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":\"Shopping list\"}},{{\"kind\":\"input\",\"key\":{},\"label\":\"New task\",\"action\":{},\"value\":state.shopping{index}draft}},{{\"kind\":\"button\",\"key\":{},\"label\":\"Add task\",\"action\":{}}},{{\"kind\":\"section\",\"children\":SHOPPING_NODES(state.shopping{index}items,{},{})}},{{\"kind\":\"status\",\"text\":state.shopping{index}message}}]}}",q(&format!("shopping-{index}-draft"))?,q(&event_action(index,"edit"))?,q(&format!("shopping-{index}-add"))?,q(&event_action(index,"add"))?,q(&format!("shopping-{index}-remove-"))?,q(&event_action(index,"remove"))?))
+        Component::Shopping{task_list}=>{
+            let title=if *task_list {"Task list"}else{"Shopping list"};
+            Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"heading\",\"text\":\"{title}\"}},{{\"kind\":\"input\",\"key\":{},\"label\":\"New task\",\"action\":{},\"value\":state.shopping{index}draft}},{{\"kind\":\"button\",\"key\":{},\"label\":\"Add task\",\"action\":{}}},{{\"kind\":\"section\",\"children\":SHOPPING_NODES(state.shopping{index}items,{},{})}},{{\"kind\":\"status\",\"text\":state.shopping{index}message}}]}}",q(&format!("shopping-{index}-draft"))?,q(&event_action(index,"edit"))?,q(&format!("shopping-{index}-add"))?,q(&event_action(index,"add"))?,q(&format!("shopping-{index}-remove-"))?,q(&event_action(index,"remove"))?))
         }
         Component::Select{name,options,..}=>{
             let options=options.iter().map(|v|json!({"label":v,"value":v})).collect::<Vec<_>>();
@@ -991,7 +1001,7 @@ pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
             Component::Records(kind)=>{for (action,body) in super::records::actions(i,*kind)?{cases.push(case(&action,&body)?);}}
             Component::Sidebar{..}=>cases.push(case(&event_action(i,"sidebar"),&format!("Set state.sidebar{i}selected to event.value"))?),
             Component::Goal{..}=>cases.push(case(&event_action(i,"goal"),&format!("Set state.goal{i}value to state.goal{i}value plus 1"))?),
-            Component::Shopping=>{
+            Component::Shopping{..}=>{
                 cases.push(case(&event_action(i,"edit"),&format!("Set state.shopping{i}draft to event.value"))?);
                 cases.push(case(&event_action(i,"add"),&format!("If length(trim(state.shopping{i}draft)) is 0 or length(trim(state.shopping{i}draft)) is above 120\n                Set state.shopping{i}message to \"Enter 1–120 characters\"\n            Else\n                If length(state.shopping{i}items) is at least 100\n                    Set state.shopping{i}message to \"List limit reached\"\n                Else\n                    Set state.shopping{i}items to append(state.shopping{i}items,{{\"id\":state.shopping{i}next,\"title\":trim(state.shopping{i}draft)}})\n                    Set state.shopping{i}next to state.shopping{i}next plus 1\n                    Set state.shopping{i}draft to \"\"\n                    Set state.shopping{i}message to \"Added\""))?);
                 cases.push(case(&event_action(i,"remove"),&format!("Let remaining is []\n            For each item in state.shopping{i}items\n                If item.id is not event.value\n                    Set remaining to append(remaining,item)\n            Set state.shopping{i}items to remaining\n            Set state.shopping{i}message to \"Removed\""))?);
@@ -1232,7 +1242,12 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                     return Err(fail());
                 }
             }
-            Component::Shopping => {
+            Component::Shopping { task_list } => {
+                let title = if *task_list {
+                    "Task list"
+                } else {
+                    "Shopping list"
+                };
                 let rows = view["children"][3]["children"]
                     .as_array()
                     .ok_or_else(fail)?;
@@ -1240,7 +1255,7 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                     .as_array()
                     .ok_or_else(fail)?;
                 if view["kind"] != "section"
-                    || view["children"][0]["text"] != "Shopping list"
+                    || view["children"][0]["text"] != title
                     || view["children"][1]["kind"] != "input"
                     || view["children"][1]["key"] != format!("shopping-{i}-draft")
                     || view["children"][1]["value"] != state[format!("shopping{i}draft")]
@@ -1824,7 +1839,7 @@ pub fn verify_behavior(
                 }
                 "Goal counter reveals message only at the declared threshold"
             }
-            Component::Shopping => {
+            Component::Shopping { .. } => {
                 app.dispatch(&format!("shopping-{i}-add"), Value::Null)?;
                 expected[format!("shopping{i}message")] = json!("Enter 1–120 characters");
                 compare(&app, &expected, line)?;
@@ -1846,7 +1861,7 @@ pub fn verify_behavior(
                 expected[format!("shopping{i}items")] = json!([{"id":2,"title":"Rice"}]);
                 expected[format!("shopping{i}message")] = json!("Removed");
                 compare(&app, &expected, line)?;
-                "Local shopping list adds explicit entries, removes selected item, preserves other entries"
+                "Local list adds explicit entries, removes selected item, preserves other entries"
             }
             Component::Select { options, .. } => {
                 for value in options {

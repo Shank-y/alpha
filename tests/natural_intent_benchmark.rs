@@ -53,7 +53,11 @@ fn find_chart(node: &Value, wanted: &Value) -> bool {
             .is_some_and(|children| children.iter().any(|child| find_chart(child, wanted)))
 }
 fn control_by_label<'a>(node: &'a Value, label: &str) -> Option<&'a str> {
-    if node["label"] == label
+    let name = node["accessible_label"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .or_else(|| node["label"].as_str());
+    if name == Some(label)
         && matches!(
             node["kind"].as_str(),
             Some("input" | "select" | "button" | "checkbox" | "submit")
@@ -1493,4 +1497,84 @@ fn ordinary_visual_wording_rejects_incomplete_and_action_like_tails() {
     ] {
         assert!(prompt::emit::build(source).is_err(), "{source}");
     }
+}
+
+#[test]
+fn phase_ab_local_actions_diagnostic() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-ab-local-actions.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AB_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 20);
+    for (c, row) in cases.iter().zip(&rows) {
+        assert_eq!(
+            row["result"],
+            if c["expect_reject"] == true {
+                "safe_rejection"
+            } else {
+                "correct"
+            },
+            "{row}"
+        );
+        let built = prompt::emit::build(c["prompt"].as_str().unwrap());
+        if c["expect_reject"] == true {
+            assert!(built.is_err());
+        } else {
+            let built = built.unwrap();
+            assert!(built.editable);
+            assert_eq!(built.verification["status"], "verified");
+            if c["domain"] != "unit_price" {
+                assert!(built.interactive);
+                assert!(built.verification["behavior_count"].as_u64().unwrap() > 0);
+            }
+        }
+    }
+}
+
+#[test]
+fn natural_counter_value_and_local_task_list_reuse_checked_contracts() {
+    let plain = prompt::emit::build(
+        "Counter \"Legacy\" starting at 4; button \"More\" increments Legacy by 2",
+    )
+    .unwrap();
+    let mut app = App::new(plain.program).unwrap();
+    assert!(find(&app.response()["view"], &json!({"text":"Legacy: 4"})));
+    let key = control_by_label(&app.response()["view"], "More")
+        .unwrap()
+        .to_owned();
+    app.dispatch(&key, Value::Null).unwrap();
+    assert!(find(&app.response()["view"], &json!({"text":"Legacy: 6"})));
+    let new=prompt::emit::build("Build a counter starting at 0 with a button named \"More\". Each click should increase by one.").unwrap();
+    let mut app = App::new(new.program).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"0","kind":"status"})
+    ));
+    let key = control_by_label(&app.response()["view"], "More")
+        .unwrap()
+        .to_owned();
+    app.dispatch(&key, Value::Null).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"text":"1","kind":"status"})
+    ));
+    let list = prompt::emit::build("task-list").unwrap();
+    let app = App::new(list.program).unwrap();
+    assert!(find(
+        &app.response()["view"],
+        &json!({"kind":"heading","text":"Task list"})
+    ));
+    for source in [
+       "Build a counter starting at 1000001 with a button named \"Plus\". Each click increases by 1.",
+       "Create a counter starting at 1 with a button named \"Plus\". Each click increases by 1001.",
+       "Make a calculator for the price of 1000001 things at 1 each.",
+       "Calculate the price of 2 things at 1.0000001 each.",
+       "I want a local task list. Add tasks and remove them. Upload them.",
+    ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }

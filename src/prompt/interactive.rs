@@ -17,12 +17,28 @@ pub enum Action {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Widget {
-    Counter { name: String, initial: i64 },
-    TextInput { name: String },
-    Checkbox { name: String, initial: bool },
-    DisplayInput { target: Option<String> },
-    DisplaySubmitted { target: Option<String> },
-    Button { label: String, action: Action },
+    Counter {
+        name: String,
+        initial: i64,
+        separate_value: bool,
+    },
+    TextInput {
+        name: String,
+    },
+    Checkbox {
+        name: String,
+        initial: bool,
+    },
+    DisplayInput {
+        target: Option<String>,
+    },
+    DisplaySubmitted {
+        target: Option<String>,
+    },
+    Button {
+        label: String,
+        action: Action,
+    },
 }
 fn bad(line: usize, msg: impl Into<String>) -> Diagnostic {
     Diagnostic::new(line, msg)
@@ -98,7 +114,7 @@ fn target(ts: &[Token], kind: &str, line: usize) -> Result<Option<String>, Diagn
 pub fn starts(ts: &[Token]) -> bool {
     let ts = strip_article(ts);
     match key(ts, 0).as_str() {
-        "counter" | "button" | "input" | "checkbox" => true,
+        "counter" | "counter-value" | "button" | "input" | "checkbox" => true,
         "text" => key(ts, 1) == "input",
         "display" | "show" => {
             let rest = strip_article(&ts[1..]);
@@ -202,6 +218,7 @@ pub fn contextual_counter(
         Widget::Counter {
             name: name.clone(),
             initial: 0,
+            separate_value: false,
         },
         Widget::Button {
             label: button,
@@ -219,7 +236,7 @@ pub fn parse(ts: &[Token], line: usize) -> Result<Option<Widget>, Diagnostic> {
     }
     let first = key(ts, 0);
     let widget = match first.as_str() {
-        "counter" => {
+        "counter" | "counter-value" => {
             let rest = &ts[1..];
             let start = rest.iter().position(|t| {
                 !t.quoted
@@ -237,7 +254,11 @@ pub fn parse(ts: &[Token], line: usize) -> Result<Option<Widget>, Diagnostic> {
             } else {
                 (label(rest, line, Some("Counter"))?, 0)
             };
-            Widget::Counter { name, initial }
+            Widget::Counter {
+                name,
+                initial,
+                separate_value: first == "counter-value",
+            }
         }
         "checkbox" => {
             let mut rest = strip_article(&ts[1..]);
@@ -456,8 +477,17 @@ impl Widget {
                 .unwrap_or_default()
         };
         match self {
-            Self::Counter { name, initial } => {
-                format!("counter {} starting at {initial}", quote(name))
+            Self::Counter {
+                name,
+                initial,
+                separate_value,
+            } => {
+                let command = if *separate_value {
+                    "counter-value"
+                } else {
+                    "counter"
+                };
+                format!("{command} {} starting at {initial}", quote(name))
             }
             Self::TextInput { name } => format!("text input {}", quote(name)),
             Self::Checkbox { name, initial } => format!(
@@ -557,7 +587,7 @@ pub fn link(plan: &Plan) -> Result<Links, Diagnostic> {
                 return Err(bad(row.line, "At most 24 interactive elements per page"));
             }
             let field = match widget {
-                Widget::Counter { name, initial } => Some((name, json!(initial))),
+                Widget::Counter { name, initial, .. } => Some((name, json!(initial))),
                 Widget::TextInput { name } => Some((name, json!(""))),
                 Widget::Checkbox { name, initial } => Some((name, json!(initial))),
                 _ => None,
@@ -679,6 +709,10 @@ pub fn expression(widget: &Widget, index: usize, links: &Links) -> Result<String
         ))
     };
     match widget {
+        Widget::Counter { separate_value: true, .. } => Ok(format!(
+            "{{\"kind\":\"status\",\"text\":text(state.{})}}",
+            field_key(links.field(index).index)
+        )),
         Widget::Counter { .. } => text_view(links.field(index)),
         Widget::DisplayInput { .. } => text_view(links.resolved(index)),
         Widget::DisplaySubmitted{..}=>{
