@@ -536,3 +536,21 @@ succeeds on 22 of 24 authored intended outcomes, with two rejected
 (including the inaccessible contrast case), six designated negatives
 safely rejected and zero incorrect accepted results. This is development
 coverage rather than a representative measurement of arbitrary English.
+
+### Explicit local reveal (AC)
+
+`A button "Reveal" that shows "Hello" when clicked, hide the text initially.`
+creates a named local control and a literal message that is absent before the
+first click. A repeated click keeps the same single message visible; no network,
+remote storage, arbitrary script, or toggle behavior is implied. The compiler
+checks initial state and both event outcomes using the real VM; rendered text
+stays literal even when it resembles markup.
+
+The [frozen AC diagnostic](../benchmarks/phase-ac-local-reveal.json) contains
+12 intended outcomes and eight negatives. [Baseline](../benchmarks/phase-ac-baseline.json)
+rejected all 12 intended outcomes and safely rejected the eight negatives.
+[AC results](../benchmarks/phase-ac-results.json) pass 12/12 intended VM outcomes
+and reject all eight negatives. The unchanged X authored development corpus
+now passes 23/24 intended outcomes with one deliberate inaccessible-contrast
+rejection and all six designated negatives safely rejected. These limited
+authored diagnostics are not estimates of arbitrary English success.

@@ -1578,3 +1578,31 @@ fn natural_counter_value_and_local_task_list_reuse_checked_contracts() {
        "I want a local task list. Add tasks and remove them. Upload them.",
     ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }
+
+#[test]
+fn phase_ac_local_reveal_diagnostic() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-ac-local-reveal.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AC_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 20);
+    for (c, row) in cases.iter().zip(&rows) {
+        let built = prompt::emit::build(c["prompt"].as_str().unwrap());
+        if c["expect_reject"] == true {
+            assert_eq!(row["result"], "safe_rejection", "{row}");
+            assert!(built.is_err());
+        } else {
+            assert_eq!(row["result"], "correct", "{row}");
+            let built = built.unwrap();
+            assert!(built.interactive && built.editable);
+            assert_eq!(built.verification["status"], "verified");
+            assert!(built.verification["behavior_count"].as_u64().unwrap() > 0);
+        }
+    }
+}

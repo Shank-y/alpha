@@ -676,6 +676,26 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // Local reveal starts absent, shows literal text, and is idempotent.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('A button "Reveal" that shows "<em>Hello</em>" when clicked, hide the text initially.');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    const reveal=frame.getByRole("button",{name:"Reveal",exact:true});
+    const revealed=frame.getByText("<em>Hello</em>",{exact:true});
+    await reveal.waitFor({timeout:25000});
+    assert.equal(await revealed.count(),0);
+    await reveal.click();
+    await revealed.waitFor();
+    await reveal.click();
+    assert.equal(await revealed.count(),1);
+    assert.equal(await frame.locator("#alpha-root em").count(),0);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('A button "Reveal" that shows "Hi" when clicked, hide the text initially and email it.');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

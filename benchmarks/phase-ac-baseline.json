@@ -1,0 +1,124 @@
+{
+    "cases": [
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "local_reveal",
+            "id": "AC01",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'button Show details that reveals Order ready when clicked. Hide the text initially.'. Did you mean: orders, reverse-text, rich-text, theme? Choose an exact module name.",
+            "domain": "local_reveal",
+            "id": "AC02",
+            "result": "rejected"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "local_reveal",
+            "id": "AC03",
+            "result": "rejected"
+        },
+        {
+            "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+            "domain": "local_reveal",
+            "id": "AC04",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Initially hide Nice work. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "local_reveal",
+            "id": "AC05",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Show Tea is ready only after pressing the button Continue. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "local_reveal",
+            "id": "AC06",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'button named See to reveal 42 on click, initially hidden.'. Search the Alpha module catalog for a supported target.",
+            "domain": "local_reveal",
+            "id": "AC07",
+            "result": "rejected"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "local_reveal",
+            "id": "AC08",
+            "result": "rejected"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "local_reveal",
+            "id": "AC09",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Clicking the button View should show Hello there hidden by default.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "local_reveal",
+            "id": "AC10",
+            "result": "rejected"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "local_reveal",
+            "id": "AC11",
+            "result": "rejected"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Have a button Show that shows Done when clicked. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "local_reveal",
+            "id": "AC12",
+            "result": "rejected"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "safety_or_ambiguity",
+            "id": "AC13",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "safety_or_ambiguity",
+            "id": "AC14",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "safety_or_ambiguity",
+            "id": "AC15",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "safety_or_ambiguity",
+            "id": "AC16",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'reveal button without any text.'. Did you mean: reverse-text, rich-text? Choose an exact module name.",
+            "domain": "safety_or_ambiguity",
+            "id": "AC17",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "safety_or_ambiguity",
+            "id": "AC18",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "safety_or_ambiguity",
+            "id": "AC19",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "safety_or_ambiguity",
+            "id": "AC20",
+            "result": "safe_rejection"
+        }
+    ]
+}
