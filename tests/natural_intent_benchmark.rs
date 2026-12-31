@@ -1636,7 +1636,10 @@ fn phase_ad_realistic_diagnostic() {
             assert_eq!(row["result"], "correct", "{row}");
         }
         if row["result"] == "incorrect" {
-            assert_eq!(id, "AD35", "Unexpected partial acceptance: {row}");
+            assert!(
+                ["AD35", "AD18"].contains(&id),
+                "Unexpected partial acceptance: {row}"
+            );
         }
     }
     let chart = prompt::emit::build(
@@ -1649,6 +1652,25 @@ fn phase_ad_realistic_diagnostic() {
     assert!(find_chart(
         &app.response()["view"],
         &json!({"labels":["Jan","Feb","Mar"],"values":["4.00","9.00","5.00"]})
+    ));
+    // Frozen AD18 expects "Total: 90", while the stated intent and the
+    // pre-existing discount widget use the exact label "Final price: 90".
+    let discount = prompt::emit::build(
+        cases.iter().find(|c| c["id"] == "AD18").unwrap()["prompt"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    let mut price = App::new(discount.program).unwrap();
+    for (label, value) in [("Price", json!("100")), ("Discount percent", json!("10"))] {
+        let key = control_by_label(&price.response()["view"], label)
+            .unwrap()
+            .to_owned();
+        price.dispatch(&key, value).unwrap();
+    }
+    assert!(find(
+        &price.response()["view"],
+        &json!({"text":"Final price: 90"})
     ));
     let boundary = prompt::emit::build(cases[0]["prompt"].as_str().unwrap());
     assert!(boundary.err().unwrap().message.contains("contrast"));
@@ -1801,4 +1823,58 @@ fn phase_ag_dynamic_calculator_diagnostic() {
         .collect::<Vec<_>>();
     println!("PROSPECTIVE_AG_JSON={}", json!({"cases":rows}));
     assert_eq!(rows.len(), 14);
+    for (c, row) in cases.iter().zip(&rows) {
+        let built = prompt::emit::build(c["prompt"].as_str().unwrap());
+        if c["expect_reject"] == true {
+            assert_eq!(row["result"], "safe_rejection", "{row}");
+            assert!(built.is_err());
+        } else {
+            assert_eq!(row["result"], "correct", "{row}");
+            let built = built.unwrap();
+            assert!(built.interactive);
+            assert_eq!(built.verification["status"], "verified");
+            assert!(built.verification["behavior_count"].as_u64().unwrap() > 0);
+        }
+    }
+}
+
+#[test]
+fn interactive_calculator_intent_retains_exact_bounds() {
+    let source =
+        "I want a discount calculator. Enter price and discount percent to see the final price.";
+    let built = prompt::emit::build(source).unwrap();
+    let mut app = App::new(built.program).unwrap();
+    for (label, value, expected) in [
+        ("Price", "100", None),
+        (
+            "Discount percent",
+            "101",
+            Some("Discount must be 0–100 percent"),
+        ),
+        ("Discount percent", "25", Some("Final price: 75")),
+        (
+            "Price",
+            "1.01",
+            Some("Result requires rounding; specify precision"),
+        ),
+        ("Discount percent", "0", Some("Final price: 1.01")),
+    ] {
+        let key = control_by_label(&app.response()["view"], label)
+            .unwrap()
+            .to_owned();
+        app.dispatch(&key, json!(value)).unwrap();
+        if let Some(expected) = expected {
+            assert!(
+                find(&app.response()["view"], &json!({"text":expected})),
+                "{expected}"
+            );
+        }
+    }
+    for source in [
+        "Build an order calculator with Quantity and Unit price inputs. Total = Unit price * Unit price.",
+        "Build an order calculator with Quantity and Unit price inputs. Total = Quantity * Unit price + 2.",
+        "Build an order calculator with Quantity and Unit price inputs. Multiply them to calculate the total and upload it.",
+        "Create a discount calculator with Price and Discount percent. See the final price and send it to a webhook.",
+        "Create an order calculator with Quantity and Unit price inputs. Multiply them to calculate the total; read a local file",
+    ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }
