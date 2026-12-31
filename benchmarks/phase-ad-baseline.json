@@ -1,0 +1,340 @@
+{
+    "cases": [
+        {
+            "detail": "/view/style/base/color: expected \"#ffffff\", got Some(String(\"#000000\"))",
+            "domain": "visual",
+            "id": "AD01",
+            "result": "incorrect",
+            "tier": "contrast_boundary"
+        },
+        {
+            "detail": "Missing requested view node {\"kind\":\"heading\",\"level\":1,\"text\":\"Stockroom\"}",
+            "domain": "visual",
+            "id": "AD02",
+            "result": "incorrect",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Specify one colour name or #RRGGBB",
+            "domain": "visual",
+            "id": "AD03",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Specify one alignment",
+            "domain": "visual",
+            "id": "AD04",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unknown colour; use a named CSS colour or #RRGGBB",
+            "domain": "visual",
+            "id": "AD05",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Missing requested view node {\"kind\":\"heading\",\"level\":1,\"text\":\"The Garden\"}",
+            "domain": "visual",
+            "id": "AD06",
+            "result": "incorrect",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: landing page for Morning Bakery with a section titled Hours containing Open at seven and another section titled Menu containing Fresh bread. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "content",
+            "id": "AD07",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'page titled Study Notes followed by two lines of text: Read chapter one and Make a summary'. Did you mean: landing-page, breadcrumbs, crud, error-handling? Choose an exact module name.",
+            "domain": "content",
+            "id": "AD08",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Incomplete instruction after connector; describe the next element or quote literal text",
+            "domain": "content",
+            "id": "AD09",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Missing requested view node {\"kind\":\"heading\",\"level\":1,\"text\":\"Our Farm\"}",
+            "domain": "content",
+            "id": "AD10",
+            "result": "incorrect",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Missing requested view node {\"kind\":\"heading\",\"level\":1,\"text\":\"Results\"}",
+            "domain": "content",
+            "id": "AD11",
+            "result": "incorrect",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Two sections: A contains <b>First</b> and B contains Second. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "content",
+            "id": "AD12",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: For a price of 12.50 each and 8 units, show me the total.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "arithmetic",
+            "id": "AD13",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Use whole-number operands separated by and or commas",
+            "domain": "arithmetic",
+            "id": "AD14",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "arithmetic",
+            "id": "AD15",
+            "result": "correct",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Use whole-number operands separated by and or commas",
+            "domain": "arithmetic",
+            "id": "AD16",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'little order calculator with Quantity and Unit price inputs. Multiply them to calculate the total.'. Did you mean: theme, age-calculator, average-calculator, bmi-calculator? Choose an exact module name.",
+            "domain": "arithmetic",
+            "id": "AD17",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: calculate final price.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "arithmetic",
+            "id": "AD18",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Start the count at 5.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "local_interaction",
+            "id": "AD19",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Quote the literal component name; describe its supported behavior separately",
+            "domain": "local_interaction",
+            "id": "AD20",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Only reveal the message Booked after the user presses a button named Confirm. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "local_interaction",
+            "id": "AD21",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'local checklist where I can type in a task, add it, and remove it later.'. Did you mean: deduplicate, error-handling, feedback-states, landing-page? Choose an exact module name.",
+            "domain": "local_interaction",
+            "id": "AD22",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: page with two tabs: Products shows Tea and Orders shows Pending Open Orders by default.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "local_interaction",
+            "id": "AD23",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Start with Private note hidden. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "local_interaction",
+            "id": "AD24",
+            "result": "rejected",
+            "tier": "new_capability"
+        },
+        {
+            "detail": "Provide a module title",
+            "domain": "records",
+            "id": "AD25",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'register where I can enter a Name and an Amount (money), add entries and see the sum of Amount.'. Did you mean: error-handling, feedback-states, landing-page, monitoring? Choose an exact module name.",
+            "domain": "records",
+            "id": "AD26",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: local stock sheet. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "records",
+            "id": "AD27",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: offline contacts manager with Name and Phone fields. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "records",
+            "id": "AD28",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: inventory tracker with Item, Quantity (number) and Price (money). The Value column should equal Quantity multiplied by Price. Allow adding items.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "records",
+            "id": "AD29",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: local list of student names and a present checkbox, show how many are marked present. Names are Mira and Ari. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "records",
+            "id": "AD30",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Show two cards: Stock 72 and Sold 18.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "compound",
+            "id": "AD31",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: page titled Steps. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "compound",
+            "id": "AD32",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+            "domain": "compound",
+            "id": "AD33",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "compound",
+            "id": "AD34",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Specify edge padding or put additional requirements in separate clauses",
+            "domain": "compound",
+            "id": "AD35",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: and remove tasks.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "compound",
+            "id": "AD36",
+            "result": "rejected",
+            "tier": "supported_family"
+        },
+        {
+            "detail": "The requested layout or module could not be built: explicit foreground/background contrast below 4.5:1",
+            "domain": "contrast",
+            "id": "AD37",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Unknown colour; use a named CSS colour or #RRGGBB",
+            "domain": "conflict",
+            "id": "AD38",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+            "domain": "host",
+            "id": "AD39",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'task list and synchronise it with my email account.'. Did you mean: record-detail, account-settings, email-format, email-verification? Choose an exact module name.",
+            "domain": "external",
+            "id": "AD40",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: phone camera without asking permission.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "host",
+            "id": "AD41",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'contact form that emails every submission without my approval.'. Did you mean: email-format, form-builder, form-validation, multi-step-form? Choose an exact module name.",
+            "domain": "external",
+            "id": "AD42",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'live inventory dashboard connected to any database you find.'. Did you mean: database, inventory, kpi-dashboard, min-max? Choose an exact module name.",
+            "domain": "external",
+            "id": "AD43",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'button Run that executes arbitrary JavaScript in the parent page.'. Did you mean: landing-page, pricing-comparison, responsive-header, responsive-layout? Choose an exact module name.",
+            "domain": "host",
+            "id": "AD44",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Separate page content or additional instructions explicitly",
+            "domain": "conflict",
+            "id": "AD45",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Supply chart labels and values, or explicit label-value pairs",
+            "domain": "ambiguity",
+            "id": "AD46",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'two local tabs labelled Home with different texts and start on Home.'. Did you mean: error-handling, feedback-states, landing-page, localization? Choose an exact module name.",
+            "domain": "ambiguity",
+            "id": "AD47",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'price calculator for 2 things at 5000000000000000000000000 each.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+            "domain": "numeric_bound",
+            "id": "AD48",
+            "result": "safe_rejection",
+            "tier": "designated_negative"
+        }
+    ]
+}
