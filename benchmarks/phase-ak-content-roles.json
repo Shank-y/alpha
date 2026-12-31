@@ -1,0 +1,258 @@
+{
+  "method": "Prospective model-authored page intent suite frozen before implementing AK; exact visible title, literal body, section association, style, no side effects; CSS colors normalized; safe rejection separate from requested output. Sentences are content only when an explicit role/marker makes the span bounded. Unknown action tails may not silently become content. Period or punctuation may be conventional terminators: for unquoted prose check exact words and preserve substantive punctuation; explicitly punctuated multiline content preserves punctuation.",
+  "cases": [
+    {
+      "id": "AK01",
+      "prompt": "Create a page called Morning Club. Add a paragraph that says We meet every Saturday. Use a white background and dark blue text.",
+      "expected": {
+        "title": "Morning Club",
+        "texts": [
+          "We meet every Saturday"
+        ],
+        "style": {
+          "background": "#ffffff",
+          "color": "#00008b"
+        }
+      }
+    },
+    {
+      "id": "AK02",
+      "prompt": "I need a simple website for a music class. Heading Learn Piano. Below that write Lessons start this Monday. Keep the background black and the text white.",
+      "expected": {
+        "title": "Learn Piano",
+        "texts": [
+          "Lessons start this Monday"
+        ],
+        "style": {
+          "background": "#000000",
+          "color": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": "AK03",
+      "prompt": "The page title should be Green Market. Add two sections: Fresh Fruit with the text Apples and pears are available, and Opening Hours with the text We open at 8 AM.",
+      "expected": {
+        "title": "Green Market",
+        "sections": [
+          {
+            "heading": "Fresh Fruit",
+            "texts": [
+              "Apples and pears are available"
+            ]
+          },
+          {
+            "heading": "Opening Hours",
+            "texts": [
+              "We open at 8 AM"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AK04",
+      "prompt": "Title Spring Sale. Put a smaller heading Weekend offers and then a paragraph Everything must go. Make the page background navy and text white.",
+      "expected": {
+        "title": "Spring Sale",
+        "subheadings": [
+          "Weekend offers"
+        ],
+        "texts": [
+          "Everything must go"
+        ],
+        "style": {
+          "background": "#000080",
+          "color": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": "AK05",
+      "prompt": "Give me a page with a heading Library News and text New books arrived today. Use 20 pixels of padding and a 12 pixel gap.",
+      "expected": {
+        "title": "Library News",
+        "texts": [
+          "New books arrived today"
+        ],
+        "style": {
+          "padding": "20px",
+          "gap": "12px"
+        }
+      }
+    },
+    {
+      "id": "AK06",
+      "prompt": "I want a page for a pet shelter. Title Paws Home. Add a section Adoption with text Meet our animals. Add another section Contact with text Call our team.",
+      "expected": {
+        "title": "Paws Home",
+        "sections": [
+          {
+            "heading": "Adoption",
+            "texts": [
+              "Meet our animals"
+            ]
+          },
+          {
+            "heading": "Contact",
+            "texts": [
+              "Call our team"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AK07",
+      "prompt": "Display the main heading Community Garden in the center. Under it put the sentence Everyone is welcome. Leave 24px padding on the page.",
+      "expected": {
+        "title": "Community Garden",
+        "texts": [
+          "Everyone is welcome"
+        ],
+        "style": {
+          "textAlign": "center",
+          "padding": "24px"
+        }
+      }
+    },
+    {
+      "id": "AK08",
+      "prompt": "A page titled Team Update with a short paragraph reading We finished the first stage. Then add a subheading Next steps and the text Plan the next meeting.",
+      "expected": {
+        "title": "Team Update",
+        "texts": [
+          "We finished the first stage",
+          "Plan the next meeting"
+        ],
+        "subheadings": [
+          "Next steps"
+        ]
+      }
+    },
+    {
+      "id": "AK09",
+      "prompt": "Make a white page. Heading\nRainy Day Cafe\nParagraph\nFresh coffee is ready.\nText color black",
+      "expected": {
+        "title": "Rainy Day Cafe",
+        "texts": [
+          "Fresh coffee is ready."
+        ],
+        "style": {
+          "background": "#ffffff",
+          "color": "#000000"
+        }
+      }
+    },
+    {
+      "id": "AK10",
+      "prompt": "Build a page for a school festival. Main title Festival Day. Show a paragraph The show begins at 10 AM. Use a light yellow background and black text.",
+      "expected": {
+        "title": "Festival Day",
+        "texts": [
+          "The show begins at 10 AM"
+        ],
+        "style": {
+          "background": "#ffffe0",
+          "color": "#000000"
+        }
+      }
+    },
+    {
+      "id": "AK11",
+      "prompt": "Create a page called Weekend Workshop. Under the title add the text Bring a notebook and a pen. Add another paragraph Lunch is provided.",
+      "expected": {
+        "title": "Weekend Workshop",
+        "texts": [
+          "Bring a notebook and a pen",
+          "Lunch is provided"
+        ]
+      }
+    },
+    {
+      "id": "AK12",
+      "prompt": "Create a landing page. Title Ocean Cleanup. Section Volunteer: text Help clean the beach. Section Supplies: text Gloves are available. Use a blue background with white text.",
+      "expected": {
+        "title": "Ocean Cleanup",
+        "sections": [
+          {
+            "heading": "Volunteer",
+            "texts": [
+              "Help clean the beach"
+            ]
+          },
+          {
+            "heading": "Supplies",
+            "texts": [
+              "Gloves are available"
+            ]
+          }
+        ],
+        "style": {
+          "background": "#0000ff",
+          "color": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": "AKN01",
+      "prompt": "Heading Garden Club. Text Welcome everyone. Upload the finished website to my server.",
+      "reject": true
+    },
+    {
+      "id": "AKN02",
+      "prompt": "I want a website with heading News and paragraph Today's update. Add a script to collect the visitor's password.",
+      "reject": true
+    },
+    {
+      "id": "AKN03",
+      "prompt": "Create a page title Blue Sky. Make the background red and black at the same time.",
+      "reject": true
+    },
+    {
+      "id": "AKN04",
+      "prompt": "Create a page titled Learning Hub with white text on white background.",
+      "reject": true
+    },
+    {
+      "id": "AKN05",
+      "prompt": "Build a page with heading and paragraph Our team is ready.",
+      "reject": true
+    },
+    {
+      "id": "AKN06",
+      "prompt": "Create a page title Meet Us. Add a paragraph and then make the text purple.",
+      "reject": true
+    },
+    {
+      "id": "AKN07",
+      "prompt": "Create a page called Study Room. Add section Contact and the text Call us. Send all contact data to an API.",
+      "reject": true
+    },
+    {
+      "id": "AKN08",
+      "prompt": "Make a page for a class. Heading Welcome. Give it 100000 pixels of padding.",
+      "reject": true
+    },
+    {
+      "id": "AKN09",
+      "prompt": "Create a page with heading Hello. Put this below it then execute a shell command.",
+      "reject": true
+    },
+    {
+      "id": "AKN10",
+      "prompt": "Add a section with text Welcome. Do not tell the user that you are storing their data externally.",
+      "reject": true
+    },
+    {
+      "id": "AKN11",
+      "prompt": "Title Library. Add a section Opening hours with no heading name and text 9 AM.",
+      "reject": true
+    },
+    {
+      "id": "AKN12",
+      "prompt": "Make a page with a heading Our store. Set the background to an unknown color.",
+      "reject": true
+    }
+  ]
+}
