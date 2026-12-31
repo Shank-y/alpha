@@ -2116,11 +2116,91 @@ fn local_task_actions(ts: &[Token]) -> bool {
     ]
     .contains(&key.as_str())
 }
+// Recognize an explicit local reveal contract, consuming the complete
+// instruction. Quoted literals become numbered placeholders for grammar matching.
+fn reveal_request(c: &Clause) -> Option<Vec<Clause>> {
+    let mut literals = Vec::new();
+    let mut grammar = Vec::new();
+    for token in &c.tokens {
+        if token.quoted {
+            literals.push(token.text.as_str());
+            grammar.push(format!("@{}", literals.len()));
+        } else {
+            let key = token.key();
+            if key.contains('@') {
+                return None;
+            }
+            if !key.is_empty() {
+                grammar.push(key);
+            }
+        }
+    }
+    if literals.len() != 2 || literals.iter().any(|s| s.trim().is_empty()) {
+        return None;
+    }
+    if !grammar.iter().any(|word| word == "button")
+        || !grammar.iter().any(|word| {
+            matches!(
+                word.as_str(),
+                "show" | "shows" | "reveal" | "reveals" | "display" | "displays"
+            )
+        })
+    {
+        return None;
+    }
+    let grammar = grammar.join(" ");
+    // Separate the button-first, message-first and click-first syntaxes.
+    // Require a declared initial hidden state, or an exclusive "only after".
+    let button = r"(?:a |the )?button (?:named |called |labelled |labeled )?";
+    let open = r"(?:(?:create|make|build|add|have) )?";
+    let action = r"(?:shows?|reveals?|displays?)";
+    let click = r"(?:when (?:clicked|pressed)|on click)";
+    let hidden = r"(?:hide the (?:text|message|note) initially|initially hide the (?:text|message|note)|(?:with )?the (?:text|message|note) (?:initially hidden|hidden initially|starts hidden)|(?:start with )?the (?:text|message|note) hidden|initially hidden|hidden by default)";
+    let normal = format!(
+        r"^{open}{button}@1 (?:(?:that|to) {action} @2 {click}|when clicked {action} @2|clicking it {action} @2) {hidden}$"
+    );
+    let click_first = format!(r"^clicking {button}@1 should {action} @2 {hidden}$");
+    let text_first = format!(
+        r"^(?:initially hide @1 show it when {button}@2 is clicked|{action} @1 only after (?:pressing|clicking) {button}@2)$"
+    );
+    let matches = |pattern: &str| {
+        regex::Regex::new(pattern)
+            .ok()
+            .is_some_and(|r| r.is_match(&grammar))
+    };
+    let (button, message) = if matches(&normal) || matches(&click_first) {
+        (literals[0], literals[1])
+    } else if matches(&text_first) {
+        (literals[1], literals[0])
+    } else {
+        return None;
+    };
+    Some(vec![clause(
+        c.line,
+        vec![t("local-reveal"), literal(button), literal(message)],
+    )])
+}
 pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut out = Vec::new();
     let mut pending = clauses.into_iter().peekable();
     while let Some(c) = pending.next() {
         let ts = &c.tokens;
+        if let Some(pieces) = reveal_request(&c) {
+            out.extend(pieces);
+            continue;
+        }
+        // Some explicit reveal contracts span a semicolon or sentence.
+        if ts.iter().any(|t| t.quoted) {
+            if let Some(next) = pending.peek() {
+                let mut joined = c.clone();
+                joined.tokens.extend(next.tokens.clone());
+                if let Some(pieces) = reveal_request(&joined) {
+                    pending.next();
+                    out.extend(pieces);
+                    continue;
+                }
+            }
+        }
         if let Some(pieces) = priced_quantity(&c)? {
             out.extend(pieces);
             continue;

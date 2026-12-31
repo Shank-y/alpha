@@ -1592,4 +1592,17 @@ fn phase_ac_local_reveal_diagnostic() {
         .collect::<Vec<_>>();
     println!("PROSPECTIVE_AC_JSON={}", json!({"cases":rows}));
     assert_eq!(rows.len(), 20);
+    for (c, row) in cases.iter().zip(&rows) {
+        let built = prompt::emit::build(c["prompt"].as_str().unwrap());
+        if c["expect_reject"] == true {
+            assert_eq!(row["result"], "safe_rejection", "{row}");
+            assert!(built.is_err());
+        } else {
+            assert_eq!(row["result"], "correct", "{row}");
+            let built = built.unwrap();
+            assert!(built.interactive && built.editable);
+            assert_eq!(built.verification["status"], "verified");
+            assert!(built.verification["behavior_count"].as_u64().unwrap() > 0);
+        }
+    }
 }
