@@ -1934,65 +1934,105 @@ fn priced_quantity(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
         &c.tokens,
     )));
     let ts = ts.as_slice();
+    let units = |s: &str| {
+        [
+            "thing", "things", "item", "items", "unit", "units", "product", "products",
+        ]
+        .contains(&s)
+    };
+    let emit = |count: &Token, price: &Token| -> Result<Option<Vec<Clause>>, Diagnostic> {
+        let count = (!count.quoted)
+            .then(|| blocks::whole(&count.key()))
+            .flatten()
+            .filter(|n| (0..=1_000_000).contains(n))
+            .ok_or_else(|| bad(line, "Quantity must be a whole number from 0 to 1,000,000"))?;
+        let v = price.text.trim_end_matches(',');
+        let (whole, fraction) = v.split_once('.').unwrap_or((v, ""));
+        if price.quoted
+            || whole.is_empty()
+            || !whole.bytes().all(|b| b.is_ascii_digit())
+            || !fraction.bytes().all(|b| b.is_ascii_digit())
+            || fraction.len() > 6
+            || (v.contains('.') && fraction.is_empty())
+        {
+            return Err(bad(
+                line,
+                "Provide a nonnegative numeric unit price with up to six decimals",
+            ));
+        }
+        Ok(Some(vec![clause(
+            line,
+            vec![
+                t("calculate"),
+                t("expression"),
+                t(&count.to_string()),
+                t("*"),
+                t(v),
+            ],
+        )]))
+    };
+    // Price-first wording, with an explicit quantity and total request.
+    if starts_at(ts, 0, &["for", "a", "price", "of"])
+        && k(ts, 5) == "each"
+        && k(ts, 6) == "and"
+        && units(&k(ts, 8))
+    {
+        if !["show me the total", "show the total", "calculate the total"]
+            .contains(&words(&ts[9..]).as_str())
+        {
+            return Err(bad(
+                line,
+                "Specify only the local quantity, unit price and total",
+            ));
+        }
+        return emit(&ts[7], &ts[4]);
+    }
     let mut rest = if let Some(r) = explicit_create(ts) {
         if !starts_at(r, 0, &["calculator", "for"]) {
             return Ok(None);
         }
         &r[2..]
-    } else if k(ts, 0) == "calculate" {
+    } else if k(ts, 0) == "calculate" || k(ts, 0) == "show" || k(ts, 0) == "display" {
         &ts[1..]
     } else if starts_at(ts, 0, &["what", "is"]) {
         &ts[2..]
     } else {
         return Ok(None);
     };
-    if k(rest, 0) == "the" {
-        rest = &rest[1..];
-    }
-    if k(rest, 0) == "total" {
-        rest = &rest[1..];
-    }
-    if !["price", "cost"].contains(&k(rest, 0).as_str()) || k(rest, 1) != "of" {
+    if ["a", "the"].contains(&k(rest, 0).as_str()) {
+        rest = &rest[1..]
+    };
+    let total = k(rest, 0) == "total";
+    if total {
+        rest = &rest[1..]
+    };
+    if ["price", "cost"].contains(&k(rest, 0).as_str()) {
+        if k(rest, 1) == "of" || k(rest, 1) == "for" {
+            rest = &rest[2..]
+        } else if starts_at(rest, 1, &["when", "i", "buy"]) {
+            rest = &rest[4..]
+        } else {
+            return Ok(None);
+        }
+    } else if total && k(rest, 0) == "for" {
+        rest = &rest[1..]
+    } else {
         return Ok(None);
-    }
-    if rest.len() != 7
-        || ![
-            "thing", "things", "item", "items", "unit", "units", "product", "products",
-        ]
-        .contains(&k(rest, 3).as_str())
-        || k(rest, 4) != "at"
-        || k(rest, 6) != "each"
-    {
+    };
+    if !units(&k(rest, 1)) {
         return Err(bad(line, "Specify a whole quantity and one unit price"));
-    }
-    let count = blocks::whole(&k(rest, 2))
-        .filter(|n| (0..=1_000_000).contains(n))
-        .ok_or_else(|| bad(line, "Quantity must be a whole number from 0 to 1,000,000"))?;
-    let price = &rest[5];
-    let v = price.text.as_str();
-    let (whole, fraction) = v.split_once('.').unwrap_or((v, ""));
-    if price.quoted
-        || whole.is_empty()
-        || !whole.bytes().all(|b| b.is_ascii_digit())
-        || !fraction.bytes().all(|b| b.is_ascii_digit())
-        || fraction.len() > 6
-        || (v.contains('.') && fraction.is_empty())
-    {
-        return Err(bad(
-            line,
-            "Provide a nonnegative numeric unit price with up to six decimals",
-        ));
-    }
-    Ok(Some(vec![clause(
-        line,
-        vec![
-            t("calculate"),
-            t("expression"),
-            t(&count.to_string()),
-            t("*"),
-            t(v),
-        ],
-    )]))
+    };
+    let at = if k(rest, 2) == "at" || k(rest, 2) == "for" {
+        3
+    } else if starts_at(rest, 2, &["priced", "at"]) {
+        4
+    } else {
+        return Err(bad(line, "Specify one price per item"));
+    };
+    if rest.len() != at + 2 || k(rest, at + 1) != "each" {
+        return Err(bad(line, "Specify a whole quantity and one unit price"));
+    };
+    emit(&rest[0], &rest[at])
 }
 fn ordinary_counter_header(ts: &[Token]) -> bool {
     explicit_create(ts).is_some_and(|rest| {
@@ -2179,6 +2219,467 @@ fn reveal_request(c: &Clause) -> Option<Vec<Clause>> {
         c.line,
         vec![t("local-reveal"), literal(button), literal(message)],
     )])
+}
+// General visual composition: each atom is independently validated and every
+// token must be consumed. Connectors are candidates, never silently discarded.
+// The bounded dynamic program is limited to a single clause; typed components
+// remain in their existing independent grammars.
+fn visual_atoms(c: &Clause) -> Option<Vec<Clause>> {
+    let mut ts = c.tokens.as_slice();
+    let punctuation = |t: &Token| {
+        !t.quoted
+            && !t.text.is_empty()
+            && t.text.chars().all(|ch| matches!(ch, '.' | ',' | '!' | '?'))
+    };
+    while ts.last().is_some_and(punctuation) {
+        ts = &ts[..ts.len() - 1];
+    }
+    while ts.first().is_some_and(punctuation) {
+        ts = &ts[1..];
+    }
+    ts = super::intent::natural_prefix(super::intent::skip_prefix(ts));
+    let subordinate = starts_at(ts, 0, &["under", "that"])
+        || starts_at(ts, 0, &["below", "that"])
+        || starts_at(ts, 0, &["below", "it"]);
+    if starts_at(ts, 0, &["under", "that"])
+        || starts_at(ts, 0, &["below", "that"])
+        || starts_at(ts, 0, &["below", "it"])
+        || starts_at(ts, 0, &["followed", "by"])
+    {
+        ts = &ts[2..];
+    }
+    if k(ts, 0) == "another" {
+        ts = &ts[1..];
+    }
+    if ts.is_empty() {
+        return None;
+    }
+    let line = c.line;
+    let emit = |role: &str, text: &str| clause(line, vec![t(role), literal(text)]);
+    let prop = |role: &str, value: &str| clause(line, vec![t(role), t(value)]);
+    let create = || clause(line, vec![t("create"), t("page")]);
+    let mut q = Vec::new();
+    let mut grammar = Vec::new();
+    for tok in ts {
+        if tok.quoted {
+            q.push(tok.text.as_str());
+            grammar.push(format!("@{}", q.len()));
+        } else {
+            let word = tok.key();
+            if word.contains('@') {
+                return None;
+            }
+            if !word.is_empty() {
+                grammar.push(word);
+            }
+        }
+    }
+    if q.iter().any(|s| s.trim().is_empty()) {
+        return None;
+    }
+    let grammar = grammar.join(" ");
+    // All patterns below are fixed grammar fragments, never user-provided.
+    // Cache them across candidate clause splits to avoid repeated compilation.
+    static VISUAL_PATTERNS: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, regex::Regex>>,
+    > = std::sync::OnceLock::new();
+    let m = |pattern: &str| -> bool {
+        let Ok(mut cache) = VISUAL_PATTERNS.get_or_init(Default::default).lock() else {
+            return false;
+        };
+        if let Some(re) = cache.get(pattern) {
+            return re.is_match(&grammar);
+        }
+        let Ok(re) = regex::Regex::new(pattern) else {
+            return false;
+        };
+        let result = re.is_match(&grammar);
+        cache.insert(pattern.to_owned(), re);
+        result
+    };
+    let page = r"(?:web page|landing page|welcome page|page|website|webpage|site)";
+    let open = r"(?:(?:create|make|build|add|put|place|show|write|insert|include|give me|i want|i need|i would like) )?(?:a |an |the )?";
+    let heading = r"(?:main heading|main title|big title|large title|heading|title|headline)";
+    let sub = r"(?:smaller heading|small heading|smaller title|small title|subtitle|subheading|sub heading)";
+    let value =
+        r"(?:(?:named|called|titled|labelled|labeled|reading|saying|containing|reads|says|is) )?";
+    if q.is_empty() && m(&format!(r"^{open}{page}$")) {
+        return Some(vec![create()]);
+    }
+    if q.len() == 1 && m(&format!(r"^{open}{page} (?:named|called|titled|for) @1$")) {
+        return Some(vec![create(), emit("heading", q[0])]);
+    }
+    if q.len() == 1
+        && m(&format!(
+            r"^{open}{page} (?:named|called|titled|for) @1 in (?:[a-z0-9#-]+ ?)+$"
+        ))
+    {
+        let pos = ts.iter().position(|t| t.quoted)?;
+        let color = super::intent::parse_color(&ts[pos + 2..], line).ok()?;
+        return Some(vec![
+            create(),
+            emit("heading", q[0]),
+            prop("background", &color),
+        ]);
+    }
+    if q.len() == 1 {
+        for (role, pattern) in [
+            ("heading", heading),
+            ("subheading", sub),
+            ("paragraph", r"(?:paragraph|text|line of text)"),
+        ] {
+            if m(&format!(r"^{open}{pattern} {value}@1$"))
+                || m(&format!(r"^{open}@1 (?:as|in) (?:a |the )?{pattern}$"))
+                || m(&format!(
+                    r"^(?:the )?(?:site|page|website) should (?:say|show|display) @1 (?:as|in) (?:a |the )?{pattern}$"
+                ))
+            {
+                let role = if subordinate
+                    && role == "heading"
+                    && m(&format!(r"^{open}(?:heading|title) {value}@1$"))
+                {
+                    "subheading"
+                } else {
+                    role
+                };
+                return Some(vec![emit(role, q[0])]);
+            }
+            if (m(&format!(r"^{open}@1 at the top$"))
+                || m(&format!(r"^{open}{heading} {value}@1 at the top$")))
+                && role == "heading"
+            {
+                return Some(vec![emit(role, q[0])]);
+            }
+        }
+        if m(&format!(
+            r"^(?:center|centre) (?:the )?{heading} {value}@1$"
+        )) {
+            return Some(vec![prop("align", "center"), emit("heading", q[0])]);
+        }
+        // Literal foreground text before its explicitly named role. The
+        // colour is global only for this simple visual page contract.
+        if let Some(pos) = ts.iter().position(|t| t.quoted) {
+            if k(ts, pos + 1) == "in" {
+                if let Some(end) = (pos + 2..ts.len()).find(|i| k(ts, *i) == "as") {
+                    let shape = format!(r"^{open}@1 in (?:[a-z0-9#-]+ )+as (?:a |the )?{heading}$");
+                    if m(&shape) {
+                        let color = super::intent::parse_color(&ts[pos + 2..end], line).ok()?;
+                        return Some(vec![prop("color", &color), emit("heading", q[0])]);
+                    }
+                }
+            }
+            // e.g. plain black text: "A literal paragraph".
+            if pos >= 2 && k(ts, pos - 1) == "text" && pos + 1 == ts.len() {
+                let start = usize::from(k(ts, 0) == "plain");
+                if let Ok(color) = super::intent::parse_color(&ts[start..pos - 1], line) {
+                    return Some(vec![prop("color", &color), emit("paragraph", q[0])]);
+                }
+            }
+        }
+    }
+    if q.len() == 2
+        && m(&format!(
+            r"^{open}section (?:(?:named|called|titled|labelled|labeled) )?@1 (?:with text|containing|saying|showing|contains) @2$"
+        ))
+    {
+        return Some(vec![clause(
+            line,
+            vec![
+                t("content-section"),
+                literal(q[0]),
+                t("text"),
+                literal(q[1]),
+            ],
+        )]);
+    }
+    if q.is_empty() {
+        // The same typed property parser handles the ordinary property atoms.
+        if let Some(canonical) = super::intent::property_phrase(ts) {
+            let name = k(&canonical, 0);
+            let vals = &canonical[1..];
+            let good = match name.as_str() {
+                "background" | "color" => super::intent::parse_color(vals, line).is_ok(),
+                "align" => {
+                    vals.len() == 1
+                        && ["center", "centre", "left", "right"].contains(&k(vals, 0).as_str())
+                }
+                "theme" => vals.len() == 1 && ["light", "dark"].contains(&k(vals, 0).as_str()),
+                _ => super::properties::by_name(&name).is_some_and(|s| s.parse(vals, line).is_ok()),
+            };
+            if good {
+                return Some(vec![clause(line, canonical)]);
+            }
+        }
+        // Color + page, or page + color. The prefix must be a declared page
+        // target and the complete remaining value must be a real CSS color.
+        let rest = explicit_create(ts).unwrap_or(ts);
+        let rest = if ["a", "the", "an"].contains(&k(rest, 0).as_str()) {
+            &rest[1..]
+        } else {
+            rest
+        };
+        for i in 1..rest.len() {
+            if ["page", "website", "site", "webpage"].contains(&k(rest, i).as_str())
+                && i + 1 == rest.len()
+            {
+                if let Ok(color) = super::intent::parse_color(&rest[..i], line) {
+                    return Some(vec![prop("background", &color)]);
+                }
+            }
+        }
+        if ["page", "website", "site", "webpage"].contains(&k(rest, 0).as_str()) {
+            if let Ok(color) = super::intent::parse_color(&rest[1..], line) {
+                return Some(vec![prop("background", &color)]);
+            }
+        }
+        let prefix = if starts_at(ts, 0, &["give", "it"]) {
+            2
+        } else if k(ts, 0) == "leave" {
+            1
+        } else {
+            0
+        };
+        if prefix > 0 {
+            let tail = &ts[prefix..];
+            let end = if tail.len() >= 2 && starts_at(tail, tail.len() - 2, &["of", "padding"]) {
+                Some(tail.len() - 2)
+            } else if tail.len() >= 3
+                && starts_at(tail, tail.len() - 3, &["around", "the", "edges"])
+            {
+                Some(tail.len() - 3)
+            } else {
+                None
+            };
+            if let Some(end) = end {
+                let px = super::intent::spacer(&tail[..end], line).ok()?;
+                return Some(vec![prop("padding", &format!("{px}px"))]);
+            }
+        }
+    }
+    // Explicit counts and ordered data bind only when every name/value is
+    // accounted for. These are the same typed section and metric-card nodes.
+    if let Some(count) = blocks::whole(&k(ts, 0)).filter(|n| (1..=12).contains(n)) {
+        if k(ts, 1) == "sections" {
+            let mut pairs = Vec::new();
+            let mut rest = &ts[2..];
+            let literal_tail = ["use", "those", "words", "as", "literal", "text"];
+            if rest.len() > literal_tail.len()
+                && starts_at(rest, rest.len() - literal_tail.len(), &literal_tail)
+            {
+                let cut = rest.len() - literal_tail.len();
+                // This reiterates the already enforced quoted-text contract.
+                if cut > 0 && !rest[cut - 1].quoted && rest[cut - 1].text == "." {
+                    rest = &rest[..cut - 1];
+                }
+            }
+            while !rest.is_empty() {
+                let [label, verb, body, tail @ ..] = rest else {
+                    return None;
+                };
+                if !label.quoted
+                    || !body.quoted
+                    || !["contains", "containing", "says", "showing"].contains(&verb.key().as_str())
+                {
+                    return None;
+                }
+                pairs.push((label.text.clone(), body.text.clone()));
+                if tail.is_empty() {
+                    break;
+                }
+                if k(tail, 0) != "and" || tail.len() == 1 {
+                    return None;
+                }
+                rest = &tail[1..];
+            }
+            let mut names = std::collections::BTreeSet::new();
+            if pairs.len() != count as usize
+                || pairs.iter().any(|(n, _)| !names.insert(n.to_lowercase()))
+            {
+                return None;
+            }
+            return Some(
+                pairs
+                    .into_iter()
+                    .map(|(n, v)| {
+                        clause(
+                            line,
+                            vec![t("content-section"), literal(&n), t("text"), literal(&v)],
+                        )
+                    })
+                    .collect(),
+            );
+        }
+    }
+    let card_ts =
+        if ["show", "display", "create", "make", "build", "add"].contains(&k(ts, 0).as_str()) {
+            &ts[1..]
+        } else {
+            ts
+        };
+    if let Some(count) = blocks::whole(&k(card_ts, 0)).filter(|n| (1..=12).contains(n)) {
+        let card_at = 1 + usize::from(
+            ["separate", "different", "distinct"].contains(&k(card_ts, 1).as_str()),
+        );
+        if k(card_ts, card_at) == "cards" {
+            let names_values = &card_ts[card_at + 1..];
+            let pairs = if card_ts[card_at].text.ends_with(':') {
+                named_pairs_mode(names_values, line, false, true).ok()?
+            } else if ["named", "called", "labelled", "labeled", "titled"]
+                .contains(&k(names_values, 0).as_str())
+                && k(names_values, names_values.len().saturating_sub(1)) == "respectively"
+            {
+                let marker = (2..names_values.len()).find(|i| k(names_values, *i) == "with")?;
+                let names = literal_list(&names_values[1..marker], line).ok()?;
+                let values =
+                    blocks::entries(&names_values[marker + 1..names_values.len() - 1], line)
+                        .ok()?;
+                if names.len() != values.len()
+                    || values
+                        .iter()
+                        .any(|v| v.parse::<f64>().map_or(true, |n| !n.is_finite()))
+                {
+                    return None;
+                }
+                names.into_iter().zip(values).collect()
+            } else {
+                return None;
+            };
+            let mut seen = std::collections::BTreeSet::new();
+            if pairs.len() != count as usize
+                || pairs.iter().any(|(n, _)| !seen.insert(n.to_lowercase()))
+            {
+                return None;
+            }
+            return Some(
+                pairs
+                    .into_iter()
+                    .map(|(n, v)| {
+                        clause(
+                            line,
+                            vec![t("metric-card"), literal(&n), t("value"), literal(&v)],
+                        )
+                    })
+                    .collect(),
+            );
+        }
+    }
+    // A chart is a checked data atom, not a text label. Permit the ordinary
+    // preposition "for" before explicit label/value pairs.
+    if starts_at(ts, 0, &["a", "bar", "chart"])
+        || starts_at(ts, 0, &["bar", "chart"])
+        || starts_at(ts, 0, &["chart"])
+    {
+        let n = if starts_at(ts, 0, &["a", "bar", "chart"]) {
+            3
+        } else if starts_at(ts, 0, &["bar", "chart"]) {
+            2
+        } else {
+            1
+        };
+        let mut canonical = vec![t("chart")];
+        let for_pairs = k(ts, n) == "for";
+        if for_pairs {
+            canonical.push(t("comparing"));
+        }
+        canonical.extend_from_slice(&ts[n + usize::from(for_pairs)..]);
+        if matches!(blocks::parse(&canonical,line),Ok(Some(ref blocks)) if matches!(blocks.as_slice(),[blocks::Block::Chart{..}]))
+        {
+            return Some(vec![clause(line, canonical)]);
+        }
+    }
+    // Explicit count of literal paragraph lines, not a free-text guess.
+    if q.len() >= 2
+        && starts_at(ts, 1, &["lines", "of", "text"])
+        && blocks::whole(&k(ts, 0)) == Some(q.len() as i64)
+    {
+        let tail = &ts[4..];
+        if tail
+            .iter()
+            .all(|t| t.quoted || ["", "and"].contains(&t.key().as_str()))
+        {
+            return Some(q.iter().map(|s| emit("paragraph", s)).collect());
+        }
+    }
+    None
+}
+fn visual_sequence(c: &Clause) -> Option<Vec<Clause>> {
+    // Avoid scanning arbitrary typed records or long data lists.
+    if c.tokens.len() > 96
+        || !c.tokens.iter().any(|t| {
+            !t.quoted
+                && [
+                    "page",
+                    "website",
+                    "site",
+                    "heading",
+                    "title",
+                    "background",
+                    "padding",
+                    "section",
+                    "sections",
+                    "cards",
+                    "text",
+                    "paragraph",
+                ]
+                .contains(&t.key().as_str())
+        })
+    {
+        return None;
+    }
+    let ts = &c.tokens;
+    let mut memo = std::collections::BTreeMap::<usize, Option<Vec<Clause>>>::new();
+    fn solve(
+        ts: &[Token],
+        line: usize,
+        start: usize,
+        memo: &mut std::collections::BTreeMap<usize, Option<Vec<Clause>>>,
+    ) -> Option<Vec<Clause>> {
+        if start == ts.len() {
+            return Some(vec![]);
+        }
+        if let Some(value) = memo.get(&start) {
+            return value.clone();
+        }
+        let mut answer = None;
+        for end in (start + 1..=ts.len()).rev() {
+            let separator = end < ts.len()
+                && !ts[end].quoted
+                && (["and", "with", "then", "below", "under", "followed"]
+                    .contains(&ts[end].key().as_str())
+                    || ts[end].text == ",");
+            let punctuation = end < ts.len()
+                && !ts[end - 1].quoted
+                && ts[end - 1].text.ends_with(['.', ',', '!', '?']);
+            if end != ts.len() && !separator && !punctuation {
+                continue;
+            }
+            let segment = Clause {
+                line,
+                tokens: ts[start..end].to_vec(),
+            };
+            let Some(mut atoms) = visual_atoms(&segment) else {
+                continue;
+            };
+            let next = if separator && ts[end].text == "," {
+                end + 1
+            } else {
+                end
+            };
+            if let Some(tail) = solve(ts, line, next, memo) {
+                atoms.extend(tail);
+                if atoms.len() <= super::MAX_CLAUSES {
+                    answer = Some(atoms);
+                    break;
+                }
+            }
+        }
+        memo.insert(start, answer.clone());
+        answer
+    }
+    let result = solve(ts, c.line, 0, &mut memo)?;
+    // Only run this general composition path when it actually resolves two
+    // or more atoms; preserve the exact canonical single-atom grammar.
+    (result.len() >= 2).then_some(result)
 }
 pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut out = Vec::new();
@@ -2645,6 +3146,10 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                     }
                 }
             }
+        }
+        if let Some(pieces) = visual_sequence(&c) {
+            out.extend(pieces);
+            continue;
         }
         if let Some(pieces) = consume(&c)? {
             out.extend(pieces);

@@ -262,6 +262,22 @@ fn sub_suffix(ts: &[Token]) -> Option<(u8, usize)> {
         None
     }
 }
+/// Quoted content is an exact literal, not permission to turn surrounding
+/// unparsed instructions into visible text. Freeform unquoted content remains
+/// supported; quoted values may have sentence punctuation outside the quote.
+fn checked_content(tokens: &[Token], line: usize) -> Result<(), Diagnostic> {
+    if tokens.iter().any(|t| t.quoted)
+        && !(tokens.first().is_some_and(|t| t.quoted)
+            && tokens[1..].iter().all(|t| {
+                !t.quoted
+                    && !t.text.is_empty()
+                    && t.text.chars().all(|c| matches!(c, '.' | ',' | '!' | '?'))
+            }))
+    {
+        return Err(err(line, "Quoted page text must be an exact literal; describe additional requirements separately"));
+    }
+    Ok(())
+}
 fn heading_text(ts: &[Token], level: u8) -> String {
     let text = words(ts);
     // For completely lowercase unquoted headings only, convenient UI case.
@@ -431,7 +447,7 @@ pub(super) fn text_value(ts: &[Token]) -> &[Token] {
     }
     if ts.first().is_some_and(|t| {
         [
-            "is", "as", "called", "named", "to", "of", "saying", "says", "reads",
+            "is", "as", "called", "named", "to", "of", "saying", "says", "reads", "reading",
         ]
         .contains(&key(t).as_str())
     }) {
@@ -442,7 +458,7 @@ pub(super) fn text_value(ts: &[Token]) -> &[Token] {
 }
 /// Normalize only recognized property expressions, preserving literal tokens and
 /// rejecting unknown instructions rather than silently treating them as text.
-fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
+pub(super) fn property_phrase(tokens: &[Token]) -> Option<Vec<Token>> {
     if let Some(grid) = super::blocks::grid_phrase(tokens) {
         return Some(grid);
     }
@@ -1050,9 +1066,15 @@ pub(super) fn plan_with_glossary(
     let mut target_line = 1;
     let mut style_line = 1;
     let mut config_lines = std::collections::BTreeMap::new();
-    for clause in normalize_clauses(split_inline(super::prose::normalize(
+    let clauses = normalize_clauses(split_inline(super::prose::normalize(
         split_color_sentences(clauses),
-    )?)?) {
+    )?)?);
+    // An unquoted colour immediately following "text" in a prompt with an
+    // explicit background is a visual assignment. Quote the word to display it.
+    let has_background = clauses
+        .iter()
+        .any(|c| c.tokens.first().is_some_and(|t| is(t, "background")));
+    for clause in clauses {
         let line = clause.line;
         let mut ts = natural_prefix(skip_prefix(&clause.tokens));
         if ts
@@ -1072,6 +1094,7 @@ pub(super) fn plan_with_glossary(
                     "Specify the missing heading text before another instruction",
                 ));
             }
+            checked_content(ts, line)?;
             elements.push(LocatedElement {
                 line: at,
                 element: Element::Heading {
@@ -1182,6 +1205,7 @@ pub(super) fn plan_with_glossary(
             // Shorthand "heading Store." ends an instruction; quoted
             // labels and explicit prose ("heading that says Welcome.")
             // preserve supplied punctuation exactly.
+            checked_content(v, line)?;
             let mut heading_tokens = v.to_vec();
             if v.len() == ts[n..].len() {
                 if let Some(last) = heading_tokens.last_mut() {
@@ -1260,11 +1284,19 @@ pub(super) fn plan_with_glossary(
             });
             continue;
         }
+        if has_background && is(&ts[0], "text") && ts[1..].iter().all(|t| !t.quoted) {
+            if let Ok(color) = parse_color(&ts[1..], line) {
+                style_line = line;
+                set_once(&mut style.color, color, line, "text colours")?;
+                continue;
+            }
+        }
         if ["paragraph", "text"].contains(&key(&ts[0]).as_str()) {
             let v = text_value(&ts[1..]);
             if v.is_empty() {
                 return Err(err(line, "Provide the paragraph text"));
             }
+            checked_content(v, line)?;
             elements.push(LocatedElement {
                 line,
                 element: Element::Paragraph(words(v)),
@@ -1367,6 +1399,7 @@ pub(super) fn plan_with_glossary(
             if v.is_empty() {
                 return Err(err(line, "Provide the heading text"));
             }
+            checked_content(v, line)?;
             elements.push(LocatedElement {
                 line,
                 element: Element::Heading {

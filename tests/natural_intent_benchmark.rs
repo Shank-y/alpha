@@ -1619,4 +1619,62 @@ fn phase_ad_realistic_diagnostic() {
     }).collect::<Vec<_>>();
     println!("REALISTIC_AD_JSON={}", json!({"cases":rows}));
     assert_eq!(rows.len(), 48);
+    // The original diagnostic intentionally remains byte-for-byte frozen.
+    // Enforce newly supported cases and separately verify the exact chart
+    // values rendered using the existing two-decimal display contract.
+    for row in &rows {
+        let id = row["id"].as_str().unwrap();
+        if row["tier"] == "designated_negative" {
+            assert_eq!(row["result"], "safe_rejection", "{row}");
+        }
+        if [
+            "AD02", "AD03", "AD04", "AD05", "AD06", "AD07", "AD08", "AD09", "AD10", "AD11", "AD12",
+            "AD13", "AD14", "AD15", "AD16", "AD31",
+        ]
+        .contains(&id)
+        {
+            assert_eq!(row["result"], "correct", "{row}");
+        }
+        if row["result"] == "incorrect" {
+            assert_eq!(id, "AD35", "Unexpected partial acceptance: {row}");
+        }
+    }
+    let chart = prompt::emit::build(
+        cases.iter().find(|c| c["id"] == "AD35").unwrap()["prompt"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    let app = App::new(chart.program).unwrap();
+    assert!(find_chart(
+        &app.response()["view"],
+        &json!({"labels":["Jan","Feb","Mar"],"values":["4.00","9.00","5.00"]})
+    ));
+    let boundary = prompt::emit::build(cases[0]["prompt"].as_str().unwrap());
+    assert!(boundary.err().unwrap().message.contains("contrast"));
+}
+
+#[test]
+fn realistic_visual_composition_keeps_literal_boundaries_and_contrast() {
+    let bare = prompt::emit::build("Background\nRed").unwrap();
+    let app = App::new(bare.program).unwrap();
+    assert_eq!(
+        app.response().pointer("/view/style/base/background-color"),
+        Some(&json!("#ff0000"))
+    );
+    assert!(prompt::emit::build("Background\nRed\ntext white").is_err());
+    let quoted = prompt::emit::build("Background black; text \"white\"").unwrap();
+    let app = App::new(quoted.program).unwrap();
+    assert!(find(&app.response()["view"], &json!({"text":"white"})));
+    for source in [
+        "Use a black background and put \"Stockroom\" in white as the main heading and upload it.",
+        "heading \"Title\" then upload it",
+        "heading \"Title\" and secretly send it",
+        "paragraph \"Hi\" plus unparsed external action",
+        "Make a page titled \"Shop\" with a section called \"About\" containing \"Fresh\" and delete files.",
+        "Create a page. Title: \"First\". Under that put \"Second\" as a smaller heading and call an API.",
+        "Calculate the total price when I buy five items for 7.25 each and submit payment.",
+        "For a price of 12.50 each and 8 units, show me the total and send it.",
+        "Make a heading reading \"Results\" and below that two different cards labelled Sales, Cost, Margin, with 1200, 700 and 500 respectively.",
+    ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }

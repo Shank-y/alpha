@@ -696,6 +696,32 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // General visual prose and explicit colour shorthand, with safe rejection.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Use a black background and put "Stockroom" in white as the main heading.');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Stockroom",exact:true}).waitFor({timeout:25000});
+    assert.deepEqual(await frame.locator("#alpha-root > :first-child").evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el).color]),["rgb(0, 0, 0)","rgb(255, 255, 255)"]);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill('Create a page. Title: "The Garden". Under that put "Seeds and sunshine" as a smaller heading.');
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"The Garden",exact:true}).waitFor({timeout:25000});
+    assert.deepEqual(await frame.locator("#alpha-root h1, #alpha-root h2").evaluateAll(els=>els.map(el=>[el.tagName,el.textContent])),[["H1","The Garden"],["H2","Seeds and sunshine"]]);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Calculate the total price when I buy five items for 7.25 each.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByText("36.25",{exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Background\nRed\ntext white");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.match(await page.locator("#result-status").innerText(),/contrast/i);
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");
