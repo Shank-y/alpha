@@ -1708,3 +1708,80 @@ fn phase_ae_composable_actions_diagnostic() {
         }
     }
 }
+
+#[test]
+fn phase_af_flexible_record_diagnostic() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-af-flexible-records.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AF_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 20);
+    for (c, row) in cases.iter().zip(&rows) {
+        let built = prompt::emit::build(c["prompt"].as_str().unwrap());
+        if c["expect_reject"] == true {
+            assert_eq!(row["result"], "safe_rejection", "{row}");
+            assert!(built.is_err());
+        } else {
+            assert_eq!(row["result"], "correct", "{row}");
+            let built = built.unwrap();
+            assert!(built.interactive);
+            assert_eq!(built.verification["status"], "verified");
+            assert!(built.verification["behavior_count"].as_u64().unwrap() > 0);
+        }
+    }
+    // The frozen broader data was not rewritten to match the parser.
+    let broad: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-ad-realistic-prompts.json"
+    ))
+    .unwrap();
+    for c in &broad {
+        if ["AD25", "AD26", "AD27", "AD28", "AD29"].contains(&c["id"].as_str().unwrap()) {
+            let (result, detail) = case(c);
+            assert_eq!(result, "correct", "{}: {detail}", c["id"]);
+        }
+    }
+}
+
+#[test]
+fn flexible_record_language_keeps_operation_boundaries() {
+    for source in [
+        "Keep track of books locally, with Title and Author. Allow adding books and finding them by Title and upload it.",
+        "Create a local inventory sheet with Item and Qty (number), Rate (money). Add records. Upload and Cost column should equal Qty multiplied by Rate.",
+        "Make a local order tracker with Order, Qty (number), Rate (money). Add records and see total Rate. The Cost column should equal Qty multiplied by Rate and call API.",
+        "Create a local contact manager with Name and Phone fields. Let me add contacts and send them to a third party.",
+        "A local stock sheet with Product and Qty (number), Quantity (number). Add products and total the quantities.",
+        "Build a local log with Name, Amount (money), Fee (money). Add entries, then calculate result = Amount * Fee.",
+        "Make a local register with Name and Qty (number). Add records and see the sum of Unknown.",
+        "Create a local register with Item and Qty (number). Add records and upload column should equal Qty plus Qty.",
+    ] {
+        assert!(prompt::emit::build(source).is_err(),"{source}");
+    }
+    let built=prompt::emit::build("Create a local contact manager with Name and Phone fields. I should be able to add, edit and delete contacts.").unwrap();
+    let mut app = App::new(built.program).unwrap();
+    for (label, value) in [
+        ("Name", json!("Ira")),
+        ("Phone", json!("01234")),
+        ("Add", Value::Null),
+        ("Edit Ira", Value::Null),
+        ("Phone", json!("09876")),
+        ("Save", Value::Null),
+    ] {
+        let key = control_by_label(&app.response()["view"], label)
+            .unwrap()
+            .to_owned();
+        app.dispatch(&key, value).unwrap();
+    }
+    assert!(find(&app.response()["view"], &json!({"text":"09876"})));
+    assert!(!find(&app.response()["view"], &json!({"text":"01234"})));
+    let key = control_by_label(&app.response()["view"], "Remove Ira")
+        .unwrap()
+        .to_owned();
+    app.dispatch(&key, Value::Null).unwrap();
+    assert!(!find(&app.response()["view"], &json!({"text":"Ira"})));
+}

@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF01",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF02",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF03",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF04",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF05",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF06",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF07",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF08",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF09",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF10",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF11",
+      "result": "correct"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF12",
+      "result": "correct"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AF13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AF14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AF15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AF16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AF17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AF18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AF19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AF20",
+      "result": "safe_rejection"
+    }
+  ]
+}
