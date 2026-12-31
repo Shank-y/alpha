@@ -1,0 +1,680 @@
+[
+  {
+    "id": "AE01",
+    "domain": "counter",
+    "prompt": "Set the count to 12. Add a button called \"Add 4\"; every click adds 4.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add 4"
+        }
+      },
+      {
+        "node": {
+          "text": "12"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Add 4",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "16"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Add 4",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "20"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE02",
+    "domain": "counter",
+    "prompt": "A counter that begins at nine. A button named \"Less\" should subtract 2 each time it is clicked.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Less"
+        }
+      },
+      {
+        "node": {
+          "text": "9"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Less",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "7"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Less",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE03",
+    "domain": "counter",
+    "prompt": "Start the counter at 0 and give me a button labelled \"Next\" that adds 3 on each press.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Next"
+        }
+      },
+      {
+        "node": {
+          "text": "0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Next",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "3"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Next",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "6"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE04",
+    "domain": "counter",
+    "prompt": "Create a counter starting at seven. Button \"Drop\" decreases it by 1 per click.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Drop"
+        }
+      },
+      {
+        "node": {
+          "text": "7"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Drop",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "6"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Drop",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE05",
+    "domain": "task_list",
+    "prompt": "Create an offline checklist where I can add tasks and remove them.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "New task"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "New task",
+        "value": "<i>Read</i>",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "<i>Read</i>"
+            }
+          }
+        ]
+      },
+      {
+        "label": "New task",
+        "value": "Write",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Write"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove <i>Read</i>",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "<i>Read</i>"
+            }
+          },
+          {
+            "node": {
+              "text": "Write"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE06",
+    "domain": "task_list",
+    "prompt": "Make a local task list. Let me type a task, add it and remove it later.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "New task"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "New task",
+        "value": "<i>Read</i>",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "<i>Read</i>"
+            }
+          }
+        ]
+      },
+      {
+        "label": "New task",
+        "value": "Write",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Write"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove <i>Read</i>",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "<i>Read</i>"
+            }
+          },
+          {
+            "node": {
+              "text": "Write"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE07",
+    "domain": "task_list",
+    "prompt": "I want an offline to-do list with the ability to add and remove tasks.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "New task"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "New task",
+        "value": "<i>Read</i>",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "<i>Read</i>"
+            }
+          }
+        ]
+      },
+      {
+        "label": "New task",
+        "value": "Write",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Write"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove <i>Read</i>",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "<i>Read</i>"
+            }
+          },
+          {
+            "node": {
+              "text": "Write"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE08",
+    "domain": "reveal",
+    "prompt": "Only show the message \"Open now\" after clicking a button called \"Show\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Show"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "Open now"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Show",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Open now"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Show",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Open now"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE09",
+    "domain": "reveal",
+    "prompt": "A page titled \"Info\" with a button \"See\" which reveals \"<i>Details</i>\" when pressed, initially hidden.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Info"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "See"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "<i>Details</i>"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "See",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "<i>Details</i>"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE10",
+    "domain": "tabs",
+    "prompt": "A page with three tabs: \"One\" shows \"A\", \"Two\" shows \"B\" and \"Three\" shows \"C\". Open Three by default.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "One"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Two"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Three"
+        }
+      },
+      {
+        "node": {
+          "text": "C"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "A"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "B"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Two",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "B"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "C"
+            }
+          }
+        ]
+      },
+      {
+        "label": "One",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "A"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "B"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE11",
+    "domain": "tabs",
+    "prompt": "Build a page with two tabs: \"Sales\" displays \"Totals\" and \"Stock\" displays \"Items\". Start on Sales.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Sales"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Stock"
+        }
+      },
+      {
+        "node": {
+          "text": "Totals"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "Items"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Stock",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Items"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Totals"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE12",
+    "domain": "counter",
+    "prompt": "Make a page called \"Score Board\" with a counter starting at 2. A button called \"Score\" adds 5.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Score Board"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Score"
+        }
+      },
+      {
+        "node": {
+          "text": "2"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Score",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "7"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AE13",
+    "domain": "negative",
+    "prompt": "Start the count at 0. Add a button called \"Run\"; each click executes arbitrary JavaScript.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AE14",
+    "domain": "negative",
+    "prompt": "A counter that begins at seven. Add a button \"Up\" without saying what it does.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AE15",
+    "domain": "negative",
+    "prompt": "Make a local checklist with add, remove, and sync to my email.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AE16",
+    "domain": "negative",
+    "prompt": "Create an offline to-do list that adds and removes tasks and sends a message.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AE17",
+    "domain": "negative",
+    "prompt": "Only show \"Hi\" after pressing a button \"Open\" and also publish that to the cloud.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AE18",
+    "domain": "negative",
+    "prompt": "A page with two tabs \"One\" shows \"A\" and \"Two\" shows \"B\". Open Three by default.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AE19",
+    "domain": "negative",
+    "prompt": "Make a page with three tabs: \"One\" shows \"A\" and \"Two\" shows \"B\". Start on One.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AE20",
+    "domain": "negative",
+    "prompt": "A counter starting at 5. Button \"Up\" adds 1000000000 on every press.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

@@ -1678,3 +1678,20 @@ fn realistic_visual_composition_keeps_literal_boundaries_and_contrast() {
         "Make a heading reading \"Results\" and below that two different cards labelled Sales, Cost, Margin, with 1200, 700 and 500 respectively.",
     ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }
+
+#[test]
+fn phase_ae_composable_actions_diagnostic() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-ae-composable-actions.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AE_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 20);
+}
