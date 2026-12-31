@@ -376,16 +376,27 @@ impl Spec {
 // Only a narrowly declared named record collection, not a general instruction classifier.
 fn header(ts: &[Token]) -> Option<(String, usize)> {
     let ks = ts.iter().map(Token::key).collect::<Vec<_>>();
+    let at = |n: usize, phrase: &[&str]| {
+        ks.get(n..n + phrase.len())
+            .is_some_and(|words| words.iter().zip(phrase).all(|(a, b)| a == b))
+    };
     let mut p = match ks.first()?.as_str() {
         "create" | "make" | "build" => 1,
         "i" if matches!(ks.get(1)?.as_str(), "need" | "want") => 2,
-        // Bare declarations must explicitly identify the local collection.
+        "keep" => 0,
         "a" | "an" | "local" | "offline" => 0,
         _ => return None,
     };
+    if at(p, &["to", "keep", "track", "of"]) {
+        p += 1;
+    }
+    let tracking = at(p, &["keep", "track", "of"]);
+    if tracking {
+        p += 3;
+    }
     let bare = p == 0;
     if matches!(ks.get(p)?.as_str(), "a" | "an" | "the") {
-        p += 1
+        p += 1;
     }
     let mut local = false;
     for _ in 0..2 {
@@ -398,41 +409,93 @@ fn header(ts: &[Token]) -> Option<(String, usize)> {
             _ => break,
         }
     }
-    if bare && !local {
-        return None;
-    }
-    let collection = |s: &str| ["tracker", "register", "directory", "list"].contains(&s);
-    let marker = (p + 2..ks.len()).find(|n| matches!(ks[*n].as_str(), "with" | "fields"))?;
+    let collection = |s: &str| {
+        [
+            "tracker",
+            "register",
+            "directory",
+            "list",
+            "sheet",
+            "manager",
+            "log",
+        ]
+        .contains(&s)
+    };
+    let marker = (p + 1..ks.len()).find(|n| {
+        matches!(ks[*n].as_str(), "with" | "fields")
+            || at(*n, &["where", "i", "can", "enter"])
+            || at(*n, &["where", "users", "can", "enter"])
+    })?;
     if ts[..=marker].iter().any(|t| t.quoted) {
         return None;
     }
-    // Only punctuation immediately before the explicit field marker is
-    // structural. Internal punctuation cannot turn a separate request into
-    // a supposedly literal collection title.
+    let mut end = marker;
+    if matches!(ks.get(end.checked_sub(1)?)?.as_str(), "locally" | "offline") {
+        local = true;
+        end -= 1;
+    }
+    let typed_declaration = ts[marker + 1..]
+        .iter()
+        .any(|t| !t.quoted && t.text.starts_with('('));
+    if (tracking && !local) || (bare && !local && !typed_declaration) {
+        return None;
+    }
+    if end <= p {
+        return None;
+    }
+    // A declared subject is not a hidden operation. Internal punctuation is
+    // also not a separator: only the explicit final field marker is structural.
     let name = |i: usize| {
-        if i + 1 == marker {
+        if i + 1 == end {
             ts[i].text.trim_end_matches([',', '.']).to_owned()
         } else {
             ts[i].text.clone()
         }
     };
-    let title = if collection(&ks[marker - 1]) {
-        // "staff directory. Fields Name..." and the existing "staff directory with..."
-        (p..marker).map(name).collect::<Vec<_>>().join(" ")
-    } else if collection(&ks[p]) && ks.get(p + 1).is_some_and(|s| s == "of") && marker > p + 2 {
-        // "directory of suppliers with..." is the same named collection.
-        let subject = (p + 2..marker).map(name).collect::<Vec<_>>().join(" ");
-        format!("{subject} {}", name(p))
+    let safe_subject = |start: usize, end: usize| {
+        start < end
+            && ks[start..end].iter().all(|w| {
+                ![
+                    "send", "upload", "delete", "execute", "run", "email", "publish", "sync",
+                    "and", "then", "to", "with", "where", "from",
+                ]
+                .contains(&w.as_str())
+            })
+    };
+    let title = if tracking {
+        safe_subject(p, end).then_some(())?;
+        format!(
+            "{} tracker",
+            (p..end).map(name).collect::<Vec<_>>().join(" ")
+        )
+    } else if collection(&ks[end - 1]) {
+        if p + 1 == end {
+            // A generic collection still needs a fully specified typed schema.
+            format!("Local {}", name(p))
+        } else {
+            safe_subject(p, end - 1).then_some(())?;
+            (p..end).map(name).collect::<Vec<_>>().join(" ")
+        }
+    } else if collection(&ks[p]) && matches!(ks.get(p + 1)?.as_str(), "of" | "for") {
+        let start = p + 2 + usize::from(ks.get(p + 2).is_some_and(|s| s == "my" || s == "the"));
+        safe_subject(start, end).then_some(())?;
+        format!(
+            "{} {}",
+            (start..end).map(name).collect::<Vec<_>>().join(" "),
+            name(p)
+        )
     } else {
         return None;
     };
-    if title.split_whitespace().count() < 2 || !label_ok(&title, 80) {
+    if !label_ok(&title, 80) {
         return None;
     }
     Some((
         title,
         if ks[marker] == "fields" {
             marker
+        } else if ks[marker] == "where" {
+            marker + 4
         } else {
             marker + 1
         },
@@ -499,6 +562,15 @@ fn split_fields(s: &str) -> Option<Vec<String>> {
     Some(out)
 }
 fn parse_field(s: &str) -> Option<Field> {
+    let s = if let Some((article, rest)) = s.split_once(' ') {
+        if article == "a" || article == "an" {
+            rest.trim_start()
+        } else {
+            s
+        }
+    } else {
+        s
+    };
     let (name, kind) = if let Some((n, t)) = s.split_once('(') {
         let t = t.strip_suffix(')')?.trim();
         let lower = t.to_ascii_lowercase();
@@ -587,6 +659,11 @@ fn match_column(words: &[String], labels: &[&str]) -> Option<(usize, usize)> {
         })
         .max_by_key(|(_, len)| *len)
 }
+fn starts_words(words: &[String], prefix: &[&str]) -> bool {
+    words
+        .get(..prefix.len())
+        .is_some_and(|part| part.iter().zip(prefix).all(|(a, b)| a == b))
+}
 pub fn parse(c: &Clause) -> Option<Clause> {
     let (title, start) = header(&c.tokens)?;
     let mut fields = vec![];
@@ -607,22 +684,39 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             continue;
         }
         let key = t.key();
+        let action_intro = key == "with"
+            && c.tokens
+                .get(n.wrapping_sub(1))
+                .is_some_and(|prev| prev.key() == "fields")
+            && c.tokens.get(n + 1).is_some_and(|next| {
+                ["add", "edit", "remove", "delete"].contains(&next.key().as_str())
+            });
         let new_operation = c.tokens.get(n + 1).is_some_and(|next| {
             !next.quoted
                 && ((matches!(key.as_str(), "sort" | "filter") && next.key() == "by")
                     || ((key == "export" || key == "download") && next.key() == "csv"))
         });
         if depth == 0
-            && (new_operation
+            && (action_intro
+                || new_operation
                 || [
                     "let",
                     "allow",
                     "add",
+                    "adding",
                     "edit",
+                    "editing",
                     "remove",
+                    "removing",
                     "delete",
+                    "deleting",
                     "search",
+                    "find",
+                    "finding",
                     "show",
+                    "see",
+                    "sum",
+                    "total",
                     "display",
                     "calculate",
                     "calculated",
@@ -739,25 +833,51 @@ pub fn parse(c: &Clause) -> Option<Clause> {
                 || (name.ends_with('y') && w == format!("{}ies", &name[..name.len() - 1])))
     };
     while !words.is_empty() {
-        if matches!(words[0].as_str(), "and" | "then" | "allow") {
+        if matches!(words[0].as_str(), "and" | "then" | "allow" | "with") {
             words.remove(0);
             if words.is_empty() {
                 return None;
             }
             continue;
         }
-        if words.starts_with(&["let".to_string(), "me".to_string()]) {
-            words.drain(..2);
+        let prefix = [
+            &["let", "me"][..],
+            &["i", "should", "be", "able", "to"],
+            &["i", "can"],
+            &["be", "able", "to"],
+        ]
+        .iter()
+        .find(|prefix| starts_words(&words, prefix))
+        .map(|p| p.len());
+        if let Some(n) = prefix {
+            words.drain(..n);
             if words.is_empty() {
                 return None;
             }
             continue;
         }
-        if ["add", "edit", "remove", "delete"].contains(&words[0].as_str()) {
+        if [
+            "add", "adding", "enter", "edit", "editing", "update", "updating", "remove",
+            "removing", "delete", "deleting",
+        ]
+        .contains(&words[0].as_str())
+        {
             verbs += 1;
             words.remove(0);
+            if words
+                .first()
+                .is_some_and(|w| w == "new" || w == "a" || w == "the")
+            {
+                words.remove(0);
+                if words.is_empty() {
+                    return None;
+                }
+            }
             if words.first().is_some_and(|w| {
-                ["record", "records", "row", "rows", "entry", "entries"].contains(&w.as_str())
+                [
+                    "record", "records", "row", "rows", "entry", "entries", "them", "actions",
+                ]
+                .contains(&w.as_str())
                     || names_object(w, subject)
                     || names_object(w, &first_label)
             }) {
@@ -799,26 +919,101 @@ pub fn parse(c: &Clause) -> Option<Clause> {
                 .contains(&w.as_str())
             })
             .any(|w| w == "=");
-        if matches!(
-            words[0].as_str(),
-            "calculate" | "calculated" | "compute" | "derive"
-        ) && (explicit_formula
-            || words[0] == "calculated"
-            || !words
-                .get(1)
-                .is_some_and(|w| w == "total" || w == "the" || w == "count"))
+        let declarative = words
+            .windows(3)
+            .position(|w| starts_words(w, &["column", "should", "equal"]))
+            .filter(|&i| {
+                let skip = usize::from(words[0] == "the");
+                if i <= skip || i - skip > 6 {
+                    return false;
+                }
+                let parts = &words[skip..i];
+                // A formula declaration cannot swallow another action as its
+                // column name. A quoted label is an explicit literal.
+                if parts.len() == 1 && parts[0].starts_with('\0') {
+                    return true;
+                }
+                if skip == 0 && matches!(parts[0].as_str(), "total" | "sum") {
+                    return false;
+                }
+                !parts.iter().any(|w| {
+                    w.starts_with('\0')
+                        || [
+                            "and",
+                            "then",
+                            "add",
+                            "adding",
+                            "edit",
+                            "editing",
+                            "remove",
+                            "delete",
+                            "upload",
+                            "send",
+                            "email",
+                            "publish",
+                            "sync",
+                            "execute",
+                            "run",
+                            "show",
+                            "see",
+                            "display",
+                            "search",
+                            "find",
+                            "filter",
+                            "sort",
+                            "allow",
+                            "let",
+                            "calculate",
+                            "compute",
+                            "derive",
+                            "should",
+                            "must",
+                            "can",
+                            "please",
+                            "call",
+                            "api",
+                            "from",
+                            "with",
+                            "to",
+                            "by",
+                            "the",
+                        ]
+                        .contains(&w.as_str())
+                })
+            });
+        if declarative.is_some()
+            || (matches!(
+                words[0].as_str(),
+                "calculate" | "calculated" | "compute" | "derive"
+            ) && (explicit_formula
+                || words[0] == "calculated"
+                || !words
+                    .get(1)
+                    .is_some_and(|w| w == "total" || w == "the" || w == "count" || w == "sum")))
         {
             if spec.derived.is_some() {
                 return None;
             }
-            words.remove(0);
-            let delimiter = words.iter().position(|w| w == "as" || w == "=")?;
-            if delimiter == 0 {
-                return None;
-            }
-            let consumed = raw_words.len().checked_sub(words.len())?;
-            let label = raw_words.get(consumed..consumed + delimiter)?.join(" ");
-            words.drain(..delimiter + 1);
+            let label = if let Some(n) = declarative {
+                let skip = usize::from(words[0] == "the");
+                if n <= skip {
+                    return None;
+                }
+                let consumed = raw_words.len().checked_sub(words.len())?;
+                let label = raw_words.get(consumed + skip..consumed + n)?.join(" ");
+                words.drain(..n + 3);
+                label
+            } else {
+                words.remove(0);
+                let delimiter = words.iter().position(|w| w == "as" || w == "=")?;
+                if delimiter == 0 {
+                    return None;
+                }
+                let consumed = raw_words.len().checked_sub(words.len())?;
+                let label = raw_words.get(consumed..consumed + delimiter)?.join(" ");
+                words.drain(..delimiter + 1);
+                label
+            };
             let input_labels = spec
                 .fields
                 .iter()
@@ -826,8 +1021,14 @@ pub fn parse(c: &Clause) -> Option<Clause> {
                 .collect::<Vec<_>>();
             let (left, len) = match_column(&words, &input_labels)?;
             words.drain(..len);
-            let op = Op::parse(words.first()?)?;
-            words.remove(0);
+            let op = if starts_words(&words, &["multiplied", "by"]) {
+                words.drain(..2);
+                Op::Times
+            } else {
+                let op = Op::parse(words.first()?)?;
+                words.remove(0);
+                op
+            };
             let (right, len) = match_column(&words, &input_labels)?;
             words.drain(..len);
             spec.derived = Some(Derived {
@@ -839,16 +1040,31 @@ pub fn parse(c: &Clause) -> Option<Clause> {
             spec.derived_kind()?;
             continue;
         }
-        let sort = words.starts_with(&["sort".to_string(), "by".to_string()]);
-        let search = words.starts_with(&["search".to_string(), "by".to_string()]);
-        let filter = words.starts_with(&["filter".to_string(), "by".to_string()]);
-        let total = matches!(words[0].as_str(), "show" | "display" | "calculate");
+        let sort = starts_words(&words, &["sort", "by"]);
+        let search_prefix = [
+            &["search", "by"][..],
+            &["find", "by"],
+            &["find", "them", "by"],
+            &["finding", "them", "by"],
+            &["searching", "by"],
+        ]
+        .iter()
+        .find(|p| starts_words(&words, p))
+        .map(|p| p.len());
+        let search = search_prefix.is_some();
+        let filter =
+            starts_words(&words, &["filter", "by"]) || starts_words(&words, &["filtering", "by"]);
+        let direct_total = matches!(words[0].as_str(), "total" | "sum");
+        let total =
+            direct_total || matches!(words[0].as_str(), "show" | "display" | "calculate" | "see");
         if search || sort || filter {
-            words.drain(..2);
+            words.drain(..search_prefix.unwrap_or(2));
         } else if total {
-            words.remove(0);
-            if words.first().is_some_and(|w| w == "the") {
+            if !direct_total {
                 words.remove(0);
+                if words.first().is_some_and(|w| w == "the") {
+                    words.remove(0);
+                }
             }
             if words.first()? == "count" {
                 if spec.count.is_some() {
@@ -881,11 +1097,16 @@ pub fn parse(c: &Clause) -> Option<Clause> {
                 spec.count = Some((n, value));
                 continue;
             }
-            if words.first()? != "total" {
+            if !matches!(words.first()?.as_str(), "total" | "sum") {
                 return None;
             }
             words.remove(0);
-            if words.first().is_some_and(|w| w == "of") {
+            if starts_words(&words, &["up", "the"]) {
+                words.drain(..2);
+            } else if words
+                .first()
+                .is_some_and(|w| w == "of" || w == "up" || w == "the")
+            {
                 words.remove(0);
             }
         } else {
@@ -896,7 +1117,24 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         if range_prefix {
             words.drain(..3);
         }
-        let (n, len) = match_column(&words, &spec.columns())?;
+        let n_and_len = match_column(&words, &spec.columns()).or_else(|| {
+            // "total the quantities" binds only an unambiguous, explicitly named
+            // quantity field, never a guessed numeric column.
+            if !total || words.first()? != "quantities" {
+                return None;
+            }
+            let labels = spec.columns();
+            let matches = labels
+                .iter()
+                .enumerate()
+                .filter(|(_, name)| {
+                    name.eq_ignore_ascii_case("qty") || name.eq_ignore_ascii_case("quantity")
+                })
+                .map(|(n, _)| n)
+                .collect::<Vec<_>>();
+            (matches.len() == 1).then(|| (matches[0], 1))
+        })?;
+        let (n, len) = n_and_len;
         words.drain(..len);
         if sort {
             let desc = match words.first()?.as_str() {

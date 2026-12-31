@@ -614,3 +614,30 @@ negatives safely reject; no other incorrect accepted output observed. This
 remains a model-authored development set, not a generalization or user success
 rate. Remaining gaps include flexible record declarations, dynamic formulas,
 multiple explicitly named independent counters and the separate toggle behavior.
+
+### Flexible local record wording (AF)
+
+The typed local-collection grammar now understands named sheets, logs and
+managers, a collection for/of a named subject, local “keep track of” phrasing,
+explicit field lists and “where I can enter” declarations. It accepts fully
+bound action inflections and introducers, find-by/search aliases, explicit
+aggregate wording, and declared columns that equal two existing typed fields
+using a supported operator (including “multiplied by”). The existing exact
+whole/money arithmetic, local edit/delete/search/date-range behavior, checked
+field references, bounded row count and verification are unchanged. Unquoted
+subject and derived-column boundaries reject unrelated operations; quoted
+labels remain literal. A bare table is still a display table, not a record app.
+
+The [frozen AF workflow diagnostic](../benchmarks/phase-af-flexible-records.json)
+[baseline](../benchmarks/phase-af-baseline.json) produced 1 exact success of
+12 intended examples, 11 rejections and eight safe negatives.
+[AF results](../benchmarks/phase-af-results.json) verify 12/12 exact VM
+workflows and all eight designated negatives remain rejected. Additional
+checks cover deleted/edited values and invalid or external action tails.
+The unchanged [broader AD corpus at AF](../benchmarks/phase-af-realistic-results.json)
+has 29 exact successes, six rejections and the same separate verified AD35
+chart formatting mismatch (30 semantically verified out of 36 intended,
+12/12 designated negatives safely rejected). Remaining gaps are dynamic
+calculator fields, named independent counters, toggle and seeded attendance
+behavior, plus deliberate low-contrast rejection. This is authored diagnostic
+evidence, not an independent human-use accuracy measure or unrestricted English.

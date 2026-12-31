@@ -757,6 +757,38 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // Flexible custom-record wording binds to the existing typed local app.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("An inventory tracker with Item, Quantity (number) and Price (money). The Value column should equal Quantity multiplied by Price. Allow adding items.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByLabel("Item",{exact:true}).fill("Widget");
+    await frame.getByLabel("Quantity",{exact:true}).fill("2");
+    await frame.getByLabel("Price",{exact:true}).fill("7.25");
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByText("14.5",{exact:true}).waitFor({timeout:25000});
+    await frame.getByRole("button",{name:"Edit Widget",exact:true}).click();
+    await frame.getByLabel("Quantity",{exact:true}).fill("4");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("29",{exact:true}).waitFor();
+    assert.equal(await frame.getByText("14.5",{exact:true}).count(),0);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local contact manager with Name and Phone fields. I should be able to add, edit and delete contacts.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByLabel("Name",{exact:true}).fill("Ira");
+    await frame.getByLabel("Phone",{exact:true}).fill("01234");
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByText("01234",{exact:true}).waitFor({timeout:25000});
+    await frame.getByRole("button",{name:"Remove Ira",exact:true}).click();
+    assert.equal(await frame.getByText("Ira",{exact:true}).count(),0);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a local stock sheet with Product and Qty (number). Add products and upload everything to my website.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");
