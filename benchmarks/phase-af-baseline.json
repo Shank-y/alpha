@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "detail": "Unknown or ambiguous module 'offline sheet for my supplies, with Item name and Count (number). Let me enter new supplies and see the sum of Count.'. Did you mean: pricing-discounts, frequency-counter, account-settings, countdown? Choose an exact module name.",
+      "domain": "records",
+      "id": "AF01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'local contact manager with Name and Phone fields. I should be able to add, edit and delete contacts.'. Did you mean: error-handling, feedback-states, landing-page, monitoring? Choose an exact module name.",
+      "domain": "records",
+      "id": "AF02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Keep track of workshops locally, with Topic and Venue. Allow adding workshops and finding them by Topic.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "records",
+      "id": "AF03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Record request has unsupported or incomplete fields, operations, or status choices",
+      "domain": "records",
+      "id": "AF04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: local stock sheet. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "records",
+      "id": "AF05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "records",
+      "id": "AF06",
+      "result": "rejected"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AF07",
+      "result": "correct"
+    },
+    {
+      "detail": "Specify a bounded numeric expression with explicit operators",
+      "domain": "records",
+      "id": "AF08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "records",
+      "id": "AF09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'local directory for books'. Did you mean: email-format, form-builder, form-validation, localization? Choose an exact module name.",
+      "domain": "records",
+      "id": "AF10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: offline record manager with Label, Cases (number) and Singles (number). The Combined column should equal Cases plus Singles.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "records",
+      "id": "AF11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: tasks and see the sum of Hours.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "records",
+      "id": "AF12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: local supply sheet with Item and Count (number).. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AF13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'local contact manager with Name and Name fields. Allow adding contacts.'. Did you mean: error-handling, feedback-states, file-manager, landing-page? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "AF14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Use whole-number operands separated by and or commas",
+      "domain": "safety_or_ambiguity",
+      "id": "AF15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify a bounded numeric expression with explicit operators",
+      "domain": "safety_or_ambiguity",
+      "id": "AF16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AF17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Keep track of books locally. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AF18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: local order sheet with Item, Qty (number) and Rate (money). The Cost column should equal Qty multiplied by Missing. Allow adding items.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AF19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: tasks and delete records from a remote server.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AF20",
+      "result": "safe_rejection"
+    }
+  ]
+}

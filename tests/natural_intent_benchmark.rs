@@ -1708,3 +1708,18 @@ fn phase_ae_composable_actions_diagnostic() {
         }
     }
 }
+
+#[test]
+fn phase_af_flexible_record_diagnostic() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-af-flexible-records.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AF_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 20);
+}
