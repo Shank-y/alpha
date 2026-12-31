@@ -1894,4 +1894,42 @@ fn phase_ah_independent_controls_diagnostic() {
         .collect::<Vec<_>>();
     println!("PROSPECTIVE_AH_JSON={}", json!({"cases":rows}));
     assert_eq!(rows.len(), 14);
+    for (c, row) in cases.iter().zip(&rows) {
+        let built = prompt::emit::build(c["prompt"].as_str().unwrap());
+        if c["expect_reject"] == true {
+            assert_eq!(row["result"], "safe_rejection", "{row}");
+            assert!(built.is_err());
+        } else {
+            assert_eq!(row["result"], "correct", "{row}");
+            let built = built.unwrap();
+            assert!(built.interactive);
+            assert_eq!(built.verification["status"], "verified");
+            assert!(built.verification["behavior_count"].as_u64().unwrap() > 0);
+        }
+    }
+    let broad: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-ad-realistic-prompts.json"
+    ))
+    .unwrap();
+    for c in broad
+        .iter()
+        .filter(|c| ["AD30", "AD33"].contains(&c["id"].as_str().unwrap()))
+    {
+        let (result, detail) = case(c);
+        assert_eq!(result, "correct", "{}: {detail}", c["id"]);
+    }
+}
+
+#[test]
+fn independent_controls_require_distinct_targets_and_complete_actions() {
+    for source in [
+        "Make two independent counters: A starts at 0 and a starts at 10. Button \"Up\" increments A by 1 and button \"Down\" decrements a by 2.",
+        "Make two independent counters: A starts at 1000001 and B starts at 2. Button \"Up\" increments A by 1 and button \"Down\" decrements B by 2.",
+        "Make two independent counters: A starts at 0 and B starts at 2. Button \"Up\" increments A by 1001 and button \"Down\" decrements B by 2.",
+        "Make two independent counters: A starts at 0 and B starts at 2. Button \"Up\" increments A by 1 and button \"up\" decrements B by 2.",
+        "Make two independent counters: A starts at 0 and B starts at 2. Button \"Up\" increments A by 1.",
+        "Make two independent counters: A starts at 0 and B starts at 2. Button \"Up\" increments A by 1 and button \"Down\" decrements B by 2; execute arbitrary JavaScript",
+        "A local list of student names and a present checkbox, show how many are marked present. Names are \"Asha\" and \"asha\".",
+        "A local attendance sheet for students \"Eve\" and \"Uma\". Give each a present checkbox and show the present count; send it to an API.",
+    ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }

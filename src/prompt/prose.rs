@@ -2236,6 +2236,269 @@ fn priced_quantity(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
 // Resolve an explicitly declared single counter and named local action.
 // These two clauses can span sentence punctuation or a semicolon; every
 // element of the handler must match the supported numeric action contract.
+// Fully consumed grammar for independently named local controls. Keep
+// quoted display strings separate from grammar and bind each target exactly.
+struct ControlCursor<'a> {
+    ts: &'a [Token],
+    p: usize,
+}
+impl<'a> ControlCursor<'a> {
+    fn take(&mut self, phrase: &[&str]) -> bool {
+        if starts_at(self.ts, self.p, phrase) {
+            self.p += phrase.len();
+            true
+        } else {
+            false
+        }
+    }
+    fn one(&mut self, words: &[&str]) -> bool {
+        if words.contains(&k(self.ts, self.p).as_str()) {
+            self.p += 1;
+            true
+        } else {
+            false
+        }
+    }
+    fn any(&mut self, options: &[&[&str]]) -> bool {
+        options.iter().any(|q| self.take(q))
+    }
+    fn mark(&mut self) {
+        while self
+            .ts
+            .get(self.p)
+            .is_some_and(|t| !t.quoted && matches!(t.text.as_str(), "." | "," | "!" | "?"))
+        {
+            self.p += 1;
+        }
+    }
+    fn separator(&mut self) -> bool {
+        let comma = self
+            .ts
+            .get(self.p)
+            .is_some_and(|t| !t.quoted && t.text == ",")
+            || self
+                .p
+                .checked_sub(1)
+                .and_then(|i| self.ts.get(i))
+                .is_some_and(|t| !t.quoted && t.text.ends_with(','));
+        if self
+            .ts
+            .get(self.p)
+            .is_some_and(|t| !t.quoted && t.text == ",")
+        {
+            self.p += 1;
+        }
+        self.take(&["and"]) || comma
+    }
+    fn name(&mut self, quoted_only: bool) -> Option<String> {
+        let tok = self.ts.get(self.p)?;
+        let s = if tok.quoted {
+            tok.text.clone()
+        } else {
+            if quoted_only {
+                return None;
+            }
+            let name = tok.text.trim_end_matches([',', '.']);
+            if name.is_empty()
+                || !name
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+            {
+                return None;
+            }
+            name.to_owned()
+        };
+        if s.trim() != s || s.is_empty() || s.len() > 80 || s.contains("://") {
+            return None;
+        }
+        self.p += 1;
+        Some(s)
+    }
+    fn whole(&mut self, min: i64, max: i64) -> Option<i64> {
+        let n = blocks::whole(&k(self.ts, self.p)).filter(|n| (*n >= min) && (*n <= max))?;
+        self.p += 1;
+        Some(n)
+    }
+    fn done(&mut self) -> bool {
+        self.mark();
+        self.p == self.ts.len()
+    }
+}
+fn independent_counters(c: &Clause) -> Option<Vec<Clause>> {
+    if c.tokens.len() > 96 {
+        return None;
+    }
+    let ts = explicit_create(&c.tokens)?;
+    let mut cur = ControlCursor { ts, p: 0 };
+    let count = cur.whole(2, 4)? as usize;
+    let _ = cur.one(&["independent", "separate", "named"]);
+    if !cur.take(&["counters"]) {
+        return None;
+    }
+    cur.mark();
+    let mut names = Vec::<String>::new();
+    let mut out = Vec::new();
+    for i in 0..count {
+        if i > 0 && !cur.separator() {
+            return None;
+        }
+        let name = cur.name(false)?;
+        if names.iter().any(|n| n.eq_ignore_ascii_case(&name)) {
+            return None;
+        }
+        if !cur.one(&["starts", "start", "starting", "begins"]) || !cur.one(&["at", "from"]) {
+            return None;
+        }
+        let initial = cur.whole(-1_000_000, 1_000_000)?;
+        out.push(counter(c.line, &name, initial));
+        names.push(name);
+    }
+    cur.mark();
+    let _ = cur.one(&["and", "then"]);
+    let mut labels = Vec::<String>::new();
+    let mut used = std::collections::BTreeSet::new();
+    while !cur.done() {
+        if !labels.is_empty() && !cur.separator() && k(cur.ts, cur.p) != "button" {
+            return None;
+        }
+        let _ = cur.one(&["add", "create"]);
+        let _ = cur.one(&["a", "the"]);
+        if !cur.take(&["button"]) {
+            return None;
+        }
+        let _ = cur.one(&["called", "named", "labelled", "labeled"]);
+        let label = cur.name(true)?;
+        if labels.len() >= 8 || labels.iter().any(|l| l.eq_ignore_ascii_case(&label)) {
+            return None;
+        }
+        let action = if cur.one(&[
+            "increments",
+            "increment",
+            "increases",
+            "increase",
+            "adds",
+            "add",
+        ]) {
+            "increments"
+        } else if cur.one(&[
+            "decrements",
+            "decrement",
+            "decreases",
+            "decrease",
+            "subtracts",
+            "subtract",
+        ]) {
+            "decrements"
+        } else {
+            return None;
+        };
+        let (name, delta) = if let Some(delta) = cur.whole(1, 1000) {
+            if !cur.take(&[if action == "increments" { "to" } else { "from" }]) {
+                return None;
+            }
+            (cur.name(false)?, delta)
+        } else {
+            let name = cur.name(false)?;
+            if !cur.take(&["by"]) {
+                return None;
+            }
+            (name, cur.whole(1, 1000)?)
+        };
+        let n = names.iter().position(|s| s.eq_ignore_ascii_case(&name))?;
+        labels.push(label.clone());
+        used.insert(n);
+        out.push(button(c.line, &label, action, &names[n], Some(delta)));
+    }
+    (used.len() == count).then_some(out)
+}
+fn seeded_attendance(c: &Clause) -> Option<Vec<Clause>> {
+    if c.tokens.len() > 96 {
+        return None;
+    }
+    let raw = super::intent::natural_prefix(super::intent::skip_prefix(&c.tokens));
+    let ts = explicit_create(raw).unwrap_or_else(|| {
+        if matches!(k(raw, 0).as_str(), "a" | "an") {
+            &raw[1..]
+        } else {
+            raw
+        }
+    });
+    let mut cur = ControlCursor { ts, p: 0 };
+    if !cur.one(&["local", "offline"]) {
+        return None;
+    }
+    if cur.take(&["attendance"]) {
+        if !cur.one(&["tracker", "sheet", "list", "register"]) {
+            return None;
+        }
+    } else if !cur.take(&["list", "of", "student", "names"]) {
+        return None;
+    }
+    let mut names = Vec::<String>::new();
+    let read_names = |cur: &mut ControlCursor<'_>, names: &mut Vec<String>| -> Option<()> {
+        names.push(cur.name(true)?);
+        while cur.separator() {
+            // An explicit comma/and separates declared names only.
+            names.push(cur.name(true)?);
+            if names.len() > 24 {
+                return None;
+            }
+        }
+        cur.mark();
+        Some(())
+    };
+    if cur.take(&["for"]) {
+        let _ = cur.one(&["students", "people"]);
+        read_names(&mut cur, &mut names)?;
+    }
+    if !cur.any(&[
+        &["with", "a", "checkbox", "next", "to", "each", "student"],
+        &["and", "a", "present", "checkbox"],
+        &["give", "each", "a", "present", "checkbox"],
+        &["mark", "each", "present", "or", "absent"],
+    ]) {
+        return None;
+    }
+    let _ = cur.take(&["and"]);
+    if !cur.one(&["show", "display"]) {
+        return None;
+    }
+    let _ = cur.take(&["the"]);
+    if !cur.any(&[
+        &["number", "present"],
+        &["total", "present"],
+        &["present", "count"],
+        &["how", "many", "are", "marked", "present"],
+        &["count", "of", "present", "students"],
+    ]) {
+        return None;
+    }
+    cur.mark();
+    if names.is_empty() {
+        if !cur.any(&[&["names", "are"], &["names"]]) {
+            return None;
+        }
+        read_names(&mut cur, &mut names)?;
+    }
+    if !cur.done()
+        || names.is_empty()
+        || names
+            .iter()
+            .enumerate()
+            .any(|(i, n)| names[..i].iter().any(|old| old.eq_ignore_ascii_case(n)))
+    {
+        return None;
+    }
+    let mut tokens = vec![t("attendance-list")];
+    for (i, name) in names.into_iter().enumerate() {
+        if i > 0 {
+            tokens.push(t("and"));
+        }
+        tokens.push(literal(&name));
+    }
+    Some(vec![clause(c.line, tokens)])
+}
+
 fn flexible_counter(c: &Clause, heading: bool) -> Option<Vec<Clause>> {
     let mut literal_label = None;
     let mut parts = Vec::new();
@@ -2934,7 +3197,9 @@ fn visual_atoms(c: &Clause) -> Option<Vec<Clause>> {
         line,
         tokens: ts.to_vec(),
     };
-    if let Some(pieces) = flexible_counter(&local, false)
+    if let Some(pieces) = independent_counters(&local)
+        .or_else(|| seeded_attendance(&local))
+        .or_else(|| flexible_counter(&local, false))
         .or_else(|| flexible_task_list(&local))
         .or_else(|| reveal_request(&local))
     {
@@ -3040,6 +3305,28 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     while let Some(c) = pending.next() {
         let ts = &c.tokens;
         let first = super::intent::natural_prefix(super::intent::skip_prefix(ts));
+        if first
+            .iter()
+            .take(10)
+            .any(|t| !t.quoted && ["counters", "attendance", "student"].contains(&t.key().as_str()))
+        {
+            let parse = |c: &Clause| independent_counters(c).or_else(|| seeded_attendance(c));
+            let mut combined = c.clone();
+            let mut best = parse(&combined).map(|r| (0, r));
+            for (i, next) in pending.clone().take(5).enumerate() {
+                combined.tokens.extend(next.tokens);
+                if let Some(r) = parse(&combined) {
+                    best = Some((i + 1, r));
+                }
+            }
+            if let Some((n, r)) = best {
+                for _ in 0..n {
+                    pending.next();
+                }
+                out.extend(r);
+                continue;
+            }
+        }
         if first.iter().take(8).any(|t| {
             !t.quoted
                 && ["counter", "count", "local", "offline", "tabs"].contains(&t.key().as_str())
