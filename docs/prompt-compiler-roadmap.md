@@ -641,3 +641,28 @@ chart formatting mismatch (30 semantically verified out of 36 intended,
 calculator fields, named independent counters, toggle and seeded attendance
 behavior, plus deliberate low-contrast rejection. This is authored diagnostic
 evidence, not an independent human-use accuracy measure or unrestricted English.
+
+### Natural interactive calculator phrasing (AG)
+
+The bounded calculator grammar now recognizes explicit order and discount
+families, requires two distinct known inputs, supports alternate field order
+and fully consumed calculation phrases, including product and explicit
+multiplication. It selects the pre-existing checked local widgets, preserving
+exact monetary arithmetic, bounded integer quantity and 0–100 percent
+discount, and rejecting fractional-cent results requiring a rounding policy.
+No arbitrary formulas, code execution, external calls or persistence.
+
+[Prospective AG diagnostic](../benchmarks/phase-ag-dynamic-calculators.json):
+[baseline](../benchmarks/phase-ag-baseline.json) rejected all eight intended
+examples; [results](../benchmarks/phase-ag-results.json) verify eight of
+eight exact interactive outcomes and all six negatives safely rejected.
+[Unchanged broader AD observations](../benchmarks/phase-ag-realistic-results.json)
+show 30 raw exact successes, four rejections, and two observer discrepancies:
+the previously verified chart decimal formatting (AD35) and AD18, whose
+stated intent is final discount price, correctly displayed by the existing
+widget as “Final price: 90” rather than the frozen observer's “Total: 90”.
+Additional tests verify the actual final price and rejection of external or
+ambiguous operations. Thus 32/36 intended outcomes semantically verified,
+all 12 negatives safely rejected. Remaining gaps include a deliberately
+rejected low-contrast pair, named independent counters, seeded attendance
+and toggle semantics. This diagnostic is model-authored, not user accuracy.

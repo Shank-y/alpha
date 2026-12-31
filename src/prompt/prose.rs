@@ -1928,6 +1928,205 @@ fn dashboard_columns(ts: &[Token], line: usize) -> Result<(&[Token], Option<usiz
 }
 // Resolve bounded everyday actions to existing checked primitives. Keep
 // user-supplied text literal, and reject anything after the explicit action.
+// Parse explicit local two-input calculator descriptions as a fully consumed
+// protocol: named family, two distinct fields, then a permitted calculation.
+// Existing checked widget contracts retain exact cent arithmetic and bounds.
+fn flexible_calculator(c: &Clause) -> Option<Clause> {
+    let original = &c.tokens;
+    if original.iter().any(|t| t.quoted) || original.len() > 64 {
+        return None;
+    }
+    let raw = explicit_create(original).unwrap_or_else(|| {
+        let rest = super::intent::natural_prefix(super::intent::skip_prefix(original));
+        if matches!(k(rest, 0).as_str(), "a" | "an") {
+            &rest[1..]
+        } else {
+            rest
+        }
+    });
+    let mut rest = raw;
+    while matches!(
+        k(rest, 0).as_str(),
+        "little" | "small" | "simple" | "local" | "offline"
+    ) {
+        rest = &rest[1..];
+    }
+    let mut words = Vec::new();
+    for token in rest {
+        for part in token
+            .text
+            .replace('=', " = ")
+            .replace('*', " * ")
+            .split_whitespace()
+        {
+            let key = Token {
+                text: part.to_owned(),
+                quoted: false,
+            }
+            .key();
+            if !key.is_empty() {
+                words.push(key);
+            }
+        }
+    }
+    let mut p = 0;
+    let take = |p: &mut usize, phrase: &[&str]| {
+        if words
+            .get(*p..*p + phrase.len())
+            .is_some_and(|w| w.iter().zip(phrase).all(|(a, b)| a == b))
+        {
+            *p += phrase.len();
+            true
+        } else {
+            false
+        }
+    };
+    let any = |p: &mut usize, options: &[&[&str]]| options.iter().any(|q| take(p, q));
+    let order = any(
+        &mut p,
+        &[
+            &["order", "price", "calculator"],
+            &["order", "calculator"],
+            &["calculator", "for", "orders"],
+        ],
+    );
+    if !order
+        && !any(
+            &mut p,
+            &[
+                &["price", "discount", "calculator"],
+                &["discount", "calculator"],
+            ],
+        )
+    {
+        return None;
+    }
+    let family = if order {
+        "order-calculator"
+    } else {
+        "discount-check"
+    };
+    if !any(
+        &mut p,
+        &[
+            &["with"],
+            &["where", "i", "can", "enter"],
+            &["i", "enter"],
+            &["enter"],
+            &["input"],
+        ],
+    ) {
+        return None;
+    }
+    let _ = any(
+        &mut p,
+        &[
+            &["two", "inputs"],
+            &["two", "fields"],
+            &["inputs"],
+            &["fields"],
+        ],
+    );
+    let field = |p: &mut usize| -> Option<u8> {
+        if order {
+            if take(p, &["quantity"]) {
+                Some(1)
+            } else if take(p, &["unit", "price"]) {
+                Some(2)
+            } else {
+                None
+            }
+        } else if any(
+            p,
+            &[
+                &["discount", "percent"],
+                &["percentage", "discount"],
+                &["percent", "discount"],
+                &["percent"],
+            ],
+        ) {
+            Some(2)
+        } else if take(p, &["price"]) {
+            Some(1)
+        } else {
+            None
+        }
+    };
+    let a = field(&mut p)?;
+    if !take(&mut p, &["and"]) {
+        return None;
+    }
+    let b = field(&mut p)?;
+    if a == b {
+        return None;
+    }
+    let _ = any(&mut p, &[&["inputs"], &["fields"]]);
+    let _ = any(&mut p, &[&["and", "then"], &["then"], &["and"], &["to"]]);
+    let total = |p: &mut usize| {
+        let _ = take(p, &["the"]);
+        take(p, &["total"])
+    };
+    let show = |p: &mut usize| any(p, &[&["show"], &["display"], &["calculate"], &["see"]]);
+    let pair = |p: &mut usize| {
+        let a = field(p);
+        if a.is_none() || !any(p, &[&["times"], &["multiplied", "by"], &["by"], &["*"]]) {
+            return false;
+        }
+        let b = field(p);
+        b.is_some() && a != b
+    };
+    let ok = if order {
+        if take(&mut p, &["multiply"]) {
+            if !any(&mut p, &[&["them"], &["both"], &["the", "inputs"]]) {
+                return None;
+            }
+            if !any(
+                &mut p,
+                &[&["to", "calculate"], &["and", "display"], &["and", "show"]],
+            ) {
+                return None;
+            }
+            total(&mut p)
+        } else if take(&mut p, &["total", "="]) {
+            pair(&mut p)
+        } else if show(&mut p) {
+            let mut trial = p;
+            if total(&mut trial) {
+                p = trial;
+                if any(&mut p, &[&["by", "multiplying"], &["as"]]) {
+                    pair(&mut p)
+                } else {
+                    true
+                }
+            } else if take(&mut p, &["their", "product", "as"]) {
+                total(&mut p)
+            } else {
+                pair(&mut p) && take(&mut p, &["as"]) && total(&mut p)
+            }
+        } else {
+            false
+        }
+    } else if show(&mut p) {
+        let _ = take(&mut p, &["the"]);
+        if take(&mut p, &["final", "price"]) {
+            let _ = any(
+                &mut p,
+                &[&["after", "the", "discount"], &["after", "discount"]],
+            );
+            true
+        } else {
+            take(&mut p, &["price"])
+                && any(
+                    &mut p,
+                    &[&["after", "the", "discount"], &["after", "discount"]],
+                )
+        }
+    } else {
+        false
+    };
+    (ok && p == words.len()).then(|| clause(c.line, vec![t(family)]))
+}
+
 fn priced_quantity(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     let line = c.line;
     let ts = strip_end(super::intent::natural_prefix(super::intent::skip_prefix(
@@ -2880,6 +3079,27 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
                     out.extend(pieces);
                     continue;
                 }
+            }
+        }
+        if ts
+            .iter()
+            .take(10)
+            .any(|t| !t.quoted && t.key() == "calculator")
+        {
+            let mut combined = c.clone();
+            let mut best = flexible_calculator(&combined).map(|r| (0, r));
+            for (i, next) in pending.clone().take(3).enumerate() {
+                combined.tokens.extend(next.tokens);
+                if let Some(r) = flexible_calculator(&combined) {
+                    best = Some((i + 1, r));
+                }
+            }
+            if let Some((n, r)) = best {
+                for _ in 0..n {
+                    pending.next();
+                }
+                out.push(r);
+                continue;
             }
         }
         if let Some(pieces) = priced_quantity(&c)? {
