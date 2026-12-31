@@ -1933,3 +1933,20 @@ fn independent_controls_require_distinct_targets_and_complete_actions() {
         "A local attendance sheet for students \"Eve\" and \"Uma\". Give each a present checkbox and show the present count; send it to an API.",
     ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }
+
+#[test]
+fn phase_ai_visibility_toggle_diagnostic() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-ai-visibility-toggle.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AI_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 14);
+}

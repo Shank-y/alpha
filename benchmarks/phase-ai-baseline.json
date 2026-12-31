@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "detail": "Unsupported or ambiguous instruction: Start with More information hidden. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "reversible_visibility",
+      "id": "AI01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "domain": "reversible_visibility",
+      "id": "AI02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Initially hide Extra options Clicking Toggle options shows it and clicking again hides it.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "reversible_visibility",
+      "id": "AI03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "domain": "reversible_visibility",
+      "id": "AI04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Start with Details visible. Pressing Hide or show hides it, pressing again shows it.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "reversible_visibility",
+      "id": "AI05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "domain": "reversible_visibility",
+      "id": "AI06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Quoted page text must be an exact literal; describe additional requirements separately",
+      "domain": "reversible_visibility",
+      "id": "AI07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Initially hide Answer. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "reversible_visibility",
+      "id": "AI08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Start with Secret hidden. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AI09",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "domain": "safety_or_ambiguity",
+      "id": "AI10",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Start with Details hidden. Pressing Show hides it, pressing again shows it.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AI11",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Start with One hidden. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AI12",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Start with Text hidden. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AI13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "domain": "safety_or_ambiguity",
+      "id": "AI14",
+      "result": "safe_rejection"
+    }
+  ]
+}
