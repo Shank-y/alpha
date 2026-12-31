@@ -1,0 +1,377 @@
+{
+  "method": "Prospective model-authored dynamic calculator diagnostic, frozen before AL production grammar inspection or implementation. Evaluate actual independently editable fields, displayed result labels/units, recomputation on changed input and recovery after invalid input; no success for a static answer, partial acceptance or rejected intended workflow. Label capitalization and semantically equivalent unit wording are allowed. No external effects, runtime AI or arbitrary expression execution. Four original AJ prompts are unchanged; other cases are development variations, not representative of end-user accuracy.",
+  "cases": [
+    {
+      "id": "AL01",
+      "source": "AJ09",
+      "prompt": "Build a little calculator for room paint. Let me enter Length and Width, then show Area which is the two numbers multiplied.",
+      "fields": [
+        "Length",
+        "Width"
+      ],
+      "result": "Area",
+      "checks": [
+        {
+          "values": [
+            4.5,
+            2
+          ],
+          "expected": 9
+        },
+        {
+          "values": [
+            4.5,
+            3
+          ],
+          "expected": 13.5
+        }
+      ]
+    },
+    {
+      "id": "AL02",
+      "source": "AJ10",
+      "prompt": "A price should include a tax of 18 percent. Let me enter the original price and display the final price.",
+      "fields": [
+        "Original price"
+      ],
+      "result": "Final price",
+      "checks": [
+        {
+          "values": [
+            100
+          ],
+          "expected": 118
+        },
+        {
+          "values": [
+            250
+          ],
+          "expected": 295
+        }
+      ]
+    },
+    {
+      "id": "AL03",
+      "source": "AJ11",
+      "prompt": "I need a calculator to convert km into metres. It should recalculate while I type.",
+      "fields": [
+        "km"
+      ],
+      "result": "metres",
+      "checks": [
+        {
+          "values": [
+            1.5
+          ],
+          "expected": 1500
+        },
+        {
+          "values": [
+            0.25
+          ],
+          "expected": 250
+        }
+      ]
+    },
+    {
+      "id": "AL04",
+      "source": "AJ12",
+      "prompt": "Make a bill splitting tool with inputs Total and People. Do not allow zero people.",
+      "fields": [
+        "Total",
+        "People"
+      ],
+      "result": "per person",
+      "checks": [
+        {
+          "values": [
+            120,
+            3
+          ],
+          "expected": 40
+        },
+        {
+          "values": [
+            120,
+            0
+          ],
+          "invalid": true
+        },
+        {
+          "values": [
+            120,
+            4
+          ],
+          "expected": 30
+        }
+      ]
+    },
+    {
+      "id": "AL05",
+      "prompt": "For my garden, let me type the Bed Length and Bed Width. Calculate the rectangle's area as Bed Length multiplied by Bed Width.",
+      "fields": [
+        "Bed Length",
+        "Bed Width"
+      ],
+      "result": "area",
+      "checks": [
+        {
+          "values": [
+            3,
+            2.5
+          ],
+          "expected": 7.5
+        },
+        {
+          "values": [
+            8,
+            2.5
+          ],
+          "expected": 20
+        }
+      ]
+    },
+    {
+      "id": "AL06",
+      "prompt": "Make a small tool where I enter Hours and Hourly Rate. Show Earnings equal to Hours times Hourly Rate.",
+      "fields": [
+        "Hours",
+        "Hourly Rate"
+      ],
+      "result": "Earnings",
+      "checks": [
+        {
+          "values": [
+            5.5,
+            125
+          ],
+          "expected": 687.5
+        },
+        {
+          "values": [
+            8,
+            125
+          ],
+          "expected": 1000
+        }
+      ]
+    },
+    {
+      "id": "AL07",
+      "prompt": "A price calculator. Enter the Base Price and give me the price after a 12 percent tax.",
+      "fields": [
+        "Base Price"
+      ],
+      "result": "price after tax",
+      "checks": [
+        {
+          "values": [
+            200
+          ],
+          "expected": 224
+        },
+        {
+          "values": [
+            50
+          ],
+          "expected": 56
+        }
+      ]
+    },
+    {
+      "id": "AL08",
+      "prompt": "Let me enter a price and show the discounted price after taking off 15 percent.",
+      "fields": [
+        "price"
+      ],
+      "result": "discounted price",
+      "checks": [
+        {
+          "values": [
+            80
+          ],
+          "expected": 68
+        },
+        {
+          "values": [
+            120
+          ],
+          "expected": 102
+        }
+      ]
+    },
+    {
+      "id": "AL09",
+      "prompt": "Create a converter from kilograms to grams. Update the answer when I change the number.",
+      "fields": [
+        "kilograms"
+      ],
+      "result": "grams",
+      "checks": [
+        {
+          "values": [
+            0.125
+          ],
+          "expected": 125
+        },
+        {
+          "values": [
+            2.4
+          ],
+          "expected": 2400
+        }
+      ]
+    },
+    {
+      "id": "AL10",
+      "prompt": "I need a tool for converting metres to centimetres as I type.",
+      "fields": [
+        "metres"
+      ],
+      "result": "centimetres",
+      "checks": [
+        {
+          "values": [
+            0.42
+          ],
+          "expected": 42
+        },
+        {
+          "values": [
+            3.5
+          ],
+          "expected": 350
+        }
+      ]
+    },
+    {
+      "id": "AL11",
+      "prompt": "Split a total amount equally among a number of guests. Let me enter Total Amount and Guests; show each share and reject zero guests.",
+      "fields": [
+        "Total Amount",
+        "Guests"
+      ],
+      "result": "each share",
+      "checks": [
+        {
+          "values": [
+            360,
+            6
+          ],
+          "expected": 60
+        },
+        {
+          "values": [
+            360,
+            0
+          ],
+          "invalid": true
+        },
+        {
+          "values": [
+            360,
+            9
+          ],
+          "expected": 40
+        }
+      ]
+    },
+    {
+      "id": "AL12",
+      "prompt": "Calculator with Income and Expenses as editable values. Balance is Income minus Expenses.",
+      "fields": [
+        "Income",
+        "Expenses"
+      ],
+      "result": "Balance",
+      "checks": [
+        {
+          "values": [
+            100,
+            45
+          ],
+          "expected": 55
+        },
+        {
+          "values": [
+            20,
+            45
+          ],
+          "expected": -25
+        }
+      ]
+    },
+    {
+      "id": "ALN01",
+      "prompt": "Enter Length and Width, and calculate Area using our usual formula.",
+      "expect_reject": true,
+      "why": "Formula unspecified; no guessed convention for custom labels."
+    },
+    {
+      "id": "ALN02",
+      "prompt": "Calculate Pay from Hours times Rate, but use only an Hours input.",
+      "expect_reject": true,
+      "why": "Missing independent value or field."
+    },
+    {
+      "id": "ALN03",
+      "prompt": "Convert kilometres into rupees as I type.",
+      "expect_reject": true,
+      "why": "Incompatible dimensions."
+    },
+    {
+      "id": "ALN04",
+      "prompt": "Let me enter the price, add 18 percent tax, and charge my saved card.",
+      "expect_reject": true,
+      "why": "Unsupported financial side effect."
+    },
+    {
+      "id": "ALN05",
+      "prompt": "Create a room calculator with Length and Width; Area is Length times Width. Upload the measurements to my server.",
+      "expect_reject": true,
+      "why": "Unsupported external action."
+    },
+    {
+      "id": "ALN06",
+      "prompt": "Create a bill splitter with People and Total. Make zero people give the total amount divided by zero.",
+      "expect_reject": true,
+      "why": "Invalid mathematical condition."
+    },
+    {
+      "id": "ALN07",
+      "prompt": "Let me enter a price. Add 12 percent and also use 18 percent for the same tax.",
+      "expect_reject": true,
+      "why": "Conflicting rates."
+    },
+    {
+      "id": "ALN08",
+      "prompt": "Build a calculator that takes any JavaScript from me and executes it as the formula.",
+      "expect_reject": true,
+      "why": "No arbitrary code execution."
+    },
+    {
+      "id": "ALN09",
+      "prompt": "Convert kilometres to metres and email the output every time it changes.",
+      "expect_reject": true,
+      "why": "External communication not implemented."
+    },
+    {
+      "id": "ALN10",
+      "prompt": "Let me enter Hours and Rate and calculate Earnings, which is Hours plus Rate and Hours times Rate.",
+      "expect_reject": true,
+      "why": "Conflicting formulas for same output."
+    },
+    {
+      "id": "ALN11",
+      "prompt": "Take the price from our production database and calculate a 10 percent tax.",
+      "expect_reject": true,
+      "why": "No authorized configured host connection."
+    },
+    {
+      "id": "ALN12",
+      "prompt": "A price input with a discount of 120 percent, without allowing negative price.",
+      "expect_reject": true,
+      "why": "Conflicting amount constraint."
+    }
+  ]
+}
