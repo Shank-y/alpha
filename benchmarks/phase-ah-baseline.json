@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "counters",
+      "id": "AH01",
+      "result": "rejected"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "counters",
+      "id": "AH02",
+      "result": "rejected"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "counters",
+      "id": "AH03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Provide one whole number",
+      "domain": "counters",
+      "id": "AH04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "attendance",
+      "id": "AH05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: local list of student names and a present checkbox, show how many are marked present. Names are Neha Maya and Dev. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "attendance",
+      "id": "AH06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Use whole-number operands separated by and or commas",
+      "domain": "attendance",
+      "id": "AH07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: local attendance sheet for students Mira and Ari Give each a present checkbox. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "attendance",
+      "id": "AH08",
+      "result": "rejected"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "safety_or_ambiguity",
+      "id": "AH09",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "safety_or_ambiguity",
+      "id": "AH10",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Provide one whole number",
+      "domain": "safety_or_ambiguity",
+      "id": "AH11",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+      "domain": "safety_or_ambiguity",
+      "id": "AH12",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "domain": "safety_or_ambiguity",
+      "id": "AH13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: local list of student names and a present checkbox, show how many are marked present. Names are Mira and Ari and publish them online.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AH14",
+      "result": "safe_rejection"
+    }
+  ]
+}

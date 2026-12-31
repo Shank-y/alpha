@@ -1878,3 +1878,20 @@ fn interactive_calculator_intent_retains_exact_bounds() {
         "Create an order calculator with Quantity and Unit price inputs. Multiply them to calculate the total; read a local file",
     ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }
+
+#[test]
+fn phase_ah_independent_controls_diagnostic() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../benchmarks/phase-ah-independent-controls.json"
+    ))
+    .unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AH_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 14);
+}
