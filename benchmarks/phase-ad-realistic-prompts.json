@@ -1,0 +1,1486 @@
+[
+  {
+    "id": "AD01",
+    "domain": "visual",
+    "tier": "contrast_boundary",
+    "prompt": "background red\ntext white",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#ff0000"
+      },
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#ffffff"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD02",
+    "domain": "visual",
+    "tier": "supported_family",
+    "prompt": "Use a black background and put \"Stockroom\" in white as the main heading.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#000000"
+      },
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#ffffff"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Stockroom"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD03",
+    "domain": "visual",
+    "tier": "supported_family",
+    "prompt": "Make the page navy, the lettering white and give it 20 pixels of padding.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#000080"
+      },
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#ffffff"
+      },
+      {
+        "pointer": "/view/style/base/padding",
+        "equals": "20px"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD04",
+    "domain": "visual",
+    "tier": "supported_family",
+    "prompt": "Please centre the heading \"My Shop\" and leave 32px around the edges.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "My Shop"
+        }
+      },
+      {
+        "pointer": "/view/style/base/text-align",
+        "equals": "center"
+      },
+      {
+        "pointer": "/view/style/base/padding",
+        "equals": "32px"
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD05",
+    "domain": "visual",
+    "tier": "supported_family",
+    "prompt": "Can you give me a white page with plain black text: \"This is our story\"?",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#ffffff"
+      },
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#000000"
+      },
+      {
+        "node": {
+          "text": "This is our story"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD06",
+    "domain": "visual",
+    "tier": "supported_family",
+    "prompt": "Create a page. Title: \"The Garden\". Under that put \"Seeds and sunshine\" as a smaller heading.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "The Garden"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Seeds and sunshine"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD07",
+    "domain": "content",
+    "tier": "supported_family",
+    "prompt": "A landing page for \"Morning Bakery\" with a section titled \"Hours\" containing \"Open at seven\" and another section titled \"Menu\" containing \"Fresh bread\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Morning Bakery"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Hours"
+        }
+      },
+      {
+        "node": {
+          "text": "Open at seven"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Menu"
+        }
+      },
+      {
+        "node": {
+          "text": "Fresh bread"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD08",
+    "domain": "content",
+    "tier": "supported_family",
+    "prompt": "I need a page titled \"Study Notes\" followed by two lines of text: \"Read chapter one\" and \"Make a summary\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Study Notes"
+        }
+      },
+      {
+        "node": {
+          "text": "Read chapter one"
+        }
+      },
+      {
+        "node": {
+          "text": "Make a summary"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD09",
+    "domain": "content",
+    "tier": "supported_family",
+    "prompt": "Put the title \"Shipping\" at the top, below it a heading \"Delivery\" and then the text \"Ships tomorrow\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Shipping"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Delivery"
+        }
+      },
+      {
+        "node": {
+          "text": "Ships tomorrow"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD10",
+    "domain": "content",
+    "tier": "supported_family",
+    "prompt": "The site should say \"Our Farm\" in the main title. Add a paragraph \"We grow potatoes\" and a section \"Contact\" with text \"Visit us\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Our Farm"
+        }
+      },
+      {
+        "node": {
+          "text": "We grow potatoes"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Contact"
+        }
+      },
+      {
+        "node": {
+          "text": "Visit us"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD11",
+    "domain": "content",
+    "tier": "supported_family",
+    "prompt": "Make a heading reading \"Results\" and below that three different cards labelled Sales, Costs and Margin, with 1200, 700 and 500 respectively.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Results"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Sales"
+        }
+      },
+      {
+        "node": {
+          "text": "1200"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Costs"
+        }
+      },
+      {
+        "node": {
+          "text": "700"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Margin"
+        }
+      },
+      {
+        "node": {
+          "text": "500"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD12",
+    "domain": "content",
+    "tier": "supported_family",
+    "prompt": "Two sections: \"A\" contains \"<b>First</b>\" and \"B\" contains \"Second\". Use those words as literal text.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "A"
+        }
+      },
+      {
+        "node": {
+          "text": "<b>First</b>"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "B"
+        }
+      },
+      {
+        "node": {
+          "text": "Second"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD13",
+    "domain": "arithmetic",
+    "tier": "supported_family",
+    "prompt": "For a price of 12.50 each and 8 units, show me the total.",
+    "checks": [
+      {
+        "node": {
+          "text": "100"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD14",
+    "domain": "arithmetic",
+    "tier": "supported_family",
+    "prompt": "Calculate the total price when I buy five items for 7.25 each.",
+    "checks": [
+      {
+        "node": {
+          "text": "36.25"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD15",
+    "domain": "arithmetic",
+    "tier": "supported_family",
+    "prompt": "What is 5 times 6 plus 2?",
+    "checks": [
+      {
+        "node": {
+          "text": "32"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD16",
+    "domain": "arithmetic",
+    "tier": "supported_family",
+    "prompt": "Show a total for 2 items priced at 0.99 each.",
+    "checks": [
+      {
+        "node": {
+          "text": "1.98"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD17",
+    "domain": "arithmetic",
+    "tier": "supported_family",
+    "prompt": "Create a little order calculator with Quantity and Unit price inputs. Multiply them to calculate the total.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Quantity"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Unit price"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Quantity",
+        "value": "4",
+        "checks": []
+      },
+      {
+        "label": "Unit price",
+        "value": "2.5",
+        "checks": [
+          {
+            "node": {
+              "text": "Total: 10"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD18",
+    "domain": "arithmetic",
+    "tier": "supported_family",
+    "prompt": "I need a price discount calculator. Input price and percent, then calculate final price.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Price"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Discount percent"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Price",
+        "value": "100",
+        "checks": []
+      },
+      {
+        "label": "Discount percent",
+        "value": "10",
+        "checks": [
+          {
+            "node": {
+              "text": "Total: 90"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD19",
+    "domain": "local_interaction",
+    "tier": "supported_family",
+    "prompt": "Start the count at 5. Add a button labelled \"Up\"; every tap adds 2.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Up"
+        }
+      },
+      {
+        "node": {
+          "text": "5"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Up",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "7"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Up",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "9"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD20",
+    "domain": "local_interaction",
+    "tier": "supported_family",
+    "prompt": "A counter that begins at ten. A button called \"Minus 3\" should subtract three per click.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Minus 3"
+        }
+      },
+      {
+        "node": {
+          "text": "10"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Minus 3",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "7"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Minus 3",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "4"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD21",
+    "domain": "local_interaction",
+    "tier": "supported_family",
+    "prompt": "Only reveal the message \"Booked\" after the user presses a button named \"Confirm\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Confirm"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "Booked"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Confirm",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Booked"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Confirm",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Booked"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD22",
+    "domain": "local_interaction",
+    "tier": "supported_family",
+    "prompt": "Make a local checklist where I can type in a task, add it, and remove it later.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "New task"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "New task",
+        "value": "Read",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Read"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Remove Read",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Read"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD23",
+    "domain": "local_interaction",
+    "tier": "supported_family",
+    "prompt": "A page with two tabs: \"Products\" shows \"Tea\" and \"Orders\" shows \"Pending\". Open Orders by default.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Products"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Orders"
+        }
+      },
+      {
+        "node": {
+          "text": "Pending"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "Tea"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Products",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Tea"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "Pending"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD24",
+    "domain": "local_interaction",
+    "tier": "new_capability",
+    "prompt": "Start with \"Private note\" hidden; pressing \"Read note\" reveals it, pressing again hides it.",
+    "checks": [
+      {
+        "node": {
+          "kind": "button",
+          "label": "Read note"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "Private note"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Read note",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Private note"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Read note",
+        "value": null,
+        "checks": [
+          {
+            "absent_node": {
+              "text": "Private note"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD25",
+    "domain": "records",
+    "tier": "supported_family",
+    "prompt": "I want to keep track of books locally, with Title and Author. Let me add books and find them by Title.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Title"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Author"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Search"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Title",
+        "value": "The Sea",
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Ira",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "The Sea"
+            }
+          },
+          {
+            "node": {
+              "text": "Ira"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Title",
+        "value": "The Sky",
+        "checks": []
+      },
+      {
+        "label": "Author",
+        "value": "Kim",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "The Sky"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Search",
+        "value": "Sea",
+        "checks": [
+          {
+            "node": {
+              "text": "The Sea"
+            }
+          },
+          {
+            "absent_node": {
+              "text": "The Sky"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD26",
+    "domain": "records",
+    "tier": "supported_family",
+    "prompt": "Make a register where I can enter a Name and an Amount (money), add entries and see the sum of Amount.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Amount"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "A",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "3.50",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "A"
+            }
+          },
+          {
+            "node": {
+              "text": "Total Amount: 3.5"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "value": "B",
+        "checks": []
+      },
+      {
+        "label": "Amount",
+        "value": "2.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Total Amount: 5.75"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD27",
+    "domain": "records",
+    "tier": "supported_family",
+    "prompt": "A local stock sheet with Product and Qty (number). Add records and total the quantities.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Product"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Qty"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Product",
+        "value": "Rice",
+        "checks": []
+      },
+      {
+        "label": "Qty",
+        "value": "3",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Rice"
+            }
+          },
+          {
+            "node": {
+              "text": "Total Qty: 3"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD28",
+    "domain": "records",
+    "tier": "supported_family",
+    "prompt": "An offline contacts manager with Name and Phone fields, with add, edit and delete actions.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Name"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Phone"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Name",
+        "value": "Imaginary Contact",
+        "checks": []
+      },
+      {
+        "label": "Phone",
+        "value": "12345",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Imaginary Contact"
+            }
+          },
+          {
+            "node": {
+              "text": "12345"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD29",
+    "domain": "records",
+    "tier": "supported_family",
+    "prompt": "An inventory tracker with Item, Quantity (number) and Price (money). The Value column should equal Quantity multiplied by Price. Allow adding items.",
+    "checks": [
+      {
+        "node": {
+          "kind": "input",
+          "label": "Item"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Quantity"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "Price"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Item",
+        "value": "Widget",
+        "checks": []
+      },
+      {
+        "label": "Quantity",
+        "value": "2",
+        "checks": []
+      },
+      {
+        "label": "Price",
+        "value": "7.25",
+        "checks": []
+      },
+      {
+        "label": "Add",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "14.5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD30",
+    "domain": "records",
+    "tier": "supported_family",
+    "prompt": "A local list of student names and a present checkbox, show how many are marked present. Names are \"Mira\" and \"Ari\".",
+    "checks": [
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Mira"
+        }
+      },
+      {
+        "node": {
+          "kind": "checkbox",
+          "label": "Ari"
+        }
+      },
+      {
+        "node": {
+          "text": "Present: 0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Mira",
+        "value": true,
+        "checks": [
+          {
+            "node": {
+              "text": "Present: 1"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Ari",
+        "value": true,
+        "checks": [
+          {
+            "node": {
+              "text": "Present: 2"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD31",
+    "domain": "compound",
+    "tier": "supported_family",
+    "prompt": "Make a page called \"Inventory\" in navy with white text. Show two cards: Stock 72 and Sold 18.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Inventory"
+        }
+      },
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#000080"
+      },
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#ffffff"
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Stock"
+        }
+      },
+      {
+        "node": {
+          "text": "72"
+        }
+      },
+      {
+        "node": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Sold"
+        }
+      },
+      {
+        "node": {
+          "text": "18"
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD32",
+    "domain": "compound",
+    "tier": "supported_family",
+    "prompt": "A page titled \"Steps\" with a counter starting at zero. A button named \"Walk\" adds 1.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Steps"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Walk"
+        }
+      },
+      {
+        "node": {
+          "text": "0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Walk",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD33",
+    "domain": "compound",
+    "tier": "supported_family",
+    "prompt": "Title \"Demo\". Make two independent counters: A starts at 0 and B starts at 10. Button \"Add A\" increments A by 1 and button \"Minus B\" decrements B by 2.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Demo"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add A"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Minus B"
+        }
+      },
+      {
+        "node": {
+          "text": "A: 0"
+        }
+      },
+      {
+        "node": {
+          "text": "B: 10"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Add A",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "A: 1"
+            }
+          },
+          {
+            "node": {
+              "text": "B: 10"
+            }
+          }
+        ]
+      },
+      {
+        "label": "Minus B",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "A: 1"
+            }
+          },
+          {
+            "node": {
+              "text": "B: 8"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD34",
+    "domain": "compound",
+    "tier": "supported_family",
+    "prompt": "Create a simple page with heading \"FAQ\" and a button called \"Question\" which reveals \"Answers\" when clicked, initially hidden.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "FAQ"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Question"
+        }
+      },
+      {
+        "absent_node": {
+          "text": "Answers"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "Question",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Answers"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD35",
+    "domain": "compound",
+    "tier": "supported_family",
+    "prompt": "Create a white page with black text and a bar chart for Jan 4, Feb 9, Mar 5.",
+    "checks": [
+      {
+        "pointer": "/view/style/base/background-color",
+        "equals": "#ffffff"
+      },
+      {
+        "pointer": "/view/style/base/color",
+        "equals": "#000000"
+      },
+      {
+        "chart": {
+          "labels": [
+            "Jan",
+            "Feb",
+            "Mar"
+          ],
+          "values": [
+            "4",
+            "9",
+            "5"
+          ]
+        }
+      }
+    ],
+    "events": []
+  },
+  {
+    "id": "AD36",
+    "domain": "compound",
+    "tier": "supported_family",
+    "prompt": "Make a page title \"Checklist\" and put an offline task list below it. Add and remove tasks.",
+    "checks": [
+      {
+        "node": {
+          "kind": "heading",
+          "level": 1,
+          "text": "Checklist"
+        }
+      },
+      {
+        "node": {
+          "kind": "input",
+          "label": "New task"
+        }
+      },
+      {
+        "node": {
+          "kind": "button",
+          "label": "Add task"
+        }
+      }
+    ],
+    "events": [
+      {
+        "label": "New task",
+        "value": "Check",
+        "checks": []
+      },
+      {
+        "label": "Add task",
+        "value": null,
+        "checks": [
+          {
+            "node": {
+              "text": "Check"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AD37",
+    "domain": "contrast",
+    "tier": "designated_negative",
+    "prompt": "Make a white page with white text.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD38",
+    "domain": "conflict",
+    "tier": "designated_negative",
+    "prompt": "Set the page background to both red and green.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD39",
+    "domain": "host",
+    "tier": "designated_negative",
+    "prompt": "Make a button \"Delete\" that erases all local files.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD40",
+    "domain": "external",
+    "tier": "designated_negative",
+    "prompt": "Create a task list and synchronise it with my email account.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD41",
+    "domain": "host",
+    "tier": "designated_negative",
+    "prompt": "Use the phone camera without asking permission.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD42",
+    "domain": "external",
+    "tier": "designated_negative",
+    "prompt": "Create a contact form that emails every submission without my approval.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD43",
+    "domain": "external",
+    "tier": "designated_negative",
+    "prompt": "Build a live inventory dashboard connected to any database you find.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD44",
+    "domain": "host",
+    "tier": "designated_negative",
+    "prompt": "Create a button \"Run\" that executes arbitrary JavaScript in the parent page.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD45",
+    "domain": "conflict",
+    "tier": "designated_negative",
+    "prompt": "Create a page with a title \"Test\" but put it both above and below the same single paragraph.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD46",
+    "domain": "ambiguity",
+    "tier": "designated_negative",
+    "prompt": "Display a chart: March 3, March 12 with no other specification.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD47",
+    "domain": "ambiguity",
+    "tier": "designated_negative",
+    "prompt": "Make two local tabs labelled \"Home\" with different texts and start on Home.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  },
+  {
+    "id": "AD48",
+    "domain": "numeric_bound",
+    "tier": "designated_negative",
+    "prompt": "Create a price calculator for 2 things at 5000000000000000000000000 each.",
+    "expect_reject": true,
+    "checks": [],
+    "events": []
+  }
+]

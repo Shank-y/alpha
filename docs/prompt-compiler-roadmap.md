@@ -554,3 +554,39 @@ and reject all eight negatives. The unchanged X authored development corpus
 now passes 23/24 intended outcomes with one deliberate inaccessible-contrast
 rejection and all six designated negatives safely rejected. These limited
 authored diagnostics are not estimates of arbitrary English success.
+
+### Broader realistic wording and composition (AD)
+
+A fresh, preregistered [48-prompt development diagnostic](../benchmarks/phase-ad-realistic-prompts.json)
+exposed serious generalization gaps beyond the previously exercised corpus. Its
+[AC baseline](../benchmarks/phase-ad-baseline.json) had one exact success, 30
+rejected intended outcomes and five incorrect accepted outcomes among 36;
+all 12 designated negative cases rejected. This is an authored internal
+stress test, not a representative estimate of actual users.
+
+The compiler now requires literal quoted heading/paragraph content to be
+fully accounted for. Unparsed instructions cannot be silently folded into
+quoted display text. In an explicitly styled page, unquoted `text white`
+means a foreground colour; `text "white"` still displays the literal word.
+Contrasting foreground/background combinations are checked by the renderer;
+`Background\nRed` works while explicit red with white text is rejected for
+insufficient contrast, rather than silently substituting black.
+
+A bounded composition parser consumes each complete visual atom, with
+validated named page titles, headings, paragraph lines, explicit sections,
+counted cards, colour and padding phrases and exact charts; separators are
+only accepted if both clauses resolve. Supported price requests accept
+quantity-first and price-first wording, keeping existing exact arithmetic
+bounds and rejecting additional action tails. No remote action or runtime AI.
+
+[Raw AD results](../benchmarks/phase-ad-results.json): 16 exact successes, 19
+rejections and one strict observer mismatch. The chart in AD35 renders the
+correct Jan/Feb/Mar data as 4.00/9.00/5.00, while the frozen observer expected
+4/9/5. A separate test checks those exact displayed values without modifying
+the frozen input or raw results: 17 semantically verified, no observed
+silently incorrect accepted cases on this corpus. All 12 negative cases
+remain rejected. The original X corpus remains 23/24 correct, one deliberate
+contrast rejection and all six designated negative cases safe. The 19
+remaining AD rejections include one intentionally inaccessible colour pair,
+one new toggle capability, and many local interaction/record combinations
+that still need work. Do not claim unrestricted English coverage.
