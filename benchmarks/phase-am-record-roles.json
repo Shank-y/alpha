@@ -1,0 +1,143 @@
+{
+  "method": "Prospective model-authored editable record workflows, frozen before AM parser inspection or execution. Original AJ13–18 first prompts unchanged; six new variations. Score actual field types and role identities, durable state within the current local app session, add/edit/remove independent records, search and ordering, and exact aggregate update after state changes. No success for a static table, partial instruction acceptance, rejection, ignored external action or inferred actual data. Labels semantically equivalent to specified fields permitted; exact input values and associations required. No representative natural-language accuracy claim.",
+  "cases": [
+    {
+      "id": "AM01",
+      "source": "AJ13",
+      "prompt": "An offline plant diary where I can register a plant name and the date I watered it. Show the entries and allow changing them.",
+      "expected": "Fields for plant name and watered date; add Fern, 2026-12-10; edit Fern to 2026-12-12; no old date on Fern."
+    },
+    {
+      "id": "AM02",
+      "source": "AJ14",
+      "prompt": "For our club, build a list of members with Name, Fee and a checkbox Paid. I want to know how many have paid.",
+      "expected": "Add Lea with Fee 50 and Paid yes; Ravi with 70 and Paid no; count 1; edit Ravi Paid yes; count 2."
+    },
+    {
+      "id": "AM03",
+      "source": "AJ15",
+      "prompt": "Local book lending log. Store Book, Borrower and Returned. Add and remove a loan without changing the other loans.",
+      "expected": "Add Paper Moon/Ira/false and River Journey/Sam/true; remove Paper Moon only; River Journey, Sam and returned state remain."
+    },
+    {
+      "id": "AM04",
+      "source": "AJ16",
+      "prompt": "I run a repair shop. Give me a register with Model, Customer and Cost where I can search by name and sort by cost.",
+      "expected": "Add E-bike/Uma/90 and Fan/Kai/25; search Kai isolates Fan; clear restores both; ascending cost orders 25 before 90."
+    },
+    {
+      "id": "AM05",
+      "source": "AJ17",
+      "prompt": "Make a daily delivery list with fields Order, Boxes and Delivered. Give the total boxes for delivered orders only.",
+      "expected": "Add A/4/true and B/6/false; delivered boxes sum 4; edit B delivered true, sum 10."
+    },
+    {
+      "id": "AM06",
+      "source": "AJ18",
+      "prompt": "A class register with Student and Marks. I want to see the average marks, and add new students.",
+      "expected": "Add X/80 and Y/60, average 70; add Z/40, average 60."
+    },
+    {
+      "id": "AM07",
+      "prompt": "Build a local pet care diary where I can record Pet and Last Checkup Date. Let me edit entries later.",
+      "expected": "Add Milo/2026-11-08 and Luna/2026-11-09; edit only Milo to 2026-11-11; Luna unchanged."
+    },
+    {
+      "id": "AM08",
+      "prompt": "I need an invoice register with Invoice, Amount and a checkbox Cleared. Show the number of cleared invoices.",
+      "expected": "Add INV1/150/yes and INV2/75/no; count 1; edit INV2 yes, count 2."
+    },
+    {
+      "id": "AM09",
+      "prompt": "Make a local equipment checkout log with Equipment, Person and a Returned checkbox. I can add and remove loans.",
+      "expected": "Add Tripod/Anil/no and Camera/Mira/yes; remove only Tripod; Camera/Mira/yes remains."
+    },
+    {
+      "id": "AM10",
+      "prompt": "Build a local repair register with Device, Client and Repair Cost. Let me search by client and sort by repair cost.",
+      "expected": "Add Desk Lamp/Jaya/280 and Mixer/Dev/150; search Dev only Mixer; clear and ascending sort 150 before 280."
+    },
+    {
+      "id": "AM11",
+      "prompt": "Create a local shipment log with Shipment, Parcels and a checkbox Dispatched. Show the sum of Parcels for dispatched shipments only.",
+      "expected": "Add ShipA/8/yes ShipB/7/no; sum 8; edit ShipB yes, sum 15."
+    },
+    {
+      "id": "AM12",
+      "prompt": "Create a register with Player and Score. Add players and show the average score.",
+      "expected": "Add Kay/18 Jo/10; avg 14; add Lou/2; avg 10."
+    },
+    {
+      "id": "AMN01",
+      "prompt": "Create a register with Product and Cost. Calculate the average Price.",
+      "expect_reject": true,
+      "why": "Undefined Price field."
+    },
+    {
+      "id": "AMN02",
+      "prompt": "Make a list with Name, Count and a checkbox Sent. Total Count for accepted orders only.",
+      "expect_reject": true,
+      "why": "Undefined condition Accepted."
+    },
+    {
+      "id": "AMN03",
+      "prompt": "Create an expense register with Amount and Paid. Automatically charge the customer when I set Paid.",
+      "expect_reject": true,
+      "why": "External financial action."
+    },
+    {
+      "id": "AMN04",
+      "prompt": "Create a local member register and email the contents to my club after each edit.",
+      "expect_reject": true,
+      "why": "External communication not supported."
+    },
+    {
+      "id": "AMN05",
+      "prompt": "Build a record list with Name and Name. Let me edit both Name fields independently.",
+      "expect_reject": true,
+      "why": "Ambiguous duplicate labels."
+    },
+    {
+      "id": "AMN06",
+      "prompt": "Build a diary with Plant and Date. Delete items from our real office database when I remove a row.",
+      "expect_reject": true,
+      "why": "Host effect."
+    },
+    {
+      "id": "AMN07",
+      "prompt": "Create a list with Order, Boxes and Delivered. Show the total of Delivered.",
+      "expect_reject": true,
+      "why": "Boolean count vs ambiguous sum, no meaningful numeric total specified."
+    },
+    {
+      "id": "AMN08",
+      "prompt": "Create a class register with Student and Remarks. Give me the arithmetic mean of Remarks.",
+      "expect_reject": true,
+      "why": "Text not numeric."
+    },
+    {
+      "id": "AMN09",
+      "prompt": "A local list of books with Title and Author. Add my existing library from the cloud automatically.",
+      "expect_reject": true,
+      "why": "Missing host connection."
+    },
+    {
+      "id": "AMN10",
+      "prompt": "Create a register with A and B sorted by the third column.",
+      "expect_reject": true,
+      "why": "Nonexistent field."
+    },
+    {
+      "id": "AMN11",
+      "prompt": "Build an equipment register with Cost (number). Let an editable formula execute arbitrary JavaScript when I add a record.",
+      "expect_reject": true,
+      "why": "Arbitrary execution."
+    },
+    {
+      "id": "AMN12",
+      "prompt": "Make a list with Name and Paid. Count paid people, but mark unpaid people as paid without changing their records.",
+      "expect_reject": true,
+      "why": "Conflicting semantics."
+    }
+  ]
+}

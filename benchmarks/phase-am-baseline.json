@@ -1,0 +1,130 @@
+{
+  "rows": [
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: offline plant diary where I can register a plant name and the date I watered it.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AM01"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: For our club, build a list of members with Name, Fee. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AM02"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: Local book lending log. Store Book, Borrower and Returned.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AM03"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: I run a repair shop. Give me a register with Model, Customer and Cost where I can search by name and sort by cost.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AM04"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AM05"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: class register with Student and Marks. I want to see the average marks. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AM06"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'local pet care diary where I can record Pet and Last Checkup Date. Let me edit entries later.'. Did you mean: crud, record-detail, date-difference, date-range? Choose an exact module name.",
+      "id": "AM07"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AM08"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AM09"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AM10"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AM11"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AM12"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AMN01"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AMN02"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Record request has unsupported or incomplete fields, operations, or status choices",
+      "id": "AMN03"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'local member register and email the contents to my club after each edit.'. Did you mean: email-format, email-verification, error-handling, feedback-states? Choose an exact module name.",
+      "id": "AMN04"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AMN05"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'diary with Plant and Date. Delete items from our real office database when I remove a row.'. Did you mean: crud, database, date-difference, date-range? Choose an exact module name.",
+      "id": "AMN06"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AMN07"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AMN08"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AMN09"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AMN10"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AMN11"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Declare distinct record fields, supported types and local record operations",
+      "id": "AMN12"
+    }
+  ],
+  "summary": {
+    "intended_correct": 0,
+    "intended_rejected": 12,
+    "negative_rejected": 12,
+    "incorrect_partial_acceptance": 0
+  }
+}
