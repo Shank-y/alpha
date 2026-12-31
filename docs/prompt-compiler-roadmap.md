@@ -714,3 +714,31 @@ negatives safely reject, and all 35 feasible intended outcomes are semantically
 verified on this authored diagnostic. This is not a representative user
 success rate or evidence of unrestricted natural-language understanding.
 Fresh wider and independently authored tasks should drive further evaluation.
+
+### Whole-prompt quantity relations (AJ, first generalization increment)
+
+The frozen 40-prompt [fresh workflow suite](../benchmarks/phase-aj-fresh-workflows.json)
+exposed a genuine gap: all 32 intended prompts were rejected by the prior
+compiler, as were its eight designated negatives. The prior AD diagnostic
+is not evidence of independent generalization.
+
+A bounded, whole-prompt relational normalizer now extracts operand facts,
+compatible units and rates, count factors and explicit result relations.
+It emits exact existing arithmetic expression trees, not precomputed display
+text. It verifies all tokens are consumed, preserves an explicit output
+unit, refuses inconsistent periods, mixed units, duplicate fact names,
+negative or zero-count denominators, over-range or inexact results and
+external-action tails. Supported relation families are named cost totals,
+rate × count with matching periods, equal bill splits and proportion-to-percent.
+It does not infer missing amounts, change units, round repeating decimals,
+understand arbitrary noun vocabulary or parse arbitrary narrative.
+
+[Quantity scenarios](../benchmarks/phase-aj-quantity-relations.json)
+were frozen before implementation; the [baseline](../benchmarks/phase-aj-quantity-baseline.json)
+rejected all 14 intended prompts and all 12 negative controls.
+The [candidate results](../benchmarks/phase-aj-quantity-results.json)
+verify all 14 intended numeric results and all 12 negative rejections;
+[original workflow observations](../benchmarks/phase-aj-workflow-results.json)
+verify AJ05–08 while 28 intended prompts remain rejected, with eight
+negative controls rejected. The fresh set is model-authored and is now a
+development diagnostic, not a measurement of user accuracy.

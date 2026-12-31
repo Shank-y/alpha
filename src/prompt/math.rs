@@ -3,7 +3,7 @@
 //! operations. Inexact intermediate values are rejected, never rounded.
 use super::Token;
 use crate::Diagnostic;
-const S: i128 = 1_000_000;
+pub(super) const S: i128 = 1_000_000;
 const LIMIT: i128 = 1_000_000_000_000 * S;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expr {
@@ -121,6 +121,15 @@ fn number_words(tokens: &[String]) -> Option<i128> {
         }
     }
     Some((total + small) * S)
+}
+// Parse a single exact nonnegative quantity atom, not an arbitrary expression.
+pub(super) fn quantity_atom(words: &[String]) -> Option<i128> {
+    let amount = if words.len() == 1 {
+        parse_num(&words[0]).or_else(|| number_words(words))
+    } else {
+        number_words(words)
+    }?;
+    (0..=LIMIT).contains(&amount).then_some(amount)
 }
 impl Op {
     fn name(self) -> &'static str {
