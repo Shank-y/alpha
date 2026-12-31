@@ -1578,3 +1578,18 @@ fn natural_counter_value_and_local_task_list_reuse_checked_contracts() {
        "I want a local task list. Add tasks and remove them. Upload them.",
     ] {assert!(prompt::emit::build(source).is_err(),"{source}");}
 }
+
+#[test]
+fn phase_ac_local_reveal_diagnostic() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../benchmarks/phase-ac-local-reveal.json")).unwrap();
+    let rows = cases
+        .iter()
+        .map(|c| {
+            let (result, detail) = case(c);
+            json!({"id":c["id"],"domain":c["domain"],"result":result,"detail":detail})
+        })
+        .collect::<Vec<_>>();
+    println!("PROSPECTIVE_AC_JSON={}", json!({"cases":rows}));
+    assert_eq!(rows.len(), 20);
+}
