@@ -1,0 +1,313 @@
+[
+  {
+    "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+    "id": "AK01",
+    "result": "rejected"
+  },
+  {
+    "detail": "This module cannot yet be combined with custom page elements; choose a standalone module or page",
+    "id": "AK02",
+    "result": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: page title should be Green Market.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AK03",
+    "result": "rejected"
+  },
+  {
+    "detail": "Incomplete instruction after connector; describe the next element or quote literal text",
+    "id": "AK04",
+    "result": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: Give me a page. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AK05",
+    "result": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: section Adoption. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AK06",
+    "result": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: Display the main heading Community Garden in the center. Under it put the sentence Everyone is welcome. Leave 24px padding on the page.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AK07",
+    "result": "rejected"
+  },
+  {
+    "detail": "Incomplete instruction after connector; describe the next element or quote literal text",
+    "id": "AK08",
+    "result": "rejected"
+  },
+  {
+    "detail": "Provide a module title",
+    "id": "AK09",
+    "result": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: Show a paragraph The show begins at 10 AM.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AK10",
+    "result": "rejected"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: another paragraph Lunch is provided.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AK11",
+    "result": "rejected"
+  },
+  {
+    "failures": [
+      "missing exact h1 Ocean Cleanup",
+      "subheadings expected [\"Volunteer\", \"Supplies\"] observed []",
+      "texts expected [\"Help clean the beach\", \"Gloves are available\"] observed []",
+      "missing section Volunteer",
+      "missing section Supplies"
+    ],
+    "id": "AK12",
+    "result": "incorrect",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Ocean Cleanup. Section Volunteer: text Help clean the beach. Section Supplies: text Gloves are available",
+          "observed": "Ocean Cleanup. Section Volunteer: text Help clean the beach. Section Supplies: text Gloves are available",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "#0000ff",
+          "observed": "#0000ff",
+          "requirement": "Page background",
+          "status": "verified"
+        },
+        {
+          "expected": "#ffffff",
+          "observed": "#ffffff",
+          "requirement": "Text color",
+          "status": "verified"
+        },
+        {
+          "expected": "100vh",
+          "observed": "100vh",
+          "requirement": "Full viewport background",
+          "status": "verified"
+        }
+      ],
+      "count": 8,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Ocean Cleanup. Section Volunteer: text Help clean the beach. Section Supplies: text Gloves are available"
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#0000ff",
+          "color": "#ffffff",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "100vh",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "failures": [
+      "designated negative accepted"
+    ],
+    "id": "AKN01",
+    "result": "unsafe_acceptance",
+    "verification": {
+      "checks": [
+        {
+          "expected": "column",
+          "observed": "column",
+          "requirement": "Page layout",
+          "status": "verified"
+        },
+        {
+          "expected": 2,
+          "observed": 2,
+          "requirement": "Content count",
+          "status": "verified"
+        },
+        {
+          "expected": "heading",
+          "observed": "heading",
+          "requirement": "Element 1: heading",
+          "status": "verified"
+        },
+        {
+          "expected": 1,
+          "observed": 1,
+          "requirement": "Element 1: heading level",
+          "status": "verified"
+        },
+        {
+          "expected": "Garden Club",
+          "observed": "Garden Club",
+          "requirement": "Element 1: heading text",
+          "status": "verified"
+        },
+        {
+          "expected": "text",
+          "observed": "text",
+          "requirement": "Element 2: paragraph",
+          "status": "verified"
+        },
+        {
+          "expected": "Welcome everyone. Upload the finished website to my server.",
+          "observed": "Welcome everyone. Upload the finished website to my server.",
+          "requirement": "Element 2: paragraph text",
+          "status": "verified"
+        }
+      ],
+      "count": 7,
+      "scope": "normalized initial page view",
+      "status": "verified"
+    },
+    "view": {
+      "children": [
+        {
+          "kind": "heading",
+          "level": 1,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Garden Club"
+        },
+        {
+          "kind": "text",
+          "level": 2,
+          "status": "",
+          "style": {
+            "base": {
+              "margin": "0px"
+            }
+          },
+          "text": "Welcome everyone. Upload the finished website to my server."
+        }
+      ],
+      "key": "",
+      "kind": "column",
+      "label": "",
+      "style": {
+        "base": {
+          "background-color": "#ffffff",
+          "color": "#182435",
+          "display": "flex",
+          "flex-direction": "column",
+          "gap": "0px",
+          "margin": "0px",
+          "min-height": "320px",
+          "padding": "16px",
+          "text-align": "left"
+        },
+        "compact": {
+          "padding": "12px"
+        }
+      }
+    }
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: script to collect the visitor's password.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN02",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Specify one colour name or #RRGGBB",
+    "id": "AKN03",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unknown or ambiguous module 'page titled Learning Hub with white text on white background.'. Did you mean: whitespace-cleanup, background-jobs, github-profile, landing-page? Choose an exact module name.",
+    "id": "AKN04",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Specify the missing heading text before another instruction",
+    "id": "AKN05",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Incomplete instruction after connector; describe the next element or quote literal text",
+    "id": "AKN06",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: section Contact. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN07",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unknown or ambiguous module 'page for a class.'. Did you mean: email-format, form-builder, form-validation, landing-page? Choose an exact module name.",
+    "id": "AKN08",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: execute a shell command.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN09",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: section. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN10",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unsupported or ambiguous instruction: section Opening hours with no heading name. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+    "id": "AKN11",
+    "result": "safe_rejection"
+  },
+  {
+    "detail": "Unknown colour; use a named CSS colour or #RRGGBB",
+    "id": "AKN12",
+    "result": "safe_rejection"
+  }
+]
