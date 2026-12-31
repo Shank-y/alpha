@@ -52,6 +52,19 @@ pub enum Component {
     GenericRecords(super::generic_records::Spec),
     Attendance {
         names: Vec<String>,
+        completed: bool,
+    },
+    Flashcard {
+        front: String,
+        back: String,
+        button: String,
+    },
+    Quiz {
+        question: String,
+        options: Vec<String>,
+        correct: usize,
+        success: String,
+        retry: String,
     },
     NumericCalc(super::calculator_roles::Spec),
     OrderCalc,
@@ -157,6 +170,9 @@ pub fn starts(tokens: &[Token]) -> bool {
         | "expense-records-descending"
         | "expense-records-export"
         | "attendance-list"
+        | "checklist-count"
+        | "local-flashcard"
+        | "local-quiz"
         | "numeric-calculator"
         | "order-calculator"
         | "reorder-check"
@@ -266,13 +282,63 @@ pub fn parse(tokens: &[Token], line: usize) -> Result<Option<Component>, Diagnos
                 initial,
             }
         }
-        "attendance-list" => {
+        "attendance-list" | "checklist-count" => {
             let names = blocks::entries(strip(&ts[1..]), line)?;
             distinct(&names, 24, line)?;
             if names.iter().any(|n| n.contains("://")) {
                 return Err(bad(line, "Attendance requires literal local names"));
             }
-            Component::Attendance { names }
+            Component::Attendance {
+                names,
+                completed: key(ts, 0) == "checklist-count",
+            }
+        }
+        "local-flashcard" if ts.len() == 4 && ts[1..].iter().all(|t| t.quoted) => {
+            let front = ts[1].text.clone();
+            let back = ts[2].text.clone();
+            if front == back
+                || [&front, &back].iter().any(|v| {
+                    v.trim().is_empty() || v.len() > 512 || v.chars().any(char::is_control)
+                })
+            {
+                return Err(bad(line, "Provide two distinct literal card sides"));
+            }
+            Component::Flashcard {
+                front,
+                back,
+                button: name(&ts[3..4], "", line)?,
+            }
+        }
+        "local-quiz" if (7..=17).contains(&ts.len()) && ts[1..].iter().all(|t| t.quoted) => {
+            let question = ts[1].text.clone();
+            let success = ts[3].text.clone();
+            let retry = ts[4].text.clone();
+            let options = ts[5..].iter().map(|t| t.text.clone()).collect::<Vec<_>>();
+            distinct(&options, 12, line)?;
+            let correct = options
+                .iter()
+                .position(|v| v == &ts[2].text)
+                .ok_or_else(|| bad(line, "Correct option must be declared"))?;
+            if success == retry
+                || [&question, &success, &retry].iter().any(|v| {
+                    v.trim().is_empty() || v.len() > 512 || v.chars().any(char::is_control)
+                })
+                || options
+                    .iter()
+                    .any(|v| v.chars().any(char::is_control) || v.trim().is_empty())
+            {
+                return Err(bad(
+                    line,
+                    "Provide one question and distinct literal feedback",
+                ));
+            }
+            Component::Quiz {
+                question,
+                options,
+                correct,
+                success,
+                retry,
+            }
         }
         "order-calculator" if ts.len() == 1 => Component::OrderCalc,
         "reorder-check" if ts.len() == 1 => Component::ReorderCheck,
@@ -682,7 +748,43 @@ impl Component {
             Self::Records(kind) => kind.canonical().into(),
             Self::TextRecords(kind) => kind.canonical().into(),
             Self::GenericRecords(spec) => format!("generic-records {}", quoted(&spec.canonical())),
-            Self::Attendance { names } => format!("attendance-list {}", list(names)),
+            Self::Attendance { names, completed } => format!(
+                "{} {}",
+                if *completed {
+                    "checklist-count"
+                } else {
+                    "attendance-list"
+                },
+                list(names)
+            ),
+            Self::Flashcard {
+                front,
+                back,
+                button,
+            } => format!(
+                "local-flashcard {} {} {}",
+                quoted(front),
+                quoted(back),
+                quoted(button)
+            ),
+            Self::Quiz {
+                question,
+                options,
+                correct,
+                success,
+                retry,
+            } => format!(
+                "local-quiz {} {} {} {} {}",
+                quoted(question),
+                quoted(&options[*correct]),
+                quoted(success),
+                quoted(retry),
+                options
+                    .iter()
+                    .map(|s| quoted(s))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ),
             Self::NumericCalc(spec) => format!("numeric-calculator {}", quoted(&spec.canonical())),
             Self::OrderCalc => "order-calculator".into(),
             Self::ReorderCheck => "reorder-check".into(),
@@ -796,10 +898,16 @@ pub fn initial(plan: &Plan, mut init: Value) -> Result<Value, Diagnostic> {
             Component::Timer { .. } => {
                 state.insert(timer_state(i), json!(0));
             }
-            Component::Attendance { names } => {
+            Component::Attendance { names, .. } => {
                 for n in 0..names.len() {
                     state.insert(format!("attendance{i}field{n}"), json!(false));
                 }
+            }
+            Component::Flashcard { .. } => {
+                state.insert(format!("flash{i}back"), json!(false));
+            }
+            Component::Quiz { .. } => {
+                state.insert(format!("quiz{i}choice"), json!(-1));
             }
             Component::ReorderCheck | Component::DiscountCheck => {
                 state.insert(format!("formula{i}first"), json!(""));
@@ -973,6 +1081,26 @@ pub fn helpers(plan: &Plan) -> Result<String, Diagnostic> {
     if components(plan).any(|(_, _, c)| matches!(c, Component::Goal { .. })) {
         result.push_str("Function GOAL_STATUS with value as Integer, threshold as Integer, message as Text returns Text\n    If value is at least threshold\n        Return message\n    Return \"\"\n\n");
     }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::Flashcard { .. })) {
+        result.push_str(
+            r#"Function FLASH_SIDE with flipped as Boolean, front as Text, back as Text returns Text
+    If flipped
+        Return back
+    Return front
+
+"#,
+        );
+    }
+    if components(plan).any(|(_, _, c)| matches!(c, Component::Quiz { .. })) {
+        result.push_str(r#"Function QUIZ_FEEDBACK with selected as Integer, correct as Integer, success as Text, retry as Text returns List
+    If selected is below 0
+        Return []
+    If selected is correct
+        Return [{"kind":"status","text":success}]
+    Return [{"kind":"status","text":retry}]
+
+"#);
+    }
     if components(plan).any(|(_, _, c)| matches!(c, Component::Reveal { .. })) {
         result.push_str(
             r#"Function REVEAL_NODES with shown as Boolean, message as Text returns List
@@ -1015,14 +1143,26 @@ pub fn expression(plan: &Plan, index: usize, c: &Component) -> Result<String, Di
             )?;
             Ok(format!("{{\"kind\":\"section\",\"children\":[{{\"kind\":\"status\",\"text\":{} plus text(state.{})}},{timer}]}}",q(&format!("{name}: "))?,timer_state(index)))
         }
-        Component::Attendance{names}=>{
+        Component::Attendance{names,completed}=>{
             let mut children=Vec::new();
             for (n,label) in names.iter().enumerate(){
                 children.push(format!("{{\"kind\":\"checkbox\",\"key\":{},\"label\":{},\"action\":{},\"value\":state.attendance{index}field{n}}}",q(&format!("attendance-{index}-{n}"))?,q(label)?,q(&event_action(index,&format!("attendance-{n}")))?));
             }
             let values=(0..names.len()).map(|n|format!("state.attendance{index}field{n}")).collect::<Vec<_>>().join(",");
-            children.push(format!("{{\"kind\":\"status\",\"text\":\"Present: \" plus PRESENT_COUNT([{values}])}}"));
+            children.push(format!("{{\"kind\":\"status\",\"text\":{} plus PRESENT_COUNT([{values}])}}",q(if *completed {"Completed: "} else {"Present: "})?));
             Ok(format!("{{\"kind\":\"section\",\"children\":[{}]}}",children.join(",")))
+        }
+        Component::Flashcard{front,back,button}=>{
+            let control=emit::literal(&json!({"kind":"button","key":format!("flash-{index}"),"label":button,"action":event_action(index,"flip")}))?;
+            Ok(format!(r#"{{"kind":"section","children":[{{"kind":"status","text":FLASH_SIDE(state.flash{index}back,{},{})}},{control}]}}"#,q(front)?,q(back)?))
+        }
+        Component::Quiz{question,options,correct,success,retry}=>{
+            let mut children=vec![emit::literal(&json!({"kind":"heading","level":2,"text":question}))?];
+            for (n,label) in options.iter().enumerate(){
+                children.push(emit::literal(&json!({"kind":"button","key":format!("quiz-{index}-{n}"),"label":label,"action":event_action(index,&format!("choice-{n}"))}))?);
+            }
+            children.push(format!(r#"{{"kind":"section","children":QUIZ_FEEDBACK(state.quiz{index}choice,{correct},{},{})}}"#,q(success)?,q(retry)?));
+            Ok(format!(r#"{{"kind":"section","children":[{}]}}"#,children.join(",")))
         }
         Component::ReorderCheck|Component::DiscountCheck=>{
             let (first,second,function)=if matches!(c,Component::ReorderCheck){("Quantity","Reorder threshold","REORDER_STATUS")}else{("Price","Discount percent","DISCOUNT_TOTAL")};
@@ -1082,9 +1222,11 @@ pub fn action_cases(plan: &Plan) -> Result<Vec<String>, Diagnostic> {
             Component::Navigation{..}=>cases.push(case("route","Set state.route to event.value\n            Set state.route_params to event.params")?),
             Component::Search{..}=>cases.push(case(&event_action(i,"search"),&format!("Set state.{} to event.value",search_state(i)))?),
             Component::Timer{seconds,..}=>cases.push(case(&event_action(i,"tick"),&format!("Set state.{0} to state.{0} plus {seconds}",timer_state(i)))?),
-            Component::Attendance{names}=>{
+            Component::Attendance{names,..}=>{
                 for n in 0..names.len(){cases.push(case(&event_action(i,&format!("attendance-{n}")),&format!("Set state.attendance{i}field{n} to event.value"))?);}
             }
+            Component::Flashcard{..}=>cases.push(case(&event_action(i,"flip"),&format!("Set state.flash{i}back to not state.flash{i}back"))?),
+            Component::Quiz{options,..}=>{for n in 0..options.len(){cases.push(case(&event_action(i,&format!("choice-{n}")),&format!("Set state.quiz{i}choice to {n}"))?);}}
             Component::ReorderCheck|Component::DiscountCheck=>{
                 cases.push(case(&event_action(i,"formula-first"),&format!("Set state.formula{i}first to event.value"))?);
                 cases.push(case(&event_action(i,"formula-second"),&format!("Set state.formula{i}second to event.value"))?);
@@ -1226,7 +1368,7 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                     return Err(fail());
                 }
             }
-            Component::Attendance { names } => {
+            Component::Attendance { names, completed } => {
                 let children = view["children"].as_array().ok_or_else(fail)?;
                 if view["kind"] != "section" || children.len() != names.len() + 1 {
                     return Err(fail());
@@ -1244,7 +1386,76 @@ pub fn verify(plan: &Plan, state: &Value, response: &Value) -> Result<(), Diagno
                         return Err(fail());
                     }
                 }
-                if children[names.len()]["text"] != format!("Present: {count}") {
+                if children[names.len()]["text"]
+                    != format!(
+                        "{}: {count}",
+                        if *completed { "Completed" } else { "Present" }
+                    )
+                {
+                    return Err(fail());
+                }
+            }
+            Component::Flashcard {
+                front,
+                back,
+                button,
+            } => {
+                let flipped = state[format!("flash{i}back")].as_bool().ok_or_else(fail)?;
+                let children = view["children"].as_array().ok_or_else(fail)?;
+                if view["kind"] != "section"
+                    || children.len() != 2
+                    || children[0]["kind"] != "status"
+                    || children[0]["text"] != *if flipped { back } else { front }
+                    || children[1]["kind"] != "button"
+                    || children[1]["label"] != *button
+                    || children[1]["key"] != format!("flash-{i}")
+                {
+                    return Err(fail());
+                }
+            }
+            Component::Quiz {
+                question,
+                options,
+                correct,
+                success,
+                retry,
+            } => {
+                let selected = state[format!("quiz{i}choice")].as_i64().ok_or_else(fail)?;
+                let children = view["children"].as_array().ok_or_else(fail)?;
+                if view["kind"] != "section"
+                    || children.len() != options.len() + 2
+                    || children[0]["text"] != *question
+                    || children[0]["kind"] != "heading"
+                    || selected < -1
+                    || selected >= options.len() as i64
+                {
+                    return Err(fail());
+                }
+                for (n, opt) in options.iter().enumerate() {
+                    let node = &children[n + 1];
+                    if node["kind"] != "button"
+                        || node["label"] != *opt
+                        || node["key"] != format!("quiz-{i}-{n}")
+                    {
+                        return Err(fail());
+                    }
+                }
+                let messages = children[options.len() + 1]["children"]
+                    .as_array()
+                    .ok_or_else(fail)?;
+                if selected < 0 {
+                    if !messages.is_empty() {
+                        return Err(fail());
+                    }
+                } else if messages.len() != 1
+                    || messages[0]["kind"] != "status"
+                    || messages[0]["text"]
+                        != *if selected as usize == *correct {
+                            success
+                        } else {
+                            retry
+                        }
+                {
                     return Err(fail());
                 }
             }
@@ -1522,7 +1733,7 @@ pub fn verify_behavior(
                 }
                 "Timer tick advances elapsed seconds"
             }
-            Component::Attendance { names } => {
+            Component::Attendance { names, completed } => {
                 for n in 0..names.len() {
                     app.dispatch(&format!("attendance-{i}-{n}"), json!(true))?;
                     expected[format!("attendance{i}field{n}")] = json!(true);
@@ -1531,7 +1742,27 @@ pub fn verify_behavior(
                 app.dispatch(&format!("attendance-{i}-0"), json!(false))?;
                 expected[format!("attendance{i}field0")] = json!(false);
                 compare(&app, &expected, line)?;
-                "Attendance toggles independent people and recomputes total present"
+                if *completed {
+                    "Checklist toggles independent tasks and recomputes completion count"
+                } else {
+                    "Attendance toggles independent people and recomputes total present"
+                }
+            }
+            Component::Flashcard { .. } => {
+                for flipped in [true, false, true] {
+                    app.dispatch(&format!("flash-{i}"), Value::Null)?;
+                    expected[format!("flash{i}back")] = json!(flipped);
+                    compare(&app, &expected, line)?;
+                }
+                "Flashcard reversibly presents exactly one literal side"
+            }
+            Component::Quiz { options, .. } => {
+                for n in (0..options.len()).chain(0..1) {
+                    app.dispatch(&format!("quiz-{i}-{n}"), Value::Null)?;
+                    expected[format!("quiz{i}choice")] = json!(n);
+                    compare(&app, &expected, line)?;
+                }
+                "Quiz accepts declared choices and replaces feedback based on explicit answer"
             }
             Component::ReorderCheck | Component::DiscountCheck => {
                 let samples = if matches!(c, Component::ReorderCheck) {
