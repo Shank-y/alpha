@@ -790,3 +790,26 @@ interactive workflows, 12/12 negative rejections; larger exact-numeric bounds
 and invalid recovery are separately tested. [Original workflow diagnostic](../benchmarks/phase-al-workflow-results.json)
 now 9/32 intended outcomes, 8/8 negative rejections. These are development
 examples, not a measure of unrestricted English accuracy.
+
+### AM: editable records with named roles
+[The 24 frozen natural-language scenarios](../benchmarks/phase-am-record-roles.json)
+were measured against the [unchanged baseline](../benchmarks/phase-am-baseline.json):
+all 12 intended requests rejected, as did all 12 negative requests.
+Compositional sentence/field roles now bind a local record collection to the
+existing typed record engine. Explicit labels and common unambiguous field
+roles (date, amount, whole count, and checked status) yield editable records;
+search by a person name resolves only a unique declared person field, and
+numeric sorting binds a named field. Conditional count and sum bind an explicit
+checkbox (no totals over unknown fields). Average uses committed numeric rows;
+no rows displays No records, and non-exact division explicitly displays
+rounding to two decimals (nearest-even). The separate verifier calculates
+expected aggregates from committed row values, including after edit/removal.
+All state is local to the current app session, with no inferred persistence
+or external access. Unsupported tails reject rather than being silently used
+as fields. Additional typed-schema and existing record paths remain supported.
+
+[Measured outcomes](../benchmarks/phase-am-results.json): 12/12 scoped intended
+workflows with real typed events and table/state observations; 12/12 negative
+rejections. [Original diagnostic](../benchmarks/phase-am-workflow-results.json)
+15/32 intended and 8/8 negative rejections. Model-authored development examples,
+not unrestricted-English accuracy.

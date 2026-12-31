@@ -958,6 +958,55 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // Full English record roles bind typed fields and exact local aggregates.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("An offline plant diary where I can register a plant name and the date I watered it. Show the entries and allow changing them.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByLabel("plant name",{exact:true}).fill("Fern");
+    await frame.getByLabel("Date watered",{exact:true}).fill("2026-12-10");
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByText("2026-12-10",{exact:true}).waitFor({timeout:25000});
+    await frame.getByRole("button",{name:"Edit Fern",exact:true}).click();
+    await frame.getByLabel("Date watered",{exact:true}).fill("2026-12-12");
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("2026-12-12",{exact:true}).waitFor();
+    assert.equal(await frame.getByText("2026-12-10",{exact:true}).count(),0);
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Make a daily delivery list with fields Order, Boxes and Delivered. Give the total boxes for delivered orders only.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByLabel("Order",{exact:true}).fill("A");
+    await frame.getByLabel("Boxes",{exact:true}).fill("4");
+    await frame.getByLabel("Delivered",{exact:true}).check();
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByLabel("Order",{exact:true}).fill("B");
+    await frame.getByLabel("Boxes",{exact:true}).fill("6");
+    await frame.getByRole("button",{name:"Add",exact:true}).click();
+    await frame.getByText("Total Boxes where Delivered = Yes: 4",{exact:true}).waitFor({timeout:25000});
+    await frame.getByRole("button",{name:"Edit B",exact:true}).click();
+    await frame.getByLabel("Delivered",{exact:true}).check();
+    await frame.getByRole("button",{name:"Save",exact:true}).click();
+    await frame.getByText("Total Boxes where Delivered = Yes: 10",{exact:true}).waitFor();
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("A class register with Student and Marks. I want to see the average marks, and add new students.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    for(const [student,marks] of [["X","80"],["Y","60"],["Z","40"]]){
+      await frame.getByLabel("Student",{exact:true}).fill(student);
+      await frame.getByLabel("Marks",{exact:true}).fill(marks);
+      await frame.getByRole("button",{name:"Add",exact:true}).click();
+      if(student==="Y")await frame.getByText("Average Marks: 70",{exact:true}).waitFor();
+    }
+    await frame.getByText("Average Marks: 60",{exact:true}).waitFor({timeout:25000});
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create an expense register with Amount and Paid. Automatically charge the customer when I set Paid.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

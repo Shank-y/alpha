@@ -1060,6 +1060,7 @@ pub(super) fn plan_with_glossary(
     inherited: &super::terminology::Glossary,
 ) -> Result<Plan, Diagnostic> {
     let (clauses, glossary) = super::terminology::expand(lex(input)?, inherited)?;
+    let clauses = super::record_roles::normalize(&clauses)?.unwrap_or(clauses);
     let clauses = super::calculator_roles::normalize(&clauses)?.unwrap_or(clauses);
     let clauses = super::quantity_relations::normalize(&clauses)?.unwrap_or(clauses);
     let clauses = super::content_roles::normalize(&clauses)?.unwrap_or(clauses);

@@ -60,8 +60,10 @@ pub struct Spec {
     pub sort: Option<(usize, bool)>,
     pub export: bool,
     pub derived: Option<Derived>,
-    count: Option<(usize, String)>,
-    filter: Option<usize>,
+    pub(super) count: Option<(usize, String)>,
+    pub(super) filter: Option<usize>,
+    pub(super) conditional_total: Option<(usize, usize, String)>,
+    pub(super) average: Option<usize>,
     pub(super) range: Option<usize>,
 }
 fn label_ok(s: &str, max: usize) -> bool {
@@ -232,7 +234,22 @@ impl Spec {
         self.count.as_ref().is_none_or(|(n, value)| {
             self.count_options(*n)
                 .is_some_and(|opts| opts.contains(&value.as_str()))
-        }) && self.sort.is_none_or(|(n, _)| self.column_kind(n).is_some())
+        }) && self
+            .conditional_total
+            .as_ref()
+            .is_none_or(|(n, condition, value)| {
+                matches!(self.column_kind(*n), Some(Kind::Whole | Kind::Money))
+                    && self
+                        .count_options(*condition)
+                        .is_some_and(|opts| opts.contains(&value.as_str()))
+            })
+            && self.average.is_none_or(|n| {
+                matches!(
+                    self.fields.get(n).map(|f| &f.kind),
+                    Some(Kind::Whole | Kind::Money)
+                )
+            })
+            && self.sort.is_none_or(|(n, _)| self.column_kind(n).is_some())
             && self.search.is_none_or(|n| n < self.fields.len())
             && self
                 .total
@@ -241,7 +258,7 @@ impl Spec {
     pub fn decode(s: &str, line: usize) -> Result<Self, Diagnostic> {
         let bad = || Diagnostic::new(line, "Invalid or noncanonical local record schema");
         let raw: Value = serde_json::from_str(s).map_err(|_| bad())?;
-        if raw.as_object().is_none_or(|o| !(4..=10).contains(&o.len())) {
+        if raw.as_object().is_none_or(|o| !(4..=12).contains(&o.len())) {
             return Err(bad());
         }
         let index = |v: &Value| -> Option<Option<usize>> {
@@ -329,6 +346,24 @@ impl Spec {
             } else {
                 None
             },
+            conditional_total: if let Some(v) = raw.get("conditional_total") {
+                let a = v.as_array().ok_or_else(bad)?;
+                if a.len() != 3 {
+                    return Err(bad());
+                }
+                Some((
+                    usize::try_from(a[0].as_u64().ok_or_else(bad)?).map_err(|_| bad())?,
+                    usize::try_from(a[1].as_u64().ok_or_else(bad)?).map_err(|_| bad())?,
+                    a[2].as_str().ok_or_else(bad)?.to_owned(),
+                ))
+            } else {
+                None
+            },
+            average: if let Some(v) = raw.get("average") {
+                Some(usize::try_from(v.as_u64().ok_or_else(bad)?).map_err(|_| bad())?)
+            } else {
+                None
+            },
             derived: if let Some(v) = raw.get("derived") {
                 Some(Derived {
                     label: v["label"].as_str().ok_or_else(bad)?.into(),
@@ -369,6 +404,12 @@ impl Spec {
         }
         if let Some(n) = self.range {
             value["range"] = json!(n);
+        }
+        if let Some((n, condition, expected)) = &self.conditional_total {
+            value["conditional_total"] = json!([n, condition, expected]);
+        }
+        if let Some(n) = self.average {
+            value["average"] = json!(n);
         }
         value.to_string()
     }
@@ -772,6 +813,8 @@ pub fn parse(c: &Clause) -> Option<Clause> {
         export: false,
         derived: None,
         count: None,
+        conditional_total: None,
+        average: None,
         filter: None,
         range: None,
     };
@@ -1343,6 +1386,22 @@ Function GENERIC_TOTAL with rows as List,position as Integer,money as Boolean re
             Set total to total plus integer(item.values[position])
     Return RECORD_AMOUNT(total,money)
 
+Function GENERIC_AVERAGE with rows as List,position as Integer,money as Boolean returns Text
+    If length(rows) is 0
+        Return "No records"
+    Let total is 0
+    For each item in rows
+        If money
+            Set total to total plus integer(decimal_op("mul",item.values[position],"100",0))
+        Else
+            Set total to total plus integer(item.values[position]) times 100
+    Let count is length(rows)
+    Let rounded is integer(decimal_op("div",text(total),text(count),0))
+    Let rendered is RECORD_AMOUNT(rounded,true)
+    If total modulo count is not 0
+        Return rendered plus " (rounded to 2 decimals)"
+    Return rendered
+
 Function GENERIC_COUNT with rows as List,position as Integer,expected as Text returns Text
     Let result is 0
     For each item in rows
@@ -1512,6 +1571,16 @@ pub fn view_helper(i: usize, s: &Spec) -> Result<String, Diagnostic> {
             "{{\"kind\":\"status\",\"text\":{} plus GENERIC_COUNT(display_rows,{n},{})}}",
             q(&format!("Count {} = {value}: ", s.fields[*n].label))?,
             q(value)?
+        ));
+    }
+    if let Some((n, condition, value)) = &s.conditional_total {
+        children.push(format!("{{\"kind\":\"status\",\"text\":{} plus GENERIC_TOTAL(GENERIC_FILTER(display_rows,{condition},{}),{n},{})}}",q(&format!("Total {} where {} = {value}: ",s.columns()[*n],s.fields[*condition].label))?,q(value)?,s.column_kind(*n)==Some(Kind::Money)));
+    }
+    if let Some(n) = s.average {
+        children.push(format!(
+            "{{\"kind\":\"status\",\"text\":{} plus GENERIC_AVERAGE(display_rows,{n},{})}}",
+            q(&format!("Average {}: ", s.fields[n].label))?,
+            s.fields[n].kind == Kind::Money
         ));
     }
     children.push(format!(
@@ -1751,6 +1820,8 @@ pub fn verify(
             + usize::from(s.search.is_some())
             + usize::from(s.total.is_some())
             + usize::from(s.count.is_some())
+            + usize::from(s.conditional_total.is_some())
+            + usize::from(s.average.is_some())
             + usize::from(s.filter.is_some())
             + if s.range.is_some() { 3 } else { 0 }
             + usize::from(s.sort.is_some())
@@ -2026,6 +2097,60 @@ pub fn verify(
             .count();
         if children[p]["kind"] != "status"
             || children[p]["text"] != format!("Count {} = {value}: {count}", s.fields[*n].label)
+        {
+            return Err(fail());
+        }
+        p += 1;
+    }
+    if let Some((n, condition, value)) = &s.conditional_total {
+        let money = s.column_kind(*n) == Some(Kind::Money);
+        let total = rows
+            .iter()
+            .filter(|r| r["values"][*condition].as_str() == Some(value.as_str()))
+            .map(|r| cents(r["values"][*n].as_str()?, money))
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(fail)?
+            .into_iter()
+            .sum();
+        if children[p]["kind"] != "status"
+            || children[p]["text"]
+                != format!(
+                    "Total {} where {} = {value}: {}",
+                    s.columns()[*n],
+                    s.fields[*condition].label,
+                    amount(total, money)
+                )
+        {
+            return Err(fail());
+        }
+        p += 1;
+    }
+    if let Some(n) = s.average {
+        let money = s.fields[n].kind == Kind::Money;
+        let result = if rows.is_empty() {
+            "No records".into()
+        } else {
+            let total: i64 = rows
+                .iter()
+                .map(|r| cents(r["values"][n].as_str()?, money))
+                .collect::<Option<Vec<_>>>()
+                .ok_or_else(fail)?
+                .into_iter()
+                .sum();
+            let total = if money { total } else { total * 100 };
+            let count = rows.len() as i64;
+            let whole = total / count;
+            let rem = total % count;
+            let rounded =
+                whole + i64::from(rem * 2 > count || (rem * 2 == count && whole % 2 != 0));
+            let mut result = amount(rounded, true);
+            if rem != 0 {
+                result.push_str(" (rounded to 2 decimals)");
+            }
+            result
+        };
+        if children[p]["kind"] != "status"
+            || children[p]["text"] != format!("Average {}: {result}", s.fields[n].label)
         {
             return Err(fail());
         }

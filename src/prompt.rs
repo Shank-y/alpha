@@ -286,6 +286,7 @@ pub mod math;
 mod prose;
 mod quantity_relations;
 mod record_intent;
+mod record_roles;
 mod records;
 mod text_records;
 
