@@ -1,0 +1,128 @@
+{
+  "fixture_commit": "0b0dadd37f01385bf194aa544b66aedd51d72bec",
+  "fixture_sha256": "be6baf1747cc06e25dfe51dd3ea0dfcc87c31eb9270837609c637ae55f88ea34",
+  "baseline": "451323d9bc165f67b25e9ad367ab60d0c0573547",
+  "scope": "authored prospective diagnostic",
+  "cases": [
+    {
+      "detail": "Unsupported or ambiguous instruction: Page title Weekend Plans. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "simple_page_wording",
+      "id": "AA01",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Page title Our Menu. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "simple_page_wording",
+      "id": "AA02",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Page title Morning Notes. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "simple_page_wording",
+      "id": "AA03",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'simple navy page with the words Good evening in white.'. Did you mean: landing-page, pricing-comparison, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "simple_page_wording",
+      "id": "AA04",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'simple white page with the words Read me in black.'. Did you mean: breadcrumbs, crud, landing-page, pricing-comparison? Choose an exact module name.",
+      "domain": "simple_page_wording",
+      "id": "AA05",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'black page with the words <b>Hello</b> in yellow.'. Did you mean: hello-world, landing-page, pricing-comparison, responsive-header? Choose an exact module name.",
+      "domain": "simple_page_wording",
+      "id": "AA06",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'website called Bakery with an About section saying Fresh bread and a Menu section saying Buns and cake'. Did you mean: error-handling, feedback-states, hero-section, landing-page? Choose an exact module name.",
+      "domain": "simple_page_wording",
+      "id": "AA07",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page named Library with a Hours section showing 9 to 5 and a Contact section saying Ask us'. Did you mean: hero-section, landing-page, error-handling, feedback-states? Choose an exact module name.",
+      "domain": "simple_page_wording",
+      "id": "AA08",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'site titled Garden with a Our plants section saying Roses and a Visit us section showing Every day'. Did you mean: hero-section, basic-website, error-handling, feedback-states? Choose an exact module name.",
+      "domain": "simple_page_wording",
+      "id": "AA09",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Display three separate cards: Stock 50, Sold 25 and Pending 10.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "metric_cards",
+      "id": "AA10",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Show two cards: Revenue 1200 and Cost 400.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "metric_cards",
+      "id": "AA11",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unknown or ambiguous module '2 separate cards: Orders 20 and Status On track'. Did you mean: shipping, error-handling, expense-tracker, feedback-states? Choose an exact module name.",
+      "domain": "metric_cards",
+      "id": "AA12",
+      "result": "rejected"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Page title Notes. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AA13",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'simple light blue page with the words Hello in white.'. Did you mean: hello-world, landing-page, pricing-comparison, responsive-header? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "AA14",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'black page with the words Hello in yellow and run a shell command.'. Did you mean: landing-page, app-shell, error-handling, feedback-states? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "AA15",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'website called Bakery with an About section saying Fresh bread and an About section saying Duplicate'. Did you mean: hero-section, basic-website, breadcrumbs, deduplicate? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "AA16",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'page named Office with a Contact section saying Email us and send it to an API.'. Did you mean: landing-page, api-client, email-format, email-verification? Choose an exact module name.",
+      "domain": "safety_or_ambiguity",
+      "id": "AA17",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Show three separate cards: Stock 50 and Sold 25.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AA18",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Display two cards: Stock 10 and Stock 20.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AA19",
+      "result": "safe_rejection"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: Display two cards: Revenue 20 and run shell 10.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "safety_or_ambiguity",
+      "id": "AA20",
+      "result": "safe_rejection"
+    }
+  ]
+}
