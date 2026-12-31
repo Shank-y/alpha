@@ -1,0 +1,124 @@
+{
+    "cases": [
+        {
+            "detail": "All specified checks passed",
+            "domain": "counter",
+            "id": "AE01",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "counter",
+            "id": "AE02",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "counter",
+            "id": "AE03",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "counter",
+            "id": "AE04",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "task_list",
+            "id": "AE05",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "task_list",
+            "id": "AE06",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "task_list",
+            "id": "AE07",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "reveal",
+            "id": "AE08",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "reveal",
+            "id": "AE09",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "tabs",
+            "id": "AE10",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "tabs",
+            "id": "AE11",
+            "result": "correct"
+        },
+        {
+            "detail": "All specified checks passed",
+            "domain": "counter",
+            "id": "AE12",
+            "result": "correct"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Start the count at 0.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "negative",
+            "id": "AE13",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Quote the literal component name; describe its supported behavior separately",
+            "domain": "negative",
+            "id": "AE14",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: remove, and sync to my email.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "negative",
+            "id": "AE15",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Local task lists support adding and removing tasks only",
+            "domain": "negative",
+            "id": "AE16",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: Only show Hi after pressing a button Open and also publish that to the cloud.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "negative",
+            "id": "AE17",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Unsupported or ambiguous instruction: page with two tabs One shows A and Two shows B Open Three by default.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+            "domain": "negative",
+            "id": "AE18",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Unknown or ambiguous module 'page with three tabs: One shows A and Two shows B Start on One.'. Did you mean: landing-page, error-handling, feedback-states, largest-three? Choose an exact module name.",
+            "domain": "negative",
+            "id": "AE19",
+            "result": "safe_rejection"
+        },
+        {
+            "detail": "Action target is missing or has the wrong type; name an existing counter or text input",
+            "domain": "negative",
+            "id": "AE20",
+            "result": "safe_rejection"
+        }
+    ]
+}

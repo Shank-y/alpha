@@ -2034,6 +2034,148 @@ fn priced_quantity(c: &Clause) -> Result<Option<Vec<Clause>>, Diagnostic> {
     };
     emit(&rest[0], &rest[at])
 }
+// Resolve an explicitly declared single counter and named local action.
+// These two clauses can span sentence punctuation or a semicolon; every
+// element of the handler must match the supported numeric action contract.
+fn flexible_counter(c: &Clause, heading: bool) -> Option<Vec<Clause>> {
+    let mut literal_label = None;
+    let mut parts = Vec::new();
+    for token in &c.tokens {
+        if token.quoted {
+            if literal_label.replace(token.text.as_str()).is_some() {
+                return None;
+            }
+            parts.push("@".into());
+        } else {
+            let w = token.key();
+            if w.contains('@') {
+                return None;
+            }
+            if !w.is_empty() {
+                parts.push(w);
+            }
+        }
+    }
+    let label = literal_label.filter(|s| !s.trim().is_empty())?;
+    let grammar = parts.join(" ");
+    static PATTERN: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let pattern=PATTERN.get_or_init(||regex::Regex::new(concat!(
+        r"^(?:(?:set|start) (?:the )?(?:count|counter) (?:at|to)|(?:(?:create|make|build) )?(?:a |the )?counter (?:that )?(?:begins|beginning|starts|starting|start) (?:at|from)) (?P<initial>[a-z0-9-]+) ",
+        r"(?:(?:and|with) )?(?:(?:add|give me|create) )?(?:a |the )?button (?:(?:named|called|labelled|labeled) )?@ ",
+        r"(?:(?:that|which) )?(?:(?:each|every) (?:click|press|tap) )?(?:should )?(?P<action>adds?|subtracts?|increments?|decrements?|increases?|decreases?) (?:it )?(?:by )?(?P<delta>[a-z0-9-]+)",
+        r"(?: (?:on each (?:click|press|tap)|per (?:click|press|tap)|each time (?:it is )?(?:clicked|pressed|tapped)|every time (?:it is )?(?:clicked|pressed|tapped)))?$"
+    )).expect("fixed counter grammar"));
+    let caps = pattern.captures(&grammar)?;
+    let initial = blocks::whole(caps.name("initial")?.as_str())
+        .filter(|n| (-1_000_000..=1_000_000).contains(n))?;
+    let delta = blocks::whole(caps.name("delta")?.as_str()).filter(|n| (1..=1000).contains(n))?;
+    let a = caps.name("action")?.as_str();
+    let action = if a.starts_with("add") || a.starts_with("increment") || a.starts_with("increase")
+    {
+        "increments"
+    } else {
+        "decrements"
+    };
+    let mut numeric = counter(c.line, "Counter", initial);
+    numeric.tokens[0] = t("counter-value");
+    let mut result = Vec::new();
+    if heading {
+        result.push(clause(c.line, vec![t("heading"), literal("Counter")]));
+    }
+    result.extend([
+        numeric,
+        button(c.line, label, action, "Counter", Some(delta)),
+    ]);
+    Some(result)
+}
+fn flexible_task_list(c: &Clause) -> Option<Vec<Clause>> {
+    if c.tokens.iter().any(|t| t.quoted) {
+        return None;
+    }
+    let w = c
+        .tokens
+        .iter()
+        .map(Token::key)
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    static PATTERN: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let p=PATTERN.get_or_init(||regex::Regex::new(concat!(
+        r"^(?:(?:make|create|build|add|put|i want|i need) )?(?:a |an |the )?(?:local|offline) (?:task list|to-do list|todo list|checklist)",
+        r"(?: below it)? (?:where (?:i|users) can |let me |with (?:the ability to )?)?",
+        r"(?:add and remove tasks|add tasks and remove them|type (?:in )?a task add it and remove it(?: later)?)$"
+    )).expect("fixed local list grammar"));
+    p.is_match(&w)
+        .then(|| vec![clause(c.line, vec![t("task-list")])])
+}
+fn counted_tabs(c: &Clause) -> Option<Vec<Clause>> {
+    let mut ts = super::intent::natural_prefix(super::intent::skip_prefix(&c.tokens));
+    if ["create", "build", "make"].contains(&k(ts, 0).as_str()) {
+        ts = &ts[1..];
+    }
+    if ["a", "the"].contains(&k(ts, 0).as_str()) {
+        ts = &ts[1..];
+    }
+    if !["page", "site", "website"].contains(&k(ts, 0).as_str())
+        || k(ts, 1) != "with"
+        || k(ts, 3) != "tabs"
+    {
+        return None;
+    }
+    let count = blocks::whole(&k(ts, 2)).filter(|n| (2..=12).contains(n))?;
+    let mut rest = &ts[4..];
+    let mut canonical = vec![t("create"), t("tabs"), t("with")];
+    for i in 0..count {
+        if i > 0 {
+            canonical.push(t("and"));
+        }
+        let [label, verb, body, tail @ ..] = rest else {
+            return None;
+        };
+        if !label.quoted
+            || !body.quoted
+            || !["shows", "displays", "contains"].contains(&verb.key().as_str())
+        {
+            return None;
+        }
+        canonical.extend([label.clone(), t(":"), body.clone()]);
+        rest = tail;
+        if i + 1 < count {
+            let mut separated = false;
+            while rest
+                .first()
+                .is_some_and(|t| !t.quoted && (t.text == "," || t.key() == "and"))
+            {
+                rest = &rest[1..];
+                separated = true;
+            }
+            if !separated {
+                return None;
+            }
+        }
+    }
+    while rest
+        .first()
+        .is_some_and(|t| !t.quoted && [".", ",", "!", "?"].contains(&t.text.as_str()))
+    {
+        rest = &rest[1..];
+    }
+    if !rest.is_empty() {
+        let label = if starts_at(rest, 0, &["start", "on"]) {
+            label_one(&rest[2..], c.line).ok()?
+        } else if k(rest, 0) == "open"
+            && rest.len() >= 4
+            && starts_at(rest, rest.len() - 2, &["by", "default"])
+        {
+            label_one(&rest[1..rest.len() - 2], c.line).ok()?
+        } else {
+            return None;
+        };
+        canonical.extend([t("start"), t("on"), literal(&label)]);
+    }
+    // The existing tab contract validates count, labels, bodies and selection.
+    tabs_request(&clause(c.line, canonical)).ok()
+}
 fn ordinary_counter_header(ts: &[Token]) -> bool {
     explicit_create(ts).is_some_and(|rest| {
         k(rest, 0) == "counter"
@@ -2197,11 +2339,11 @@ fn reveal_request(c: &Clause) -> Option<Vec<Clause>> {
     let click = r"(?:when (?:clicked|pressed)|on click)";
     let hidden = r"(?:hide the (?:text|message|note) initially|initially hide the (?:text|message|note)|(?:with )?the (?:text|message|note) (?:initially hidden|hidden initially|starts hidden)|(?:start with )?the (?:text|message|note) hidden|initially hidden|hidden by default)";
     let normal = format!(
-        r"^{open}{button}@1 (?:(?:that|to) {action} @2 {click}|when clicked {action} @2|clicking it {action} @2) {hidden}$"
+        r"^{open}{button}@1 (?:(?:that|which|to) {action} @2 {click}|when clicked {action} @2|clicking it {action} @2) {hidden}$"
     );
     let click_first = format!(r"^clicking {button}@1 should {action} @2 {hidden}$");
     let text_first = format!(
-        r"^(?:initially hide @1 show it when {button}@2 is clicked|{action} @1 only after (?:pressing|clicking) {button}@2)$"
+        r"^(?:initially hide @1 show it when {button}@2 is clicked|{action} @1 only after (?:pressing|clicking) {button}@2|only {action} (?:the (?:message|text) )?@1 after (?:(?:pressing|clicking) {button}@2|(?:the user )?(?:presses|clicks) {button}@2))$"
     );
     let matches = |pattern: &str| {
         regex::Regex::new(pattern)
@@ -2297,9 +2439,11 @@ fn visual_atoms(c: &Clause) -> Option<Vec<Clause>> {
         cache.insert(pattern.to_owned(), re);
         result
     };
-    let page = r"(?:web page|landing page|welcome page|page|website|webpage|site)";
+    let page =
+        r"(?:(?:simple|clean) )?(?:web page|landing page|welcome page|page|website|webpage|site)";
     let open = r"(?:(?:create|make|build|add|put|place|show|write|insert|include|give me|i want|i need|i would like) )?(?:a |an |the )?";
-    let heading = r"(?:main heading|main title|big title|large title|heading|title|headline)";
+    let heading =
+        r"(?:main heading|main title|big title|large title|page title|heading|title|headline)";
     let sub = r"(?:smaller heading|small heading|smaller title|small title|subtitle|subheading|sub heading)";
     let value =
         r"(?:(?:named|called|titled|labelled|labeled|reading|saying|containing|reads|says|is) )?";
@@ -2587,6 +2731,16 @@ fn visual_atoms(c: &Clause) -> Option<Vec<Clause>> {
             return Some(vec![clause(line, canonical)]);
         }
     }
+    let local = Clause {
+        line,
+        tokens: ts.to_vec(),
+    };
+    if let Some(pieces) = flexible_counter(&local, false)
+        .or_else(|| flexible_task_list(&local))
+        .or_else(|| reveal_request(&local))
+    {
+        return Some(pieces);
+    }
     // Explicit count of literal paragraph lines, not a free-text guess.
     if q.len() >= 2
         && starts_at(ts, 1, &["lines", "of", "text"])
@@ -2686,6 +2840,32 @@ pub fn normalize(clauses: Vec<Clause>) -> Result<Vec<Clause>, Diagnostic> {
     let mut pending = clauses.into_iter().peekable();
     while let Some(c) = pending.next() {
         let ts = &c.tokens;
+        let first = super::intent::natural_prefix(super::intent::skip_prefix(ts));
+        if first.iter().take(8).any(|t| {
+            !t.quoted
+                && ["counter", "count", "local", "offline", "tabs"].contains(&t.key().as_str())
+        }) {
+            let parse = |c: &Clause| {
+                flexible_counter(c, true)
+                    .or_else(|| flexible_task_list(c))
+                    .or_else(|| counted_tabs(c))
+            };
+            let mut combined = c.clone();
+            let mut best = parse(&combined).map(|r| (0, r));
+            for (i, next) in pending.clone().take(2).enumerate() {
+                combined.tokens.extend(next.tokens);
+                if let Some(r) = parse(&combined) {
+                    best = Some((i + 1, r));
+                }
+            }
+            if let Some((n, r)) = best {
+                for _ in 0..n {
+                    pending.next();
+                }
+                out.extend(r);
+                continue;
+            }
+        }
         if let Some(pieces) = reveal_request(&c) {
             out.extend(pieces);
             continue;
