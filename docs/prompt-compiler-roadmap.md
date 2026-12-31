@@ -742,3 +742,29 @@ verify all 14 intended numeric results and all 12 negative rejections;
 verify AJ05–08 while 28 intended prompts remain rejected, with eight
 negative controls rejected. The fresh set is model-authored and is now a
 development diagnostic, not a measurement of user accuracy.
+
+### Static page sentence roles (AK)
+
+The prospective [content-role fixture](../benchmarks/phase-ak-content-roles.json)
+tests 12 ordinary page requests and 12 negative controls. Its [baseline](../benchmarks/phase-ak-baseline.json)
+found zero correct intended outputs, 11 rejections, and one incorrect accepted
+view that put multiple section instructions inside a heading. One negative
+request was misleadingly accepted: its upload instruction became visible
+paragraph text; no upload or network effect occurred.
+
+The bounded static-page role normalizer recognizes explicit page context,
+title, heading, subheading, paragraph, named section and typed styling.
+It segments unquoted sentence boundaries and structural content connectors,
+associates each named section with its literal body, preserves substantive
+punctuation, and reuses existing strict color, layout, contrast, and bounds
+validation. The page topic is context rather than generated copy. It does
+not invent content, infer an interactive application, publish a site, or
+execute arbitrary instructions. A separately phrased external action must
+not be absorbed into unquoted content; exact quoted text remains literal.
+
+[AK results](../benchmarks/phase-ak-results.json) verify all 12 intended
+views, all 12 designated negative rejections and the prior absorbed-action
+case. [Original broader workflow observations](../benchmarks/phase-ak-workflow-results.json)
+now verify five of 32 first prompts (AJ01 and AJ05–08), with all eight
+negative controls rejected. This is an authored diagnostic, not an estimate
+of overall English accuracy.

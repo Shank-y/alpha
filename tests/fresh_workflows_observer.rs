@@ -26,6 +26,26 @@ fn observe_frozen_first_prompts() {
         if id >= "AJ33" {
             assert_eq!(row["compiled"], false, "{row}");
         }
+        if id == "AJ01" {
+            let view = &row["view"];
+            assert_eq!(row["compiled"], true, "{row}");
+            assert!(
+                view["children"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|n| n["kind"] == "heading"
+                        && n["level"] == 1
+                        && n["text"] == "Bright Steps"),
+                "{row}"
+            );
+            assert!(
+                has_text(view, "Lessons after school.") || has_text(view, "Lessons after school"),
+                "{row}"
+            );
+            assert_eq!(view["style"]["base"]["background-color"], "#0000ff");
+            assert_eq!(view["style"]["base"]["color"], "#ffffff");
+        }
         let expected = match id {
             "AJ05" => Some(("9549", None)),
             "AJ06" => Some(("3000", Some("rupees"))),

@@ -906,6 +906,29 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // Whole-page natural-language roles and the formerly absorbed action tail.
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a page called Morning Club. Add a paragraph that says We meet every Saturday. Use a white background and dark blue text.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Morning Club",exact:true}).waitFor({timeout:25000});
+    await frame.getByText("We meet every Saturday.",{exact:true}).waitFor();
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("The page title should be Green Market. Add two sections: Fresh Fruit with the text Apples and pears are available, and Opening Hours with the text We open at 8 AM.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await frame.getByRole("heading",{name:"Green Market",exact:true}).waitFor({timeout:25000});
+    await frame.getByRole("heading",{name:"Fresh Fruit",exact:true}).waitFor();
+    await frame.getByRole("heading",{name:"Opening Hours",exact:true}).waitFor();
+    await frame.getByText("Apples and pears are available",{exact:true}).waitFor();
+    await frame.getByText("We open at 8 AM.",{exact:true}).waitFor();
+    assert.equal(await frame.locator("#alpha-error").textContent(),"");
+    assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Heading Garden Club. Text Welcome everyone. Upload the finished website to my server.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

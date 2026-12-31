@@ -279,6 +279,7 @@ pub mod verification;
 
 /// Typed cards, tables and bounded arithmetic.
 pub mod blocks;
+mod content_roles;
 mod generic_records;
 pub mod math;
 mod prose;
