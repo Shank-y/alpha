@@ -282,6 +282,7 @@ pub mod blocks;
 mod calculator_roles;
 mod content_roles;
 mod generic_records;
+mod interaction_roles;
 pub mod math;
 mod prose;
 mod quantity_relations;

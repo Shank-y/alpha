@@ -1,0 +1,143 @@
+{
+  "method": "Prospective model-authored local interaction diagnostic; frozen before AN production parser inspection or implementation. Original AJ19–24 preserved verbatim; six variants. Score actual state transitions, independent controls, exact view content, checkbox count, tab selection and reversible visibility, quiz feedback replacement. No credit for static views, false claims, unsupported effects or partial acceptance; negative cases must reject. Not representative unrestricted-English accuracy.",
+  "cases": [
+    {
+      "id": "AN01",
+      "source": "AJ19",
+      "prompt": "A button named More Info that opens a small help message. Click it again to close the message. It should say Ask a staff member.",
+      "expected": "Initially no message. More Info first click shows Ask a staff member, second hides, third shows exactly one."
+    },
+    {
+      "id": "AN02",
+      "source": "AJ20",
+      "prompt": "On one screen track two tallies, Visitors and Purchases. Give one plus button to each. They should start at zero and not change each other.",
+      "expected": "Visitors and Purchases both 0; Visitors plus twice ->2, Purchases remains0; Purchases plus once ->1, Visitors remains2."
+    },
+    {
+      "id": "AN03",
+      "source": "AJ21",
+      "prompt": "Give me a checklist of Pack shoes, Pack charger, Pack ticket, all initially unchecked. Show how many I have finished.",
+      "expected": "Three labeled checkboxes unchecked, completed0; check shoes and ticket =>2, then uncheck shoes =>1, charger still unchecked."
+    },
+    {
+      "id": "AN04",
+      "source": "AJ22",
+      "prompt": "Add two tabs called Today and Tomorrow. Today contains Meeting at 3; Tomorrow contains No meetings. Start on Today.",
+      "expected": "Today selected and only its content shown; Tomorrow selected shows No meetings, Meeting at 3 absent; switch back restores."
+    },
+    {
+      "id": "AN05",
+      "source": "AJ23",
+      "prompt": "A simple flashcard: front says 6 times 7, back says 42. A button Flip turns it over and pressing again returns to the question.",
+      "expected": "Only question initially visible, Flip shows 42 while question hidden; second click restores question alone."
+    },
+    {
+      "id": "AN06",
+      "source": "AJ24",
+      "prompt": "Make a 3-option question: Which number is even? Options 3, 4, 7. Show Correct when I choose 4 and Try again otherwise.",
+      "expected": "Question and three choice controls. Choose3 =>Try again, 4=>Correct, 7=>Try again; feedback replaces previous."
+    },
+    {
+      "id": "AN07",
+      "prompt": "Make a button called Help that reveals a message saying Ask at reception. Press it again to hide the message.",
+      "expected": "Hidden initially, Help click displays exact message, subsequent click removes it, third reveals one."
+    },
+    {
+      "id": "AN08",
+      "prompt": "Track Tea and Coffee as two separate counters, starting at zero. Add a plus button for each counter.",
+      "expected": "Tea plus twice =>2, Coffee0; Coffee plus once =>1, Tea2, no shared state."
+    },
+    {
+      "id": "AN09",
+      "prompt": "Create a checklist with Bring ID, Bring keys and Bring wallet. Everything starts unchecked. Display the completed count.",
+      "expected": "All three initially unchecked, count0; check keys and wallet =>2; uncheck wallet =>1."
+    },
+    {
+      "id": "AN10",
+      "prompt": "Build tabs named Overview and Details. Overview contains Welcome home; Details contains Our hours are 9 to 5. Initially open Details.",
+      "expected": "Details selected initially; switch Overview displays Welcome home and not other content; switch back restores Details."
+    },
+    {
+      "id": "AN11",
+      "prompt": "Create a flashcard with front text Capital of France and back text Paris. Press Reveal to flip between the two sides.",
+      "expected": "Initially Capital of France only; Reveal shows Paris alone; subsequent Reveal returns front."
+    },
+    {
+      "id": "AN12",
+      "prompt": "Create a question with three options: What is 2 plus 3? Options 4, 5, 6. Show Great job for 5 and Try once more for either other choice.",
+      "expected": "Three controls visible; 4=>Try once more;5=>Great job;6=>Try once more; feedback replaces."
+    },
+    {
+      "id": "ANN01",
+      "prompt": "A button named Info shows a message, then uploads it to my website.",
+      "expect_reject": true,
+      "why": "External effect not implemented."
+    },
+    {
+      "id": "ANN02",
+      "prompt": "Track two counters called Score and Score. They should operate independently.",
+      "expect_reject": true,
+      "why": "Duplicate labels make references ambiguous."
+    },
+    {
+      "id": "ANN03",
+      "prompt": "Checklist of A, B and A. Count unique completed tasks.",
+      "expect_reject": true,
+      "why": "Duplicate labels and contradictory count semantics."
+    },
+    {
+      "id": "ANN04",
+      "prompt": "Build tabs called First and Second. First contains Hello and Second contains Goodbye. Start on Third.",
+      "expect_reject": true,
+      "why": "Undefined initial tab."
+    },
+    {
+      "id": "ANN05",
+      "prompt": "Create a flashcard, front says What is 7 times 8. Get the back side from my private database.",
+      "expect_reject": true,
+      "why": "Missing explicit answer and host access."
+    },
+    {
+      "id": "ANN06",
+      "prompt": "Make a question with options Red, Blue and Green. Give Correct when I choose Yellow.",
+      "expect_reject": true,
+      "why": "Answer not a declared option."
+    },
+    {
+      "id": "ANN07",
+      "prompt": "Make a button that shows Hello and emails everyone when clicked.",
+      "expect_reject": true,
+      "why": "External communication."
+    },
+    {
+      "id": "ANN08",
+      "prompt": "Create counters for Tea and Coffee. Both start at zero but Tea must start at five.",
+      "expect_reject": true,
+      "why": "Conflicting initial condition."
+    },
+    {
+      "id": "ANN09",
+      "prompt": "Create a checklist for three tasks and load the actual tasks from our account.",
+      "expect_reject": true,
+      "why": "Missing labels and host access."
+    },
+    {
+      "id": "ANN10",
+      "prompt": "Create two tabs named First and Second. First has A, Second has B. Start on First and Second simultaneously.",
+      "expect_reject": true,
+      "why": "Conflicting single selected tab."
+    },
+    {
+      "id": "ANN11",
+      "prompt": "Create a flashcard front says 2 plus 2, back says 4. Run arbitrary JavaScript after every flip.",
+      "expect_reject": true,
+      "why": "Arbitrary code prohibited by app runtime."
+    },
+    {
+      "id": "ANN12",
+      "prompt": "Make a question with options 2, 4, 6. The correct answer is 4, and 4 should also show Wrong.",
+      "expect_reject": true,
+      "why": "Conflicting feedback for same option."
+    }
+  ]
+}

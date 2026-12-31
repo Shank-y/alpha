@@ -1,0 +1,130 @@
+{
+  "rows": [
+    {
+      "compiled": false,
+      "diagnostic": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "id": "AN01"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: On one screen track two tallies, Visitors and Purchases. Give one plus button to each. They should start at zero and not change each other.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AN02"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: Give me a checklist of Pack shoes, Pack charger, Pack ticket, all initially unchecked.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AN03"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: two tabs called Today and Tomorrow. Today contains Meeting at 3. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AN04"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: simple flashcard: front says 6 times 7, back says 42.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AN05"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: Show Correct when I choose 4 and Try again otherwise.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AN06"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "id": "AN07"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: Track Tea and Coffee as two separate counters, starting at zero.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AN08"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: Display the completed count.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AN09"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Provide every tab's literal content and choose an existing starting tab",
+      "id": "AN10"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'flashcard with front text Capital of France and back text Paris. Press Reveal to flip between the two sides.'. Did you mean: feedback-states, reverse-text, rich-text, two-factor? Choose an exact module name.",
+      "id": "AN11"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: Show Great job for 5 and Try once more for either other choice.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AN12"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "id": "ANN01"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: Track two counters called Score and Score. They should operate independently.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ANN02"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unsupported or ambiguous instruction: Checklist of A, B and A. Count unique completed tasks.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "ANN03"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Provide every tab's literal content and choose an existing starting tab",
+      "id": "ANN04"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'flashcard, front says What is 7 times 8. Get the back side from my private database.'. Did you mean: background-jobs, database, feedback-states, flashcards? Choose an exact module name.",
+      "id": "ANN05"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'question with options Red, Blue and Green. Give Correct when I choose Yellow.'. Did you mean: error-handling, feedback-states, landing-page, monitoring? Choose an exact module name.",
+      "id": "ANN06"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "id": "ANN07"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'counters for Tea and Coffee. Both start at zero but Tea must start at five.'. Did you mean: email-format, error-handling, feedback-states, form-builder? Choose an exact module name.",
+      "id": "ANN08"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'checklist for three tasks and load the actual tasks from our account.'. Did you mean: feedback-states, account-settings, email-format, error-handling? Choose an exact module name.",
+      "id": "ANN09"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'two tabs named First and Second. First has A, Second has B. Start on First and Second simultaneously.'. Did you mean: error-handling, feedback-states, landing-page, monitoring? Choose an exact module name.",
+      "id": "ANN10"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'flashcard front says 2 plus 2, back says 4. Run arbitrary JavaScript after every flip.'. Did you mean: background-jobs, feedback-states, flashcards, survey? Choose an exact module name.",
+      "id": "ANN11"
+    },
+    {
+      "compiled": false,
+      "diagnostic": "Unknown or ambiguous module 'question with options 2, 4, 6. The correct answer is 4, and 4 should also show Wrong.'. Did you mean: error-handling, feedback-states, landing-page, monitoring? Choose an exact module name.",
+      "id": "ANN12"
+    }
+  ],
+  "summary": {
+    "intended_correct": 0,
+    "intended_rejected": 12,
+    "negative_rejected": 12,
+    "incorrect_partial_acceptance": 0
+  }
+}

@@ -1007,6 +1007,67 @@ async function test(browser,origin,viewport,mobile,name){
     await page.getByRole("button",{name:"Build app",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
     assert.equal(await page.locator("#preview-shell iframe").count(),0);
+    // Literal local interaction roles: test actual events, not just compilation.
+    for (const [source,exercise] of [
+      ["A button named More Info that opens a small help message. Click it again to close the message. It should say Ask a staff member.", async()=>{
+        const message=frame.getByText("Ask a staff member",{exact:true});
+        const button=frame.getByRole("button",{name:"More Info",exact:true});
+        await button.waitFor(); assert.equal(await message.count(),0);
+        await button.click(); await message.waitFor();
+        await button.click(); await message.waitFor({state:"detached"});
+        await button.click(); await message.waitFor(); assert.equal(await message.count(),1);
+      }],
+      ["On one screen track two tallies, Visitors and Purchases. Give one plus button to each. They should start at zero and not change each other.", async()=>{
+        await frame.getByText("Visitors: 0",{exact:true}).waitFor();
+        await frame.getByText("Purchases: 0",{exact:true}).waitFor();
+        const v=frame.getByRole("button",{name:"+ Visitors",exact:true});
+        await v.click(); await v.click(); await frame.getByText("Visitors: 2",{exact:true}).waitFor();
+        await frame.getByText("Purchases: 0",{exact:true}).waitFor();
+        await frame.getByRole("button",{name:"+ Purchases",exact:true}).click();
+        await frame.getByText("Purchases: 1",{exact:true}).waitFor(); await frame.getByText("Visitors: 2",{exact:true}).waitFor();
+      }],
+      ["Give me a checklist of Pack shoes, Pack charger, Pack ticket, all initially unchecked. Show how many I have finished.", async()=>{
+        const shoes=frame.getByRole("checkbox",{name:"Pack shoes",exact:true}), charger=frame.getByRole("checkbox",{name:"Pack charger",exact:true}), ticket=frame.getByRole("checkbox",{name:"Pack ticket",exact:true});
+        await shoes.waitFor(); assert.equal(await shoes.isChecked(),false); assert.equal(await charger.isChecked(),false); assert.equal(await ticket.isChecked(),false);
+        await frame.getByText("Completed: 0",{exact:true}).waitFor();
+        await shoes.check(); await ticket.check(); await frame.getByText("Completed: 2",{exact:true}).waitFor();
+        await shoes.uncheck(); await frame.getByText("Completed: 1",{exact:true}).waitFor();
+        assert.equal(await charger.isChecked(),false); assert.equal(await ticket.isChecked(),true);
+      }],
+      ["Add two tabs called Today and Tomorrow. Today contains Meeting at 3; Tomorrow contains No meetings. Start on Today.", async()=>{
+        const today=frame.getByText("Meeting at 3",{exact:true}), tomorrow=frame.getByText("No meetings",{exact:true});
+        await today.waitFor(); assert.equal(await tomorrow.count(),0);
+        await frame.getByRole("button",{name:"Tomorrow",exact:true}).click(); await tomorrow.waitFor(); assert.equal(await today.count(),0);
+        await frame.getByRole("button",{name:"Today",exact:true}).click(); await today.waitFor(); assert.equal(await tomorrow.count(),0);
+      }],
+      ["A simple flashcard: front says 6 times 7, back says 42. A button Flip turns it over and pressing again returns to the question.", async()=>{
+        const front=frame.getByText("6 times 7",{exact:true}), back=frame.getByText("42",{exact:true}), flip=frame.getByRole("button",{name:"Flip",exact:true});
+        await front.waitFor(); assert.equal(await back.count(),0);
+        await flip.click(); await back.waitFor(); assert.equal(await front.count(),0);
+        await flip.click(); await front.waitFor(); assert.equal(await back.count(),0);
+      }],
+      ["Make a 3-option question: Which number is even? Options 3, 4, 7. Show Correct when I choose 4 and Try again otherwise.", async()=>{
+        const correct=frame.getByText("Correct",{exact:true}), retry=frame.getByText("Try again",{exact:true});
+        await frame.getByText("Which number is even?",{exact:true}).waitFor();
+        assert.equal(await correct.count(),0); assert.equal(await retry.count(),0);
+        await frame.getByRole("button",{name:"3",exact:true}).click(); await retry.waitFor(); assert.equal(await correct.count(),0);
+        await frame.getByRole("button",{name:"4",exact:true}).click(); await correct.waitFor(); assert.equal(await retry.count(),0);
+        await frame.getByRole("button",{name:"7",exact:true}).click(); await retry.waitFor(); assert.equal(await correct.count(),0);
+      }]
+    ]) {
+      if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+      await page.locator("#source").fill(source);
+      await page.getByRole("button",{name:"Build app",exact:true}).click();
+      await exercise();
+      assert.equal(await frame.locator("#alpha-error").textContent(),"");
+      assert.equal(await page.locator("#preview-shell iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
+      await page.getByRole("button",{name:"Close preview",exact:true}).click();
+    }
+    if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
+    await page.locator("#source").fill("Create a flashcard front says 2 plus 2, back says 4. Run arbitrary JavaScript after every flip.");
+    await page.getByRole("button",{name:"Build app",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#result-status").classList.contains("error"),null,{timeout:25000});
+    assert.equal(await page.locator("#preview-shell iframe").count(),0);
     // Next non-export custom record preview must revoke the download sandbox grant.
     if(mobile)await page.getByRole("button",{name:"Code",exact:true}).click();
     await page.locator("#source").fill("Create a local book tracker with Title and Author. Add and remove records.");

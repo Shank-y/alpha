@@ -813,3 +813,26 @@ workflows with real typed events and table/state observations; 12/12 negative
 rejections. [Original diagnostic](../benchmarks/phase-am-workflow-results.json)
 15/32 intended and 8/8 negative rejections. Model-authored development examples,
 not unrestricted-English accuracy.
+
+### AN: explicit local interaction roles
+The [24 frozen examples](../benchmarks/phase-an-interaction-roles.json)
+initially returned [0/12 intended and 12/12 negative rejections](../benchmarks/phase-an-baseline.json).
+Fully matched declarative interaction clauses now bind literal identities and
+explicit role references to existing named reveal toggles, independent
+counters, checkbox counts and tab modules. Declared cardinalities and
+distinct controls must agree; tab body declarations may be reordered, but
+the selected tab must exist. New typed two-sided card and quiz contracts
+generate local Alpha state and event handlers; exactly one card side is
+rendered, and feedback is replaced based on a declared choice rather than
+an inferred answer. Every event is checked against independent expected
+state and view; all state is local to the current run. Unspecified actions,
+contradictory references, arbitrary JavaScript and external effects are
+not inferred. Explicit literal content and supported bounded English patterns
+are required; this does not implement arbitrary natural language.
+[Scoped semantic observations](../benchmarks/phase-an-results.json):
+12/12 intended workflows, 12/12 negatives rejected; additional bounded
+cardinality and reordered association tests. The unchanged [original
+workflow diagnostic](../benchmarks/phase-an-workflow-results.json)
+now has 21/32 intended outcomes and all eight designated negatives rejected.
+These model-authored examples are development tests, not representative
+English accuracy measurements.
