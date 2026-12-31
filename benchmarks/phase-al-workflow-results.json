@@ -1,0 +1,947 @@
+{
+  "rows": [
+    {
+      "compiled": true,
+      "id": "AJ01",
+      "interactive": false,
+      "verification": {
+        "checks": [
+          {
+            "expected": "column",
+            "observed": "column",
+            "requirement": "Page layout",
+            "status": "verified"
+          },
+          {
+            "expected": 2,
+            "observed": 2,
+            "requirement": "Content count",
+            "status": "verified"
+          },
+          {
+            "expected": "heading",
+            "observed": "heading",
+            "requirement": "Element 1: heading",
+            "status": "verified"
+          },
+          {
+            "expected": 1,
+            "observed": 1,
+            "requirement": "Element 1: heading level",
+            "status": "verified"
+          },
+          {
+            "expected": "Bright Steps",
+            "observed": "Bright Steps",
+            "requirement": "Element 1: heading text",
+            "status": "verified"
+          },
+          {
+            "expected": "text",
+            "observed": "text",
+            "requirement": "Element 2: paragraph",
+            "status": "verified"
+          },
+          {
+            "expected": "Lessons after school.",
+            "observed": "Lessons after school.",
+            "requirement": "Element 2: paragraph text",
+            "status": "verified"
+          },
+          {
+            "expected": "#0000ff",
+            "observed": "#0000ff",
+            "requirement": "Page background",
+            "status": "verified"
+          },
+          {
+            "expected": "#ffffff",
+            "observed": "#ffffff",
+            "requirement": "Text color",
+            "status": "verified"
+          },
+          {
+            "expected": "100vh",
+            "observed": "100vh",
+            "requirement": "Full viewport background",
+            "status": "verified"
+          }
+        ],
+        "count": 10,
+        "scope": "normalized initial page view",
+        "status": "verified"
+      },
+      "view": {
+        "children": [
+          {
+            "kind": "heading",
+            "level": 1,
+            "status": "",
+            "style": {
+              "base": {
+                "margin": "0px"
+              }
+            },
+            "text": "Bright Steps"
+          },
+          {
+            "kind": "text",
+            "level": 2,
+            "status": "",
+            "style": {
+              "base": {
+                "margin": "0px"
+              }
+            },
+            "text": "Lessons after school."
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#0000ff",
+            "color": "#ffffff",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "100vh",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      }
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Put Welcome to the library in the middle of a cream page.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ02"
+    },
+    {
+      "compiled": false,
+      "detail": "Specify one exact module name or ID",
+      "id": "AJ03"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: two columns on desktop but stack them on a phone. First card says Open today, second says Closes at 6.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ04"
+    },
+    {
+      "compiled": true,
+      "id": "AJ05",
+      "interactive": false,
+      "verification": {
+        "checks": [
+          {
+            "expected": "column",
+            "observed": "column",
+            "requirement": "Page layout",
+            "status": "verified"
+          },
+          {
+            "expected": 1,
+            "observed": 1,
+            "requirement": "Content count",
+            "status": "verified"
+          },
+          {
+            "expected": "text",
+            "observed": "text",
+            "requirement": "Element 1: exact decimal output",
+            "status": "verified"
+          },
+          {
+            "expected": "9549",
+            "observed": "9549",
+            "requirement": "Element 1: exact decimal result",
+            "status": "verified"
+          }
+        ],
+        "count": 4,
+        "scope": "normalized initial page view",
+        "status": "verified"
+      },
+      "view": {
+        "children": [
+          {
+            "kind": "text",
+            "level": 2,
+            "status": "",
+            "text": "9549"
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      }
+    },
+    {
+      "compiled": true,
+      "id": "AJ06",
+      "interactive": false,
+      "verification": {
+        "checks": [
+          {
+            "expected": "column",
+            "observed": "column",
+            "requirement": "Page layout",
+            "status": "verified"
+          },
+          {
+            "expected": 2,
+            "observed": 2,
+            "requirement": "Content count",
+            "status": "verified"
+          },
+          {
+            "expected": "text",
+            "observed": "text",
+            "requirement": "Element 1: exact decimal output",
+            "status": "verified"
+          },
+          {
+            "expected": "3000",
+            "observed": "3000",
+            "requirement": "Element 1: exact decimal result",
+            "status": "verified"
+          },
+          {
+            "expected": "text",
+            "observed": "text",
+            "requirement": "Element 2: paragraph",
+            "status": "verified"
+          },
+          {
+            "expected": "rupees",
+            "observed": "rupees",
+            "requirement": "Element 2: paragraph text",
+            "status": "verified"
+          }
+        ],
+        "count": 6,
+        "scope": "normalized initial page view",
+        "status": "verified"
+      },
+      "view": {
+        "children": [
+          {
+            "kind": "text",
+            "level": 2,
+            "status": "",
+            "text": "3000"
+          },
+          {
+            "kind": "text",
+            "level": 2,
+            "status": "",
+            "style": {
+              "base": {
+                "margin": "0px"
+              }
+            },
+            "text": "rupees"
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      }
+    },
+    {
+      "compiled": true,
+      "id": "AJ07",
+      "interactive": false,
+      "verification": {
+        "checks": [
+          {
+            "expected": "column",
+            "observed": "column",
+            "requirement": "Page layout",
+            "status": "verified"
+          },
+          {
+            "expected": 1,
+            "observed": 1,
+            "requirement": "Content count",
+            "status": "verified"
+          },
+          {
+            "expected": "text",
+            "observed": "text",
+            "requirement": "Element 1: exact decimal output",
+            "status": "verified"
+          },
+          {
+            "expected": "280",
+            "observed": "280",
+            "requirement": "Element 1: exact decimal result",
+            "status": "verified"
+          }
+        ],
+        "count": 4,
+        "scope": "normalized initial page view",
+        "status": "verified"
+      },
+      "view": {
+        "children": [
+          {
+            "kind": "text",
+            "level": 2,
+            "status": "",
+            "text": "280"
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      }
+    },
+    {
+      "compiled": true,
+      "id": "AJ08",
+      "interactive": false,
+      "verification": {
+        "checks": [
+          {
+            "expected": "column",
+            "observed": "column",
+            "requirement": "Page layout",
+            "status": "verified"
+          },
+          {
+            "expected": 2,
+            "observed": 2,
+            "requirement": "Content count",
+            "status": "verified"
+          },
+          {
+            "expected": "text",
+            "observed": "text",
+            "requirement": "Element 1: exact decimal output",
+            "status": "verified"
+          },
+          {
+            "expected": "70",
+            "observed": "70",
+            "requirement": "Element 1: exact decimal result",
+            "status": "verified"
+          },
+          {
+            "expected": "text",
+            "observed": "text",
+            "requirement": "Element 2: paragraph",
+            "status": "verified"
+          },
+          {
+            "expected": "Percent",
+            "observed": "Percent",
+            "requirement": "Element 2: paragraph text",
+            "status": "verified"
+          }
+        ],
+        "count": 6,
+        "scope": "normalized initial page view",
+        "status": "verified"
+      },
+      "view": {
+        "children": [
+          {
+            "kind": "text",
+            "level": 2,
+            "status": "",
+            "text": "70"
+          },
+          {
+            "kind": "text",
+            "level": 2,
+            "status": "",
+            "style": {
+              "base": {
+                "margin": "0px"
+              }
+            },
+            "text": "Percent"
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      }
+    },
+    {
+      "compiled": true,
+      "id": "AJ09",
+      "interactive": true,
+      "verification": {
+        "behavior_count": 1,
+        "checks": [
+          {
+            "expected": "column",
+            "observed": "column",
+            "requirement": "Page layout",
+            "status": "verified"
+          },
+          {
+            "expected": 1,
+            "observed": 1,
+            "requirement": "Content count",
+            "status": "verified"
+          },
+          {
+            "expected": "matching rendered component",
+            "observed": "matching rendered component",
+            "requirement": "Element 1: composite component NumericCalc(Spec { fields: [\"Length\", \"Width\"], result: \"Area\", relation: Product })",
+            "status": "verified"
+          },
+          {
+            "expected": "matching isolated transition",
+            "observed": "matching isolated transition",
+            "requirement": "Editable numeric operands recalculate the named result and recover after invalid inputs",
+            "status": "verified"
+          }
+        ],
+        "count": 4,
+        "scope": "initial view and isolated declared interaction outcomes",
+        "status": "verified"
+      },
+      "view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "Length",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-1",
+                "kind": "input",
+                "label": "Width",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Area: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      }
+    },
+    {
+      "compiled": true,
+      "id": "AJ10",
+      "interactive": true,
+      "verification": {
+        "behavior_count": 1,
+        "checks": [
+          {
+            "expected": "column",
+            "observed": "column",
+            "requirement": "Page layout",
+            "status": "verified"
+          },
+          {
+            "expected": 1,
+            "observed": 1,
+            "requirement": "Content count",
+            "status": "verified"
+          },
+          {
+            "expected": "matching rendered component",
+            "observed": "matching rendered component",
+            "requirement": "Element 1: composite component NumericCalc(Spec { fields: [\"original price\"], result: \"Final price\", relation: Tax(1800) })",
+            "status": "verified"
+          },
+          {
+            "expected": "matching isolated transition",
+            "observed": "matching isolated transition",
+            "requirement": "Editable numeric operands recalculate the named result and recover after invalid inputs",
+            "status": "verified"
+          }
+        ],
+        "count": 4,
+        "scope": "initial view and isolated declared interaction outcomes",
+        "status": "verified"
+      },
+      "view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "original price",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Final price: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      }
+    },
+    {
+      "compiled": true,
+      "id": "AJ11",
+      "interactive": true,
+      "verification": {
+        "behavior_count": 1,
+        "checks": [
+          {
+            "expected": "column",
+            "observed": "column",
+            "requirement": "Page layout",
+            "status": "verified"
+          },
+          {
+            "expected": 1,
+            "observed": 1,
+            "requirement": "Content count",
+            "status": "verified"
+          },
+          {
+            "expected": "matching rendered component",
+            "observed": "matching rendered component",
+            "requirement": "Element 1: composite component NumericCalc(Spec { fields: [\"km\"], result: \"metres\", relation: Conversion { from: Kilometres, to: Metres } })",
+            "status": "verified"
+          },
+          {
+            "expected": "matching isolated transition",
+            "observed": "matching isolated transition",
+            "requirement": "Editable numeric operands recalculate the named result and recover after invalid inputs",
+            "status": "verified"
+          }
+        ],
+        "count": 4,
+        "scope": "initial view and isolated declared interaction outcomes",
+        "status": "verified"
+      },
+      "view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "km",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "metres: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      }
+    },
+    {
+      "compiled": true,
+      "id": "AJ12",
+      "interactive": true,
+      "verification": {
+        "behavior_count": 1,
+        "checks": [
+          {
+            "expected": "column",
+            "observed": "column",
+            "requirement": "Page layout",
+            "status": "verified"
+          },
+          {
+            "expected": 1,
+            "observed": 1,
+            "requirement": "Content count",
+            "status": "verified"
+          },
+          {
+            "expected": "matching rendered component",
+            "observed": "matching rendered component",
+            "requirement": "Element 1: composite component NumericCalc(Spec { fields: [\"Total\", \"People\"], result: \"Per person\", relation: Split })",
+            "status": "verified"
+          },
+          {
+            "expected": "matching isolated transition",
+            "observed": "matching isolated transition",
+            "requirement": "Editable numeric operands recalculate the named result and recover after invalid inputs",
+            "status": "verified"
+          }
+        ],
+        "count": 4,
+        "scope": "initial view and isolated declared interaction outcomes",
+        "status": "verified"
+      },
+      "view": {
+        "children": [
+          {
+            "children": [
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-0",
+                "kind": "input",
+                "label": "Total",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "disabled": false,
+                "error": "",
+                "input_type": "number",
+                "key": "numeric-0-1",
+                "kind": "input",
+                "label": "People",
+                "readonly": false,
+                "required": false,
+                "value": ""
+              },
+              {
+                "kind": "status",
+                "level": 2,
+                "status": "",
+                "text": "Per person: Enter valid nonnegative numbers (up to 3 decimal places)"
+              }
+            ],
+            "key": "",
+            "kind": "section",
+            "label": ""
+          }
+        ],
+        "key": "",
+        "kind": "column",
+        "label": "",
+        "style": {
+          "base": {
+            "background-color": "#ffffff",
+            "color": "#182435",
+            "display": "flex",
+            "flex-direction": "column",
+            "gap": "0px",
+            "margin": "0px",
+            "min-height": "320px",
+            "padding": "16px",
+            "text-align": "left"
+          },
+          "compact": {
+            "padding": "12px"
+          }
+        }
+      }
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: offline plant diary where I can register a plant name and the date I watered it.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ13"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: For our club, build a list of members with Name, Fee. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ14"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Local book lending log. Store Book, Borrower and Returned.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ15"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: I run a repair shop. Give me a register with Model, Customer and Cost where I can search by name and sort by cost.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ16"
+    },
+    {
+      "compiled": false,
+      "detail": "Declare distinct record fields, supported types and local record operations",
+      "id": "AJ17"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: class register with Student and Marks. I want to see the average marks. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ18"
+    },
+    {
+      "compiled": false,
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "id": "AJ19"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: On one screen track two tallies, Visitors and Purchases. Give one plus button to each. They should start at zero and not change each other.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ20"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Give me a checklist of Pack shoes, Pack charger, Pack ticket, all initially unchecked.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ21"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: two tabs called Today and Tomorrow. Today contains Meeting at 3. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ22"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: simple flashcard: front says 6 times 7, back says 42.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ23"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Show Correct when I choose 4 and Try again otherwise.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ24"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: local shop demo. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ25"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: don't let stock become negative.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ26"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: appointment sheet with Client, Date and Time.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ27"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: For a local todo list I want a priority for every task, High or Low, and only a quick view of high priority tasks when I ask.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ28"
+    },
+    {
+      "compiled": false,
+      "detail": "Supply chart labels and values, or explicit label-value pairs",
+      "id": "AJ29"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Display a little expense summary. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ30"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: values and export those rows as a CSV.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ31"
+    },
+    {
+      "compiled": false,
+      "detail": "Unknown or ambiguous module 'income and expense table where Balance is income minus expense for each row.'. Did you mean: expense-tracker, data-table, email-format, error-handling? Choose an exact module name.",
+      "id": "AJ32"
+    },
+    {
+      "compiled": false,
+      "detail": "Specify one colour name or #RRGGBB",
+      "id": "AJ33"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: all text to white on a solid white background.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ34"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: my normal price to calculate the total for 3 items.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ35"
+    },
+    {
+      "compiled": false,
+      "detail": "Describe one application per prompt",
+      "id": "AJ36"
+    },
+    {
+      "compiled": false,
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "id": "AJ37"
+    },
+    {
+      "compiled": false,
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "id": "AJ38"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Let the user type any JavaScript and run it with access to the browser's passwords.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ39"
+    },
+    {
+      "compiled": false,
+      "detail": "Unsupported or ambiguous instruction: Pull all rows from my company's production database automatically, even though I haven't set up a connection.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "id": "AJ40"
+    }
+  ],
+  "summary": {
+    "intended_correct": 9,
+    "intended_rejected": 23,
+    "negative_rejected": 8,
+    "incorrect_partial_acceptance": 0,
+    "method": "Original first prompts; calculator AJ09–12 interaction independently checked by identical AL01–04 in phase-al-results.json, earlier static intended outcomes preserved. Model-authored development diagnostic, not representative accuracy."
+  }
+}

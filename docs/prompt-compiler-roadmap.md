@@ -768,3 +768,25 @@ case. [Original broader workflow observations](../benchmarks/phase-ak-workflow-r
 now verify five of 32 first prompts (AJ01 and AJ05–08), with all eight
 negative controls rejected. This is an authored diagnostic, not an estimate
 of overall English accuracy.
+
+### AL: named local calculator roles
+The [prospective 24-case fixture](../benchmarks/phase-al-calculator-roles.json)
+was frozen before the new grammar. The [unchanged baseline](../benchmarks/phase-al-baseline.json)
+rejected all 12 intended and all 12 negative scenarios. A bounded full-clause
+planner now binds named editable operands to a typed sum, difference, product,
+equal share, fixed percentage or compatible-unit conversion. Each change
+recomputes an actual local result; the independent view verifier checks field
+identity, state isolation, invalid input and recovery. Inputs support 1–6 whole
+digits and at most three decimal digits, nonnegative; a result can be negative
+for differences. Fixed tax/discount rates are 0–100% with two decimal places.
+Split requires positive whole people; a quotient beyond six exact decimal
+places is reported rather than rounded. Integer-scaled arithmetic avoids
+floating-point value loss; conversion is restricted to compatible length
+or mass units. No inferred network, uploaded measurements, card charges,
+arbitrary formula code or silently ignored action tails.
+
+[Scoped results](../benchmarks/phase-al-results.json): 12/12 intended
+interactive workflows, 12/12 negative rejections; larger exact-numeric bounds
+and invalid recovery are separately tested. [Original workflow diagnostic](../benchmarks/phase-al-workflow-results.json)
+now 9/32 intended outcomes, 8/8 negative rejections. These are development
+examples, not a measure of unrestricted English accuracy.
