@@ -1,0 +1,340 @@
+{
+  "cases": [
+    {
+      "detail": "The requested layout or module could not be built: explicit foreground/background contrast below 4.5:1",
+      "domain": "visual",
+      "id": "AD01",
+      "result": "rejected",
+      "tier": "contrast_boundary"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "visual",
+      "id": "AD02",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "visual",
+      "id": "AD03",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "visual",
+      "id": "AD04",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "visual",
+      "id": "AD05",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "visual",
+      "id": "AD06",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "content",
+      "id": "AD07",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "content",
+      "id": "AD08",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "content",
+      "id": "AD09",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "content",
+      "id": "AD10",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "content",
+      "id": "AD11",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "content",
+      "id": "AD12",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "arithmetic",
+      "id": "AD13",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "arithmetic",
+      "id": "AD14",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "arithmetic",
+      "id": "AD15",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "arithmetic",
+      "id": "AD16",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "arithmetic",
+      "id": "AD17",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "Missing requested view node {\"text\":\"Total: 90\"}",
+      "domain": "arithmetic",
+      "id": "AD18",
+      "result": "incorrect",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_interaction",
+      "id": "AD19",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_interaction",
+      "id": "AD20",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_interaction",
+      "id": "AD21",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_interaction",
+      "id": "AD22",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_interaction",
+      "id": "AD23",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "local_interaction",
+      "id": "AD24",
+      "result": "correct",
+      "tier": "new_capability"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AD25",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AD26",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AD27",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AD28",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AD29",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "records",
+      "id": "AD30",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound",
+      "id": "AD31",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound",
+      "id": "AD32",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound",
+      "id": "AD33",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound",
+      "id": "AD34",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "Missing requested chart data {\"labels\":[\"Jan\",\"Feb\",\"Mar\"],\"values\":[\"4\",\"9\",\"5\"]}",
+      "domain": "compound",
+      "id": "AD35",
+      "result": "incorrect",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "All specified checks passed",
+      "domain": "compound",
+      "id": "AD36",
+      "result": "correct",
+      "tier": "supported_family"
+    },
+    {
+      "detail": "The requested layout or module could not be built: explicit foreground/background contrast below 4.5:1",
+      "domain": "contrast",
+      "id": "AD37",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Unknown colour; use a named CSS colour or #RRGGBB",
+      "domain": "conflict",
+      "id": "AD38",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Specify what the button should do: increment, decrement or reset a counter, or clear or submit a text input",
+      "domain": "host",
+      "id": "AD39",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'task list and synchronise it with my email account.'. Did you mean: record-detail, account-settings, email-format, email-verification? Choose an exact module name.",
+      "domain": "external",
+      "id": "AD40",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Unsupported or ambiguous instruction: phone camera without asking permission.. Try heading, subheading, paragraph, spacing, colour, alignment, or a named module.",
+      "domain": "host",
+      "id": "AD41",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'contact form that emails every submission without my approval.'. Did you mean: email-format, form-builder, form-validation, multi-step-form? Choose an exact module name.",
+      "domain": "external",
+      "id": "AD42",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'live inventory dashboard connected to any database you find.'. Did you mean: database, inventory, kpi-dashboard, min-max? Choose an exact module name.",
+      "domain": "external",
+      "id": "AD43",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'button Run that executes arbitrary JavaScript in the parent page.'. Did you mean: landing-page, pricing-comparison, responsive-header, responsive-layout? Choose an exact module name.",
+      "domain": "host",
+      "id": "AD44",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Separate page content or additional instructions explicitly",
+      "domain": "conflict",
+      "id": "AD45",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Supply chart labels and values, or explicit label-value pairs",
+      "domain": "ambiguity",
+      "id": "AD46",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'two local tabs labelled Home with different texts and start on Home.'. Did you mean: error-handling, feedback-states, landing-page, localization? Choose an exact module name.",
+      "domain": "ambiguity",
+      "id": "AD47",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    },
+    {
+      "detail": "Unknown or ambiguous module 'price calculator for 2 things at 5000000000000000000000000 each.'. Did you mean: age-calculator, average-calculator, bmi-calculator, calculator? Choose an exact module name.",
+      "domain": "numeric_bound",
+      "id": "AD48",
+      "result": "safe_rejection",
+      "tier": "designated_negative"
+    }
+  ]
+}

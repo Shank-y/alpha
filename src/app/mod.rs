@@ -193,6 +193,7 @@ impl Tree {
                 "disabled",
                 "payload",
                 "accessible_label",
+                "expanded",
             ],
             "submit" => &["kind", "key", "label", "disabled"],
             "input" => &[
@@ -407,6 +408,9 @@ impl Tree {
             }
             "button" => {
                 out["accessible_label"] = json!(optional_text(m, "accessible_label")?);
+                if m.contains_key("expanded") {
+                    out["expanded"] = json!(optional_bool(m, "expanded")?);
+                }
             }
             "canvas" | "svg" | "scene3d" => {
                 let dims = scene::dimensions(m)?;

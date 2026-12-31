@@ -55,7 +55,7 @@ identical Core semantics. The old static website compiler remains supported.
 | column, row, section | children LIST of nodes; optional label and stable key |
 | heading, text | text TEXT |
 | status | text TEXT; optional status (ready/loading/error/empty) |
-| button | key, label, action; optional payload and disabled |
+| button | key, label, action; optional payload, disabled and Boolean expanded |
 | form | key, label, action, children; optional payload and disabled |
 | submit | key, label, optional disabled; inside form only |
 | input | key, label, action; value TEXT, optional input_type (text/number/email/search), required, readonly, error, disabled |

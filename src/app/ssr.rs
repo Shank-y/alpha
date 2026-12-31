@@ -81,10 +81,20 @@ pub(super) fn render(view: &Value) -> (String, String) {
                 };
                 format!("<{tag} {attr}>{}</{tag}>", children(css))
             }
-            "button" | "link" | "anchor" | "submit" | "platform" | "local-download" => format!(
-                "<button {attr} disabled type=\"button\">{}</button>",
-                esc(s(v, "label"))
-            ),
+            "button" | "link" | "anchor" | "submit" | "platform" | "local-download" => {
+                let expanded = if kind == "button" {
+                    v["expanded"]
+                        .as_bool()
+                        .map(|x| format!(" aria-expanded=\"{x}\""))
+                        .unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                format!(
+                    "<button {attr} disabled type=\"button\"{expanded}>{}</button>",
+                    esc(s(v, "label"))
+                )
+            }
             "input" | "select" | "checkbox" => format!(
                 "<div class=\"alpha-field\"><label>{}</label><input disabled value=\"{}\"></div>",
                 esc(s(v, "label")),

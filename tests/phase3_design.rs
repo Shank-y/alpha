@@ -123,3 +123,41 @@ Function APP_VIEW with state as Map returns Map
     assert!(!html.contains("<script>window.fixture=1"));
     assert!(!html.contains("<img src=x onerror=fixture>"));
 }
+
+#[test]
+fn optional_expanded_is_strictly_boolean_and_button_only() {
+    for expanded in [true, false] {
+        let source = format!(
+            r#"{{"kind":"button","key":"toggle","label":"Toggle","action":"toggle","expanded":{expanded}}}"#
+        );
+        let a = with_view(&source).unwrap();
+        assert_eq!(a.response()["view"]["expanded"], expanded);
+    }
+    let a = with_view(r#"{"kind":"button","key":"x","label":"Plain","action":"go"}"#).unwrap();
+    assert!(a.response()["view"].get("expanded").is_none());
+    assert!(with_view(
+        r#"{"kind":"button","key":"x","label":"Plain","action":"go","expanded":"false"}"#
+    )
+    .is_err());
+    assert!(with_view(r#"{"kind":"text","text":"No","expanded":true}"#).is_err());
+}
+
+#[test]
+fn ssr_preserves_declared_expanded_semantics_in_disabled_fallback() {
+    let source = r#"Function APP_INIT returns Map
+    Return {}
+Function APP_UPDATE with state as Map,event as Map returns Map
+    Return state
+Function APP_VIEW with state as Map returns Map
+    Return {"kind":"button","key":"toggle","label":"Toggle","action":"toggle","expanded":false}"#;
+    let html = alpha_lang::app::bundle::build_options(
+        core::compile(source).unwrap(),
+        b"\0asm\x01\0\0\0",
+        false,
+        &Default::default(),
+        true,
+        &Default::default(),
+    )
+    .unwrap();
+    assert!(html.contains("disabled type=\"button\" aria-expanded=\"false\""));
+}
